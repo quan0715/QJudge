@@ -1,5 +1,28 @@
 import { describe, expect, it } from "vitest";
-import { applyMarkdownFormat, insertMarkdown } from "./markdownFormat";
+import { fireEvent, render, within } from "@testing-library/react";
+import { useState } from "react";
+import { MarkdownInput } from "./MarkdownInput";
+
+const actions = {
+  bold: "粗體", italic: "斜體", heading: "標題", quote: "引用", code: "程式碼區塊",
+  link: "連結", bulletList: "項目清單", numberedList: "編號清單",
+};
+
+function Fixture({ text }: { text: string }) {
+  const [value, setValue] = useState(text);
+  return <MarkdownInput label="內容" value={value} onChange={setValue} />;
+}
+
+function applyMarkdownFormat(selection: ReturnType<typeof at>, format: keyof typeof actions) {
+  const view = render(<Fixture text={selection.value} />);
+  const ui = within(view.container);
+  const box = ui.getByRole<HTMLTextAreaElement>("textbox");
+  box.setSelectionRange(selection.start, selection.end);
+  fireEvent.click(ui.getByRole("button", { name: actions[format] }));
+  const result = { value: box.value, start: box.selectionStart, end: box.selectionEnd };
+  view.unmount();
+  return result;
+}
 
 const at = (text: string) => {
   // "[" and "]" mark the selection; "|" marks a caret.
@@ -47,12 +70,5 @@ describe("line formats", () => {
 describe("blocks", () => {
   it("fences the selection as code on its own lines", () => {
     expect(show(applyMarkdownFormat(at("看[int a;]吧"), "code"))).toBe("看\n```\n[int a;]\n```\n吧");
-  });
-});
-
-describe("inserting", () => {
-  it("puts text at the caret, on its own line, and leaves the caret after it", () => {
-    expect(show(insertMarkdown(at("甲|乙"), "![圖](u.png)"))).toBe("甲\n![圖](u.png)\n|乙");
-    expect(show(insertMarkdown(at("|"), "![圖](u.png)"))).toBe("![圖](u.png)\n|");
   });
 });

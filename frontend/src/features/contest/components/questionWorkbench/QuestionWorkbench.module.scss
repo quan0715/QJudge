@@ -1,4 +1,3 @@
-@use "../../../../styles/focus";
 @use "../../../../styles/arrange";
 
 /* Shared question editor frame */
@@ -21,6 +20,22 @@
 }
 
 /* Number, type and badges sit together; the rest of the bar goes to status and actions. */
+.editorHeader > .saveStatus {
+  flex: none;
+  max-width: 12rem;
+}
+
+@container (max-width: 32rem) {
+  .editorHeader { gap: var(--qj-space-1); }
+  .editorHeader > .saveStatus:not([data-state="error"]) .saveLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
 .headerIdentity {
   display: flex;
   align-items: center;
@@ -59,30 +74,10 @@
 .titleInput {
   flex: 1 1 auto;
   min-width: 0;
-  padding: 2px 6px;
-  margin-inline-start: -6px;
-  border: 1px solid transparent;
-  border-radius: var(--qj-radius-sm);
-  background: transparent;
-  color: var(--qj-text);
-  font: inherit;
-  text-overflow: ellipsis;
 
-  &::placeholder {
-    color: var(--qj-text-secondary);
-  }
-
-  &:hover {
-    background: var(--qj-surface-muted);
-  }
-
-  &:focus {
-    outline: none;
-    border-color: var(--qj-focus);
-  }
-
-  &[aria-invalid] {
-    border-color: var(--qj-danger);
+  input {
+    font: inherit;
+    text-overflow: ellipsis;
   }
 }
 
@@ -109,39 +104,7 @@
 }
 
 .scoreInput {
-  width: 68px;
-  padding: 4px 8px;
-  border-radius: var(--qj-radius-sm);
-  border: 1px solid var(--qj-border-strong);
-  background: var(--qj-surface);
-  color: var(--qj-text);
-  font: inherit;
-  font-family: var(--qj-font-numeral);
-  font-size: 0.9375rem;
-  font-weight: 500;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-
-  &:focus {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: -1px;
-  }
-
-  &[aria-invalid="true"] {
-    border-color: var(--qj-danger);
-  }
-}
-
-.scoreUnit {
-  font-size: 0.8125rem;
-  font-weight: 400;
-  color: var(--qj-text-muted);
-}
-
-.inlineError {
-  font-size: 0.75rem;
-  font-weight: 400;
-  color: var(--qj-danger);
+  width: 8rem;
 }
 
 .slashTabs {
@@ -170,32 +133,4 @@
   justify-content: space-between;
   padding-top: 16px;
   border-top: 1px solid var(--qj-border);
-}
-
-.backLink {
-  @include arrange.inline-row(4px);
-  padding: 4px 0;
-  border: 0;
-  background: transparent;
-  color: var(--qj-text-secondary);
-  font: inherit;
-  font-size: 0.8125rem;
-  cursor: pointer;
-
-  &:hover {
-    color: var(--qj-text);
-  }
-
-  @include focus.ring(2px);
-}
-
-.saveStatus {
-  font-size: 0.75rem;
-  font-weight: 400;
-  color: var(--qj-text-muted);
-  white-space: nowrap;
-
-  &[data-state="error"] {
-    color: var(--qj-danger);
-  }
 }

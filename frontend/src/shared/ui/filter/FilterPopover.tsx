@@ -1,12 +1,5 @@
-import { type ReactNode, useState, useId } from "react";
-import {
-  Button,
-  ButtonSet,
-  Layer,
-  Popover,
-  PopoverContent,
-} from "@carbon/react";
-import { SettingsAdjust as Filter } from "@popcornt/ui";
+import { type ReactNode, useState } from "react";
+import { Button, IconButton, Popover, SettingsAdjust as Filter } from "@popcornt/ui";
 import { useTranslation } from "react-i18next";
 import styles from "./FilterPopover.module.scss";
 
@@ -27,8 +20,7 @@ interface FilterPopoverProps {
   triggerLabel?: string;
   /** Called when user clicks Reset */
   onReset: () => void;
-  /** Label for the confirm/done button. If provided, shows a two-button footer (Reset + Done).
-   *  If omitted, only Reset is shown. */
+  /** Custom label for the done action. */
   doneLabel?: string;
   /** Called when user clicks Done (defaults to closing the popover) */
   onDone?: () => void;
@@ -50,7 +42,6 @@ export const FilterPopover = ({
   className,
 }: FilterPopoverProps) => {
   const [isOpen, setIsOpen] = useState(false);
-  const popoverId = useId();
   const { t } = useTranslation("common");
 
   const handleReset = () => {
@@ -71,45 +62,28 @@ export const FilterPopover = ({
     .filter(Boolean)
     .join(" ");
 
+  const label = triggerLabel ?? t("filter.label", "篩選");
+  const side = align === "left" || align === "right" ? align : align.startsWith("top") ? "top" : "bottom";
+  const edge = align.endsWith("-right") ? "end" : align.endsWith("-left") ? "start" : "center";
+
   return (
-    <Layer>
-      <Popover
-        open={isOpen}
-        isTabTip
-        onRequestClose={() => setIsOpen(false)}
-        align={align}
-      >
-        <Button
-          kind="ghost"
-          size="md"
-          hasIconOnly
-          renderIcon={Filter}
-          iconDescription={triggerLabel ?? t("filter", "篩選")}
-          aria-expanded={isOpen}
-          aria-controls={popoverId}
-          onClick={() => setIsOpen(!isOpen)}
-          className={triggerClass}
-        />
-        <PopoverContent id={popoverId}>
-          <div className={styles.content}>
-            <div className={styles.fields}>{children}</div>
-            <ButtonSet className={styles.actions}>
-              <Button kind="secondary" onClick={handleReset}>
-                {t("button.reset", "重設")}
-              </Button>
-              {doneLabel !== undefined ? (
-                <Button kind="primary" onClick={handleDone}>
-                  {doneLabel}
-                </Button>
-              ) : (
-                <Button kind="primary" onClick={() => setIsOpen(false)}>
-                  {t("button.done", "完成")}
-                </Button>
-              )}
-            </ButtonSet>
-          </div>
-        </PopoverContent>
-      </Popover>
-    </Layer>
+    <Popover
+      label={label}
+      open={isOpen}
+      onOpenChange={setIsOpen}
+      side={side}
+      align={edge}
+      trigger={
+        <IconButton label={label} kind="ghost" tooltip={false} className={triggerClass}>
+          <Filter size={16} />
+        </IconButton>
+      }
+    >
+      <div className={styles.fields}>{children}</div>
+      <div className={styles.actions}>
+        <Button kind="secondary" onClick={handleReset}>{t("filter.reset", "重設")}</Button>
+        <Button kind="primary" onClick={handleDone}>{doneLabel ?? t("filter.done", "完成")}</Button>
+      </div>
+    </Popover>
   );
 };

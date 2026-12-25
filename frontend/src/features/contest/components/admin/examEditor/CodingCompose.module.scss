@@ -7,6 +7,15 @@
 /* ── Main calm surface workspace ───────────────────────────────────────────── */
 @include editor-canvas.main;
 
+.titleField {
+  min-width: 0;
+
+  input {
+    box-sizing: border-box;
+    width: 100%;
+  }
+}
+
 .canvasShell {
   max-width: 820px;
   padding-top: 24px;

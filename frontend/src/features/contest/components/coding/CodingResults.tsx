@@ -141,7 +141,7 @@ export function CodingResults({ state, testCases, visible = true }: { state: Exe
         {showTrack && (
           <div className={styles.track} aria-hidden="true">
             {cases.map((item, index) =>
-              <span key={index} data-state={caseTone(item, index)} />)}
+              <span key={index} data-case-state={caseTone(item, index)} />)}
           </div>
         )}
         {message && <pre className={styles.error}>{message}</pre>}
@@ -154,7 +154,7 @@ export function CodingResults({ state, testCases, visible = true }: { state: Exe
               const verdict = waiting ? (pending ? header.title : undefined) : item.originalStatus;
               const Icon = locked ? Locked : item.status === "failed" ? Close : Checkmark;
               return (
-                <CaseChip key={index} number={index + 1} data-state={color}
+                <CaseChip key={index} number={index + 1} data-case-state={color}
                   icon={!waiting && (locked || color !== "info") && <Icon size={14} />}
                   disabled={pending || locked || waiting}
                   aria-pressed={index === selected}

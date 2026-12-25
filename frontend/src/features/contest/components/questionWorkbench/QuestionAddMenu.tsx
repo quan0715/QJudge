@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import type { ComponentType } from "react";
-import { ChevronDown } from "@popcornt/ui";
+import { Button, ChevronDown } from "@popcornt/ui";
 import { QuestionListAddButton } from "@/features/contest/components/questionList/QuestionListRail";
 import styles from "./QuestionAddMenu.module.scss";
 
@@ -87,15 +87,12 @@ export function QuestionAddMenu<Id extends string>({
           onClick={() => setOpen((prev) => !prev)}
         />
       ) : (
-        <button
+        <Button kind={fullWidth ? "primary" : "secondary"} fullWidth={fullWidth} justify="between"
           ref={triggerRef}
           type="button"
           disabled={disabled}
           aria-haspopup="menu"
           aria-expanded={open}
-          className={[styles.menuTrigger, fullWidth ? styles.menuTriggerFull : ""]
-            .filter(Boolean)
-            .join(" ")}
           onClick={() => setOpen((prev) => !prev)}
         >
           <span className={styles.menuTriggerLabel}>
@@ -103,15 +100,16 @@ export function QuestionAddMenu<Id extends string>({
             <span>{label}</span>
           </span>
           <ChevronDown size={14} aria-hidden="true" />
-        </button>
+        </Button>
       )}
 
+      {/* Keep menu items inside ExamEditGuard so they cannot bypass its edit check. */}
       {open && !disabled && (
         <div role="menu" aria-label={label} className={styles.menuPopover}>
           {(typeof items === "function" ? items() : items).map(({ id, label: itemLabel, hint, icon: Icon, divided }) => (
             <Fragment key={id}>
               {divided && <div className={styles.menuDivider} role="separator" />}
-              <button
+              <Button kind="ghost" flush fullWidth
                 type="button"
                 role="menuitem"
                 tabIndex={-1}
@@ -129,7 +127,7 @@ export function QuestionAddMenu<Id extends string>({
                   <span className={styles.menuItemTitle}>{itemLabel}</span>
                   {hint && <span className={styles.menuItemHint}>{hint}</span>}
                 </span>
-              </button>
+              </Button>
             </Fragment>
           ))}
         </div>

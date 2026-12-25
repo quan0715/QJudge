@@ -1,8 +1,7 @@
 import { useInterval } from "@/shared/hooks/useInterval";
-import { ChartRadar } from "@popcornt/ui";
 import { lazy, Suspense, useMemo, useState } from "react";
 import { DomainResults } from "./results/DomainResults";
-import { ChartColumn, UserMultiple } from "@carbon/icons-react";
+import { ChartColumn, ChartRadar, UserMultiple } from "@popcornt/ui";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 import { updateContest } from "@/infrastructure/api/repositories";
@@ -265,7 +264,7 @@ function ResultsBoard({ contest, contestId }: AdminPanelProps) {
       {view === "students" ? <StudentList {...studentProps} filter={column === null ? undefined : (
         <div role="status" aria-label={t("examWorkspace.results.columnFilter")} className={styles.columnFilter}>
           <span>{columnNote(column, listed.students.length)}</span>
-          <button type="button" onClick={() => setColumn(null)}>{tc("button.clear")}</button>
+          <KitButton kind="ghost" size="sm" onClick={() => setColumn(null)}>{tc("button.clear")}</KitButton>
         </div>
       )} /> : <QuestionTiles {...questionProps} onGrade={pending > 0 ? openQuestionGrading : undefined} />}
     </div>;

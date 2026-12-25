@@ -1,350 +1,272 @@
+import { useTranslation } from "react-i18next";
 import { Dialog, DialogBar, DialogTitle, DialogBody, DialogClose, DialogFooter, DialogAction, DialogCancel } from "@/shared/ui/kit";
-import React, { useState, useCallback, useMemo } from "react";
+import React, { useState } from "react";
 import { useFormContext, useFieldArray } from "react-hook-form";
-import { Button, DataTable, Table, TableHead, TableRow, TableHeader, TableBody, TableCell, TableContainer, TableToolbar, TableToolbarContent, IconButton } from "@carbon/react";
-import { TextInput, TextArea, Tag, RadioGroup } from "@/shared/ui/kit";
-import { Add, Edit, TrashCan, Checkmark, WarningAltFilled as Warning } from "@popcornt/ui";
+import { Button, Slider, DataTable, DistributionBar, IconButton, NumberInput, Add, Edit, TrashCan, Document, View, Locked, type TableColumn } from "@popcornt/ui";
+import { TextArea, SegmentedChoice } from "@/shared/ui/kit";
 import type { ProblemFormSchema } from "@/features/problems/forms/problemFormSchema";
 import { useProblemEdit } from "@/features/problems/contexts/ProblemEditContext";
 import { Section } from "@/shared/layout/SettingsPanel";
 import styles from "./TestCasesSection.module.scss";
 
-type TestCaseVisibility = "sample" | "public" | "hidden";
+type TestCase = ProblemFormSchema["testCases"][number];
+type TestCaseRow = TestCase & { key: string; index: number };
 
-/** The two flags are mutually exclusive, so they read as one three-way choice. */
-const testCaseVisibility = (tc: { isSample: boolean; isHidden: boolean }): TestCaseVisibility => {
-  if (tc.isSample) return "sample";
-  if (tc.isHidden) return "hidden";
-  return "public";
-};
+const visibility = {
+  sample: { color: "chart-1", icon: Document },
+  public: { color: "chart-2", icon: View },
+  hidden: { color: "chart-3", icon: Locked },
+} as const;
 
-const renderVisibilityLabel = (name: string, hint: string) => (
-  <span className={styles.radioLabel}>
-    <span>{name}</span>
-    <span className={styles.radioLabelHint}>{hint}</span>
-  </span>
-);
+type Visibility = keyof typeof visibility;
 
-interface TestCaseRow {
-  id: string;
-  index: number;
-  input: string;
-  output: string;
-  isSample: boolean;
-  isHidden: boolean;
-  weightPercent: number;
-  hasError: boolean;
+const testCaseVisibility = (tc: TestCase): Visibility =>
+  tc.isSample ? "sample" : tc.isHidden ? "hidden" : "public";
+
+function TypeLabel({ value }: { value: Visibility }) {
+  const { t } = useTranslation("problem");
+  const { icon: Icon } = visibility[value];
+  return (
+    <span className={styles.typeLabel} data-visibility={value}>
+      <Icon size={16} aria-hidden="true" />
+      {t(`cases.${value}`)}
+    </span>
+  );
 }
 
-/**
- * TestCasesSection - Clean Carbon-based test case management
- * 
- * Features:
- * - DataTable for list view with status indicators
- * - Modal for adding/editing test cases
- * - Auto-save integration via useProblemEdit
- */
+const types = Object.keys(visibility) as Visibility[];
+
+function WeightDistribution({ weights, total }: { weights: Record<Visibility, number>; total: number }) {
+  const { t, i18n } = useTranslation("problem");
+  const items = types.map((key) => ({
+    key, label: t(`cases.${key}`), count: weights[key], color: visibility[key].color,
+  }));
+  const remaining = 100 - total;
+  const segments = remaining > 0
+    ? [...items, { key: "remaining", label: t("cases.remaining"), count: remaining, color: "muted" as const }]
+    : items;
+
+  return (
+    <div className={styles.distribution}>
+      <DistributionBar
+        label={t("cases.distribution", {
+          values: segments.map(({ label, count }) => `${label} ${count}%`).join(i18n.language === "zh-TW" || i18n.language === "ja" ? "、" : ", "),
+        })}
+        items={segments}
+        showLegend={false}
+      />
+      <div className={styles.legend} aria-hidden="true">
+        {items.map(({ key, label, count }) => (
+          <span key={key} data-visibility={key}>{label} {count}%</span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const emptyCase = { input: "", output: "", isSample: false, isHidden: false, weightPercent: 0 };
+
 const TestCasesSection: React.FC = () => {
+  const { t } = useTranslation("problem");
   const { control, watch, getValues } = useFormContext<ProblemFormSchema>();
   const { handleFieldChange } = useProblemEdit();
-  
+
   const { fields, append, remove, update } = useFieldArray({
     control,
     name: "testCases",
   });
 
-  const testCases = watch("testCases") || [];
+  const testCases = watch("testCases", []);
 
   // Modal state
   const [modalOpen, setModalOpen] = useState(false);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
-  const [editForm, setEditForm] = useState({
-    input: "",
-    output: "",
-    isSample: false,
-    isHidden: false,
-    weightPercent: 0,
-  });
+  const [editForm, setEditForm] = useState(emptyCase);
 
-  // Prepare table rows
-  const rows: TestCaseRow[] = useMemo(() => {
-    return fields.map((field, index) => {
-      const tc = testCases[index];
-      // Input may legitimately be empty (problems that read no stdin).
-      const hasError = !tc?.output?.trim();
-      return {
-        id: field.id,
-        index,
-        input: tc?.input || "",
-        output: tc?.output || "",
-        isSample: tc?.isSample || false,
-        isHidden: tc?.isHidden || false,
-        weightPercent: tc?.weightPercent || 0,
-        hasError,
-      };
-    });
-  }, [fields, testCases]);
+  const setWeight = (weightPercent: number | null) => {
+    if (weightPercent !== null) setEditForm((prev) => ({ ...prev, weightPercent }));
+  };
 
-  // Table headers
-  const headers = [
-    { key: "index", header: "#" },
-    { key: "type", header: "類型" },
-    { key: "weightPercent", header: "佔比 (%)" },
-    { key: "status", header: "狀態" },
-    { key: "actions", header: "" },
-  ];
+  const rows = fields.map((field, index) => ({ ...testCases[index], key: field.id, index }));
+  const weights = { sample: 0, public: 0, hidden: 0 };
+  for (const row of rows) weights[testCaseVisibility(row)] += row.weightPercent ?? 0;
+  const total = weights.sample + weights.public + weights.hidden;
 
-  // Open modal for new test case
-  const handleAdd = useCallback(() => {
-    setEditingIndex(null);
-    setEditForm({
-      input: "",
-      output: "",
-      isSample: false,
-      isHidden: false,
-      weightPercent: 0,
-    });
-    setModalOpen(true);
-  }, []);
+  const incomplete = rows.some(row => !row.output?.trim());
+  const unbalanced = rows.length > 0 && total !== 100;
 
-  // Open modal for editing
-  const handleEdit = useCallback((index: number) => {
-    const tc = testCases[index];
+  const openEditor = (index: number | null) => {
+    const tc = index === null ? undefined : testCases[index];
     setEditingIndex(index);
     setEditForm({
-      input: tc?.input || "",
-      output: tc?.output || "",
-      isSample: tc?.isSample || false,
-      isHidden: tc?.isHidden || false,
-      weightPercent: tc?.weightPercent || 0,
+      input: tc?.input ?? "",
+      output: tc?.output ?? "",
+      isSample: tc?.isSample ?? false,
+      isHidden: tc?.isHidden ?? false,
+      weightPercent: tc?.weightPercent ?? 0,
     });
     setModalOpen(true);
-  }, [testCases]);
+  };
 
-  // Delete test case
-  const handleDelete = useCallback((index: number) => {
+  const handleDelete = (index: number) => {
     remove(index);
-    // Trigger auto-save
-    setTimeout(() => {
-      const currentTestCases = getValues("testCases");
-      handleFieldChange("testCases", currentTestCases);
-    }, 0);
-  }, [remove, getValues, handleFieldChange]);
+    handleFieldChange("testCases", getValues("testCases"));
+  };
 
-  // Save from modal
-  const handleModalSave = useCallback(() => {
+  const handleModalSave = () => {
+    if (!editForm.output.trim()) return;
     if (editingIndex !== null) {
-      // Update existing - use `update` from useFieldArray for proper re-render
-      update(editingIndex, editForm);
+      update(editingIndex, { ...getValues("testCases")[editingIndex], ...editForm });
     } else {
-      // Add new
       append(editForm);
     }
     setModalOpen(false);
-    
-    // Trigger auto-save after state update
-    setTimeout(() => {
-      const currentTestCases = getValues("testCases");
-      handleFieldChange("testCases", currentTestCases);
-    }, 0);
-  }, [editingIndex, editForm, update, append, getValues, handleFieldChange]);
-
-  // Render type tag
-  const renderTypeTag = (row: TestCaseRow) => {
-    if (row.isSample) {
-      return <Tag>範例</Tag>;
-    }
-    if (row.isHidden) {
-      return <Tag>隱藏</Tag>;
-    }
-    return <Tag>公開</Tag>;
+    handleFieldChange("testCases", getValues("testCases"));
   };
 
-  // Render status
-  const renderStatus = (row: TestCaseRow) => {
-    if (row.hasError) {
-      return (
-        <span className={styles.statusError}>
-          <Warning size={16} />
-          <span>資料不完整</span>
-        </span>
-      );
-    }
-    return (
-      <span className={styles.statusOk}>
-        <Checkmark size={16} />
-        <span>完整</span>
-      </span>
-    );
-  };
+  const columns: TableColumn<TestCaseRow>[] = [
+    { key: "number", label: t("cases.number"), cell: (row) => `#${row.index + 1}` },
+    {
+      key: "type", label: t("cases.type"),
+      cell: (row) => (
+        <>
+          <TypeLabel value={testCaseVisibility(row)} />
+          {!row.output?.trim() && <span className={styles.missing}>{t("cases.missing")}</span>}
+        </>
+      ),
+    },
+    { key: "weight", label: t("cases.weight"), numeric: true, cell: (row) => `${row.weightPercent ?? 0}%` },
+    {
+      key: "actions", label: <span className={styles.actionLabel}>{t("cases.actions")}</span>,
+      cell: (row) => (
+        <div className={styles.actionsCell}>
+          <IconButton kind="ghost" label={t("cases.edit", { index: row.index + 1 })} onClick={() => openEditor(row.index)}>
+            <Edit size={16} />
+          </IconButton>
+          <IconButton kind="ghost" label={t("cases.delete", { index: row.index + 1 })} onClick={() => handleDelete(row.index)}>
+            <TrashCan size={16} />
+          </IconButton>
+        </div>
+      ),
+    },
+  ];
 
   return (
-    <Section title="測試案例" description="定義判題輸入與預期輸出。範例測資會對學生公開，隱藏測資僅用於後台評分。各測試案例佔比加總應為 100%。">
+    <Section title={t("cases.title")} description={t("cases.description")}>
       <div className={styles.container}>
-      <DataTable rows={rows} headers={headers} size="lg">
-        {({ headers: tableHeaders, getTableProps, getHeaderProps }) => (
-          <TableContainer>
-            <TableToolbar>
-              <TableToolbarContent>
-                <Button
-                  renderIcon={Add}
-                  kind="primary"
-                  onClick={handleAdd}
-                >
-                  新增測試案例
-                </Button>
-              </TableToolbarContent>
-            </TableToolbar>
-            <Table {...getTableProps()}>
-              <TableHead>
-                <TableRow>
-                  {tableHeaders.map((header) => (
-                    <TableHeader {...getHeaderProps({ header })} key={header.key}>
-                      {header.header}
-                    </TableHeader>
-                  ))}
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {rows.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={5} className={styles.emptyState}>
-                      <p>尚無測試案例</p>
-                      <p className={styles.emptyHint}>點擊上方按鈕新增第一個測試案例</p>
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  rows.map((rowData) => (
-                    <TableRow key={rowData.id}>
-                      <TableCell>{rowData.index + 1}</TableCell>
-                      <TableCell>{renderTypeTag(rowData)}</TableCell>
-                      <TableCell>
-                        <Tag>{rowData.weightPercent}%</Tag>
-                      </TableCell>
-                      <TableCell>{renderStatus(rowData)}</TableCell>
-                      <TableCell>
-                        <div className={styles.actionsCell}>
-                          <IconButton
-                            kind="ghost"
-                            size="sm"
-                            label="編輯"
-                            onClick={() => handleEdit(rowData.index)}
-                          >
-                            <Edit />
-                          </IconButton>
-                          <IconButton
-                            kind="ghost"
-                            size="sm"
-                            label="刪除"
-                            onClick={() => handleDelete(rowData.index)}
-                            className={styles.deleteButton}
-                          >
-                            <TrashCan />
-                          </IconButton>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-          </TableContainer>
-        )}
-      </DataTable>
+        <div className={styles.toolbar}>
+          <span role="status" className={styles.total} data-warning={unbalanced || incomplete}>
+            <span>{t("cases.total", { value: total })}</span>
+            {rows.length > 0 && total < 100 && <span>{t("cases.unassigned", { value: 100 - total })}</span>}
+            {total > 100 && <span>{t("cases.excess", { value: total - 100 })}</span>}
+            {(unbalanced || incomplete) && <span>{t(incomplete ? "cases.pendingOutput" : "cases.pendingWeight")}</span>}
+          </span>
+          <Button kind="primary" icon={<Add size={16} />} onClick={() => openEditor(null)}>{t("cases.add")}</Button>
+        </div>
+        {rows.length > 0 && <WeightDistribution weights={weights} total={total} />}
+        <DataTable
+          label={t("cases.title")}
+          rows={rows}
+          columns={columns}
+          rowKey={(row) => row.key}
+          empty={t("cases.empty")}
+          density="compact"
+          flush
+          className={styles.table}
+        />
 
-      {/* Edit Modal */}
-      <Dialog open={modalOpen} size="lg" onClose={() => setModalOpen(false)}>
-        <DialogBar>
-          <DialogTitle>{editingIndex !== null ? `編輯測試案例 #${editingIndex + 1}` : "新增測試案例"}</DialogTitle>
-          <DialogClose label="關閉" />
-        </DialogBar>
-        <DialogBody>
-          <div className={styles.modalContent}>
-            <div className={styles.ioGrid}>
-              <div>
-                <TextArea
-                  id="tc-input"
-                  label="輸入 (Input)"
-                  placeholder="輸入測試資料..."
-                  value={editForm.input}
-                  onChange={(e) => setEditForm((prev) => ({ ...prev, input: e.target.value }))}
-                  rows={8}
-                  aria-describedby="tc-input-help"
-                />
-                <small id="tc-input-help">可留空（此題不需要標準輸入）</small>
-              </div>
-              <div>
-                <TextArea
-                  id="tc-output"
-                  label="預期輸出 (Expected Output)"
-                  placeholder="輸入預期輸出..."
-                  value={editForm.output}
-                  onChange={(e) => setEditForm((prev) => ({ ...prev, output: e.target.value }))}
-                  rows={8}
-                  error={!editForm.output.trim() ? "Output 為必填欄位" : undefined}
-                  aria-describedby="tc-output-help"
-                />
-                <small id="tc-output-help">逐行比對，行尾空白會被忽略</small>
-              </div>
-            </div>
-
-            <div className={styles.optionsRow}>
-              <div>
-                <TextInput type="number"
-                  id="tc-weightPercent"
-                  label="佔比 (%)"
-                  aria-describedby="tc-weightPercent-help"
-                  value={editForm.weightPercent}
-                  min={0}
-                  step={10}
-                  onChange={(event) => {
-                    const weightPercent = Number(event.currentTarget.value);
-                    setEditForm((prev) => ({ ...prev, weightPercent }));
-                  }}
-                />
-                <small id="tc-weightPercent-help">佔題目總分的百分比</small>
-              </div>
-              <RadioGroup
+        {/* Edit Modal */}
+        <Dialog open={modalOpen} size="lg" onClose={() => setModalOpen(false)}>
+          <DialogBar>
+            <DialogTitle>{editingIndex !== null ? t("cases.edit", { index: editingIndex + 1 }) : t("cases.add")}</DialogTitle>
+            <DialogClose label={t("cases.close")} />
+          </DialogBar>
+          <DialogBody>
+            <div className={styles.modalContent}>
+              <SegmentedChoice
+                label={t("cases.visibility")}
+                showLabel
                 name="tc-visibility"
-                label="測資類型"
-                description="三種都會在正式提交時計分"
                 value={testCaseVisibility(editForm)}
-                onChange={(value) => {
-                  setEditForm((prev) => ({
-                    ...prev,
-                    isSample: value === "sample",
-                    isHidden: value === "hidden",
-                  }))
-                }}
-                options={[
-                  {
-                    id: "tc-visibility-sample",
-                    value: "sample",
-                    label: renderVisibilityLabel("範例測資", "顯示在題目敘述，學生按「測試執行」時只跑這些"),
-                  },
-                  {
-                    id: "tc-visibility-public",
-                    value: "public",
-                    label: renderVisibilityLabel(
-                      "公開測資",
-                      "只在正式提交時執行，學生可在結果中看到測資內容",
-                    ),
-                  },
-                  {
-                    id: "tc-visibility-hidden",
-                    value: "hidden",
-                    label: renderVisibilityLabel("隱藏測資", "只在正式提交時執行，學生看不到輸入與預期輸出"),
-                  },
-                ]}
+                onChange={(value) => setEditForm((prev) => ({
+                  ...prev,
+                  isSample: value === "sample",
+                  isHidden: value === "hidden",
+                }))}
+                options={types.map((value) => {
+                  const Icon = visibility[value].icon;
+                  return {
+                    value,
+                    label: t(`cases.${value}`),
+                    hint: t(`cases.${value}Hint`),
+                    icon: <Icon size={16} />,
+                  };
+                })}
               />
+              <div className={styles.weight}>
+                <span>{t("cases.weightLabel")}</span>
+                <div className={styles.weightControls}>
+                  <Slider
+                    id="tc-range"
+                    label={t("cases.weightLabel")}
+                    hideLabel
+                    min={0}
+                    max={100}
+                    step={1}
+                    value={editForm.weightPercent ?? 0}
+                    aria-valuetext={`${editForm.weightPercent ?? 0}%`}
+                    onChange={setWeight}
+                  />
+                  <NumberInput
+                    id="tc-weightPercent"
+                    label={t("cases.weightLabel")}
+                    hideLabel
+                    unit="%"
+                    value={editForm.weightPercent}
+                    min={0}
+                    max={100}
+                    step={1}
+                    incrementLabel={t("cases.increase")}
+                    decrementLabel={t("cases.decrease")}
+                    onChange={setWeight}
+                  />
+                </div>
+              </div>
+
+              <div className={styles.ioGrid}>
+                <div>
+                  <TextArea
+                    id="tc-input"
+                    label={t("sample.input")}
+                    placeholder={t("cases.inputPlaceholder")}
+                    value={editForm.input}
+                    onChange={(e) => setEditForm((prev) => ({ ...prev, input: e.target.value }))}
+                    rows={5}
+                    aria-describedby="tc-input-help"
+                  />
+                  <small id="tc-input-help">{t("cases.inputHint")}</small>
+                </div>
+                <div>
+                  <TextArea
+                    id="tc-output"
+                    label={t("cases.output")}
+                    placeholder={t("cases.outputPlaceholder")}
+                    value={editForm.output}
+                    onChange={(e) => setEditForm((prev) => ({ ...prev, output: e.target.value }))}
+                    rows={5}
+                    error={!editForm.output.trim() ? t("cases.required") : undefined}
+                    aria-describedby="tc-output-help"
+                  />
+                  <small id="tc-output-help">{t("cases.outputHint")}</small>
+                </div>
+              </div>
             </div>
-          </div>
-        </DialogBody>
-        <DialogFooter>
-          <DialogCancel onClick={() => setModalOpen(false)}>取消</DialogCancel>
-          <DialogAction onClick={handleModalSave}>儲存</DialogAction>
-        </DialogFooter>
-      </Dialog>
+          </DialogBody>
+          <DialogFooter>
+            <DialogCancel onClick={() => setModalOpen(false)}>{t("cases.cancel")}</DialogCancel>
+            <DialogAction disabled={!editForm.output.trim()} onClick={handleModalSave}>{t("cases.save")}</DialogAction>
+          </DialogFooter>
+        </Dialog>
       </div>
     </Section>
   );

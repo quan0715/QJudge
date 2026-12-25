@@ -150,7 +150,7 @@ button.window {
   inset-inline-start: var(--qj-space-2);
 
   svg {
-    fill: var(--qj-warning);
+    color: var(--qj-warning);
   }
 }
 
@@ -160,7 +160,7 @@ button.window {
   padding: 2px;
 
   svg {
-    fill: var(--qj-success);
+    color: var(--qj-success);
   }
 }
 
@@ -176,41 +176,6 @@ button.window {
 
 .window[data-variant="tile"] .webcam ~ .windowName {
   max-width: 68%;
-}
-
-.squareButton,
-.textButton {
-  @include arrange.inline-row(var(--qj-space-2), $justify: center);
-  height: 32px;
-  min-width: 32px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--qj-text);
-  font: inherit;
-  cursor: pointer;
-
-  &:hover:not(:disabled) {
-    background: var(--qj-surface-hover);
-  }
-
-  &:disabled {
-    color: var(--qj-text-muted);
-    cursor: default;
-  }
-
-  @include focus.ring(-2px);
-
-  svg {
-    fill: currentColor;
-  }
-}
-
-.textButton {
-  justify-content: flex-start;
-  padding: 0 var(--qj-space-3);
-  color: var(--qj-brand);
-  font-size: 14px;
 }
 
 /* Grid */
@@ -343,7 +308,7 @@ button.window {
 
   div[data-alert] {
     dt svg {
-      fill: var(--qj-warning);
+      color: var(--qj-warning);
     }
 
     dd {

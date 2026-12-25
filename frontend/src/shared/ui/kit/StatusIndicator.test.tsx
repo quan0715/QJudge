@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { Locked } from "@carbon/icons-react";
+import { Locked } from "@popcornt/ui";
 import { expect, it } from "vitest";
 import { StatusIndicator } from "./StatusIndicator";
 

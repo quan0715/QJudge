@@ -1,16 +1,16 @@
 import {
+  AlertCircle,
   ChartColumn,
-  DataTable,
+  ClipboardCheck,
+  ClipboardEdit,
   Download,
   Edit,
-  ListChecked,
+  ListChecks,
   Screen,
-  TaskApproved,
-  TaskEdit,
+  TableIcon,
   View,
-  WarningAlt,
-  type CarbonIconType,
-} from "@carbon/icons-react";
+  type UiIcon,
+} from "@popcornt/ui";
 import type { TFunction } from "i18next";
 import type { ContestDetail, ContestParticipant } from "@/core/entities/contest.entity";
 import { examStepPath, type ExamStep } from "../../domain/examLifecycle";
@@ -18,11 +18,9 @@ import { countAttempts, entryStep, type EntryKey } from "./steps/overview/overvi
 
 /**
  * Each phase's icon, open or collapsed, so a phase keeps its place and shape across the toggle.
- * Every sidebar icon is 16px like the tools: Carbon's 2-unit strokes land on whole pixels at 16,
- * while 20 scales them to blurry 1.25px lines.
  */
-export const PHASE_ICONS: Record<EntryKey, CarbonIconType> = {
-  prepare: TaskEdit,
+export const PHASE_ICONS: Record<EntryKey, UiIcon> = {
+  prepare: ClipboardEdit,
   proctor: View,
   results: ChartColumn,
 };
@@ -34,7 +32,7 @@ export type UrgentSignal = {
 
 export type SidebarQuickAction = {
   label: string;
-  icon: CarbonIconType;
+  icon: UiIcon;
   onClick: () => void;
 };
 
@@ -42,7 +40,7 @@ export type PhaseSubViewItem = {
   key: string;
   label: string;
   href: string;
-  icon: CarbonIconType;
+  icon: UiIcon;
   active: boolean;
 };
 
@@ -115,7 +113,7 @@ export function buildSidebarQuickAction({
     if (selected === "prepare" && view === "compose") {
       return {
         label: t("examWorkspace.sidebar.quickAction.publish", "發布設定"),
-        icon: TaskEdit,
+        icon: ClipboardEdit,
         onClick: () => requestStep("publish"),
       };
     }
@@ -130,13 +128,13 @@ export function buildSidebarQuickAction({
     const proctorPath = examStepPath(classroomId, contest.id, "proctor");
     if (!contest.cheatDetectionEnabled) {
       return contest.seatingEnabled && view !== "seating"
-        ? { label: t("seating.title"), icon: DataTable, onClick: () => goTo(proctorPath + "?view=seating") }
-        : { label: t("examWorkspace.sidebar.events"), icon: WarningAlt, onClick: () => goTo(proctorPath + "?view=events") };
+        ? { label: t("seating.title"), icon: TableIcon, onClick: () => goTo(proctorPath + "?view=seating") }
+        : { label: t("examWorkspace.sidebar.events"), icon: AlertCircle, onClick: () => goTo(proctorPath + "?view=events") };
     }
     if (selected === "proctor" && view === "live") {
       return {
         label: t("examWorkspace.sidebar.quickAction.events", "檢視異常事件"),
-        icon: WarningAlt,
+        icon: AlertCircle,
         onClick: () => goTo(`${proctorPath}?view=events`),
       };
     }
@@ -159,7 +157,7 @@ export function buildSidebarQuickAction({
     }
     return {
       label: t("examWorkspace.sidebar.quickAction.handleAppeals", "處理申訴 ({{count}})", { count: appeals }),
-      icon: TaskApproved,
+      icon: ClipboardCheck,
       onClick: () => goTo(`${resultsPath}?mode=work`),
     };
   }
@@ -168,13 +166,13 @@ export function buildSidebarQuickAction({
     if (selected === "results" && view === "work") {
       return {
         label: t("examWorkspace.sidebar.quickAction.gradeOverview", "批改總覽"),
-        icon: TaskApproved,
+        icon: ClipboardCheck,
         onClick: () => goTo(`${resultsPath}?view=questions`),
       };
     }
     return {
       label: t("examWorkspace.sidebar.quickAction.continueGrading", "繼續批改 ({{count}})", { count: grading.pending }),
-      icon: ListChecked,
+      icon: ListChecks,
       onClick: () => goTo(`${resultsPath}?mode=work`),
     };
   }
@@ -221,26 +219,26 @@ export function buildPhaseViews({
   const isPaper = contest.contestType === "paper_exam";
   const ended = now >= Date.parse(contest.endTime);
   // A coding exam's submissions are one view: under proctoring while they come in, under results after.
-  const submissions = { key: "submissions", label: t("examWorkspace.sidebar.submissions"), icon: ListChecked };
-  type SubView = { key: string; label: string; query?: string; step?: ExamStep; icon: CarbonIconType };
+  const submissions = { key: "submissions", label: t("examWorkspace.sidebar.submissions"), icon: ListChecks };
+  type SubView = { key: string; label: string; query?: string; step?: ExamStep; icon: UiIcon };
   const phaseViews: Partial<Record<EntryKey, SubView[]>> = {
     prepare: [
-      ...(contest.seatingEnabled ? [{ key: "seating", label: t("seating.title"), query: "?view=seating", icon: DataTable }] : []),
+      ...(contest.seatingEnabled ? [{ key: "seating", label: t("seating.title"), query: "?view=seating", icon: TableIcon }] : []),
       { key: "compose", label: t("examWorkspace.sidebar.compose"), step: "compose", icon: Edit },
     ],
     proctor: [
-      ...(contest.seatingEnabled ? [{ key: "seating", label: t("seating.title"), query: "?view=seating", icon: DataTable }] : []),
+      ...(contest.seatingEnabled ? [{ key: "seating", label: t("seating.title"), query: "?view=seating", icon: TableIcon }] : []),
       ...(!contest.cheatDetectionEnabled ? [] : [{ key: "live", label: t("examWorkspace.sidebar.liveProctor"), query: "?mode=live", icon: Screen }]),
-      { key: "events", label: t("examWorkspace.sidebar.events"), query: "?view=events", icon: WarningAlt },
+      { key: "events", label: t("examWorkspace.sidebar.events"), query: "?view=events", icon: AlertCircle },
       ...(contest.attendancePatrol ? [{
-        key: "patrol", label: t("patrol.mode"), query: "?view=patrol", icon: ListChecked,
+        key: "patrol", label: t("patrol.mode"), query: "?view=patrol", icon: ListChecks,
       }] : []),
       ...(!isPaper && !ended ? [{ ...submissions, query: "?view=submissions" }] : []),
     ],
     // Results lay every score out in one table, the coding leaderboard included; grading happens here too.
     results: [
-      { key: "table", label: t("examWorkspace.sidebar.resultsTable"), query: "?mode=table", icon: DataTable },
-      ...(isPaper ? [{ key: "work", label: t("examWorkspace.sidebar.gradeWorkbench"), query: "?mode=work", icon: TaskApproved }] : []),
+      { key: "table", label: t("examWorkspace.sidebar.resultsTable"), query: "?mode=table", icon: TableIcon },
+      ...(isPaper ? [{ key: "work", label: t("examWorkspace.sidebar.gradeWorkbench"), query: "?mode=work", icon: ClipboardCheck }] : []),
       ...(!isPaper && ended ? [{ ...submissions, query: "?mode=submissions" }] : []),
     ],
   };

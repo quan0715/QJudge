@@ -11,13 +11,16 @@ vi.mock("react-i18next", () => ({
 
 function renderInput(onCommit = vi.fn()) {
   render(<QuestionScoreInput id="s" value={10} integerOnly onCommit={onCommit} />);
-  return { input: screen.getByRole("spinbutton", { name: "配分" }), onCommit };
+  const input = screen.getByRole("spinbutton", { name: "配分" });
+  fireEvent.focus(input);
+  return { input, onCommit };
 }
 
 describe("QuestionScoreInput", () => {
   it("commits a changed positive integer on blur", () => {
     const { input, onCommit } = renderInput();
     fireEvent.change(input, { target: { value: "20" } });
+    expect(onCommit).not.toHaveBeenCalled();
     fireEvent.blur(input);
     expect(onCommit).toHaveBeenCalledWith(20);
   });
@@ -27,13 +30,21 @@ describe("QuestionScoreInput", () => {
     fireEvent.change(input, { target: { value } });
     fireEvent.blur(input);
     expect(onCommit).not.toHaveBeenCalled();
-    expect(input).toHaveValue(10);
+    expect(input).toHaveValue("10");
   });
 
   it("does not commit an unchanged value", () => {
     const { input, onCommit } = renderInput();
     fireEvent.blur(input);
     expect(onCommit).not.toHaveBeenCalled();
+  });
+
+  it("commits a step button change without requiring input focus", async () => {
+    const onCommit = vi.fn();
+    render(<QuestionScoreInput id="s" value={10} integerOnly onCommit={onCommit} />);
+    const [, increase] = screen.getAllByRole("button");
+    await act(async () => { fireEvent.click(increase!); });
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith(11);
   });
 
   it("reports every keystroke through onChange", () => {
@@ -49,7 +60,7 @@ describe("QuestionScoreInput", () => {
     const { input } = renderInput(onCommit);
     fireEvent.change(input, { target: { value: "20" } });
     fireEvent.blur(input);
-    expect(input).toHaveValue(20);
+    expect(input).toHaveValue("20");
     await act(async () => finish());
   });
 
@@ -58,6 +69,6 @@ describe("QuestionScoreInput", () => {
     const { input } = renderInput(onCommit);
     fireEvent.change(input, { target: { value: "20" } });
     fireEvent.blur(input);
-    await waitFor(() => expect(input).toHaveValue(10));
+    await waitFor(() => expect(input).toHaveValue("10"));
   });
 });

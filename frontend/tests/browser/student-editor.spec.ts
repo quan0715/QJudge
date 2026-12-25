@@ -246,8 +246,8 @@ test("keeps twenty chips aligned as the verdict arrives and adapts to a narrower
   // Inspect the visible prefix while the second row is still waiting.
   await expect(chips.nth(4)).toBeEnabled({ timeout: 10000 });
   const prefix = await panel.evaluate(node => ({
-    chips: Array.from(node.querySelectorAll('[role="group"] button'), el => el.getAttribute("data-state")),
-    track: Array.from(node.querySelectorAll("span[data-state]"), el => el.getAttribute("data-state")),
+    chips: Array.from(node.querySelectorAll('[role="group"] button'), el => el.getAttribute("data-case-state")),
+    track: Array.from(node.querySelectorAll("span[data-case-state]"), el => el.getAttribute("data-case-state")),
   }));
   const next = prefix.chips.indexOf("pending");
   expect(next).toBeGreaterThanOrEqual(5);

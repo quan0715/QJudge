@@ -1,5 +1,5 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import { ChevronDown, ChevronUp, Close } from "@carbon/icons-react";
+import { ChevronDown, ChevronUp, Close } from "@popcornt/ui";
 import { useTranslation } from "react-i18next";
 import { PanelBar, PanelBarTitle, ToolbarDivider, ToolbarSegment, ToolbarSpacer } from "@/shared/ui/kit";
 import { useQuestionTypeLabel } from "@/shared/ui/questionType";

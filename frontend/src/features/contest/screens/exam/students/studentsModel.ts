@@ -1,4 +1,4 @@
-import { CheckmarkOutline, CloseFilled, Time } from "@carbon/icons-react";
+import { Checkmark, ErrorFilled, Time } from "@popcornt/ui";
 import type { ParticipantDashboard } from "@/core/entities/contest.entity";
 import type { StatusSpec } from "@/shared/ui/kit";
 
@@ -16,8 +16,8 @@ export type AnswerFilter = "all" | "lost" | "ungraded";
 /** Each outcome on the shared status palette, with the icon that tells partial and zero apart at a glance. */
 export const CASE_STATUS: Record<CaseTone, StatusSpec> = {
   full: { tone: "success" },
-  partial: { tone: "warning", icon: CheckmarkOutline },
-  zero: { tone: "danger", icon: CloseFilled },
+  partial: { tone: "warning", icon: Checkmark },
+  zero: { tone: "danger", icon: ErrorFilled },
   pending: { tone: "accent", icon: Time },
   blank: { tone: "neutral" },
   void: { tone: "neutral" },

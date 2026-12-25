@@ -241,6 +241,9 @@
     "validationFailed": "検証に失敗しました"
   },
   "filter": {
+    "done": "完了",
+    "label": "絞り込み",
+    "reset": "リセット",
     "all": "すべて",
     "allStatus": "すべてのステータス",
     "search": "検索",
@@ -692,6 +695,11 @@
     "expandSidebar": "サイドバーを展開"
   },
   "markdownInput": {
+    "expand": "全画面表示",
+    "collapse": "全画面表示を終了",
+    "uploading": "画像をアップロード中…",
+    "uploadError": "画像のアップロードに失敗しました",
+    "retry": "再試行",
     "edit": "編集",
     "preview": "プレビュー",
     "formats": "書式",

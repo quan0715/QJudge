@@ -167,13 +167,13 @@ describe("StudentExamHome", () => {
     }));
     const summary = screen.getByText("codingGuide.title");
     expect(summary).toBeVisible();
-    expect(summary.closest("details")).not.toHaveAttribute("open");
+    expect(summary.closest("button")).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(summary);
-    expect(summary.closest("details")).toHaveAttribute("open");
+    expect(summary.closest("button")).toHaveAttribute("aria-expanded", "true");
     const enter = screen.getByRole("button", { name: "進入考場" });
     expect(screen.getByText(/尚未排座/)).toBeVisible();
     expect(screen.getByText(/不可交談/)).toBeVisible();
-    expect(screen.getByText("考試資訊").closest("details")).not.toHaveAttribute("open");
+    expect(screen.getByText("考試資訊").closest("button")).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByRole("img", { name: "考生證 QR" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "考生證" }));
     expect(screen.getByRole("img", { name: "考生證 QR" })).toBeVisible();
@@ -314,7 +314,7 @@ describe("StudentExamHome", () => {
       attendancePatrol: true, attendanceCheckEnabled: true, seatingEnabled: true, cheatDetectionEnabled: false,
     }));
     expect(seatQuery).not.toHaveBeenCalled();
-    expect(screen.getByText("考試資訊").closest("details")).not.toHaveAttribute("open");
+    expect(screen.getByText("考試資訊").closest("button")).toHaveAttribute("aria-expanded", "false");
     expect(screen.getByRole("button", { name: "考生證" })).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "恢復作答" }));
     expect(resume).toHaveBeenCalledOnce();

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
-import { ChartColumn, UserMultiple } from "@carbon/icons-react";
+import { ChartColumn, UserMultiple } from "@popcornt/ui";
 import { ResultsHero } from "./ResultsHero";
 
 const onQuestions = vi.fn();

@@ -25,6 +25,7 @@
 /* ---------- List ---------- */
 
 .list {
+  container-type: inline-size;
   @include arrange.unstyled-list;
   border-top: 1px solid var(--qj-border);
 }
@@ -82,10 +83,6 @@
   align-items: center;
   height: 20px;
   color: var(--qj-text-muted);
-
-  svg {
-    fill: currentColor;
-  }
 }
 
 .main {
@@ -117,9 +114,27 @@
   justify-content: flex-end;
   height: 20px;
   color: var(--qj-text-muted);
+}
 
-  svg {
-    fill: currentColor;
+@container (max-width: 32rem) {
+  .row[data-student] {
+    grid-template-columns: 16px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "icon student time"
+      ". main trail";
+    gap: var(--qj-space-1) var(--qj-space-2);
+    padding-block: var(--qj-space-3);
+
+    .time { grid-area: time; }
+    .icon { grid-area: icon; }
+    .student { grid-area: student; }
+    .main { grid-area: main; }
+    .trail { grid-area: trail; }
+
+    .name, .reason {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
   }
 }
 

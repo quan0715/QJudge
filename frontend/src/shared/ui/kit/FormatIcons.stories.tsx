@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Calendar } from "@carbon/icons-react";
+import { CalendarIcon as Calendar } from "@popcornt/ui";
 import { ChoiceListIcon, CodeBracketsIcon } from "./FormatIcons";
 
 const meta = {
