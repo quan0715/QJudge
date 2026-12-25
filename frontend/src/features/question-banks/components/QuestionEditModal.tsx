@@ -1,20 +1,18 @@
 import { QuestionType, useQuestionTypeLabel } from "@/shared/ui/questionType";
 import { useMemo, useState } from "react";
-import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { Accordion, AccordionItem, Button, Modal } from "@carbon/react";
-import { Tag } from "@/shared/ui/kit";
+import { Button, ConfirmDialog, Dialog, DialogBar, DialogBody, DialogClose, DialogTitle, Tag } from "@/shared/ui/kit";
 import {
+  Accordion,
   View,
   Edit,
-  OverflowMenuVertical,
+  OverflowMenuHorizontal,
   TrashCan,
   Copy,
-  ListBoxes,
-} from "@carbon/icons-react";
+  ListChecks,
+} from "@popcornt/ui";
 import { SettingsModal } from "@/shared/ui/modal/SettingsModal";
 import { Section, ActionRow } from "@/shared/layout/SettingsPanel";
-import { getModalPortalRoot } from "@/shared/ui/theme/portalRoot";
 import type { BankQuestion, QuestionBank } from "@/core/entities/question-bank.entity";
 import MarkdownRenderer from "@/shared/ui/markdown/MarkdownRenderer";
 import ProblemPreview from "@/shared/ui/problem/ProblemPreview";
@@ -61,11 +59,11 @@ const CorrectAnswerSection = ({ question }: { question: BankQuestion }) => {
   const hasAnswer = answer != null && (typeof answer !== "string" || answer.length > 0);
 
   return (
-    <div style={{ marginTop: "1rem", borderLeft: "3px solid var(--cds-support-info)", paddingLeft: "0.75rem" }}>
-      <span style={{ fontSize: "0.6875rem", fontWeight: 600, color: "var(--cds-text-secondary)", letterSpacing: "0.02em", textTransform: "uppercase" as const }}>
+    <div style={{ marginTop: "var(--qj-space-4)", borderLeft: "3px solid var(--qj-brand)", paddingLeft: "var(--qj-space-3)" }}>
+      <span style={{ fontSize: "0.6875rem", fontWeight: 600, color: "var(--qj-text-secondary)", letterSpacing: "0.02em", textTransform: "uppercase" as const }}>
         {t("questionBank.correctAnswer", "正確答案")}
       </span>
-      <div style={{ fontSize: "0.875rem", marginTop: "0.25rem", fontWeight: 500, color: hasAnswer ? "var(--cds-support-success)" : "var(--cds-text-helper)" }}>
+      <div style={{ fontSize: "0.875rem", marginTop: "var(--qj-space-1)", fontWeight: 500, color: hasAnswer ? "var(--qj-success)" : "var(--qj-text-secondary)" }}>
         {!hasAnswer
           ? t("questionBank.noCorrectAnswer", "尚未設定正確答案")
           : isChoice
@@ -92,7 +90,7 @@ const QuestionPreviewPanel = ({ question, bank }: { question: BankQuestion; bank
             {t("contest:answering.submit.questionPreview", { index: Number(question.order || 0) + 1 })}
             <QuestionType type={resolveExamQuestionType(question)} />
           </span>
-          <span style={{ fontSize: "0.875rem", color: "var(--cds-text-helper)" }}>
+          <span style={{ fontSize: "0.875rem", color: "var(--qj-text-secondary)" }}>
             {examQ.score} {t("contest:scoreboard.status.pts")}
           </span>
         </div>
@@ -134,20 +132,20 @@ const QuestionActionsPanel = ({
   return (
     <>
       <Section title={t("questionBank.actions", "操作")}>
-        <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: "var(--qj-space-3)" }}>
           <Button
-            kind="tertiary"
+            kind="secondary"
             size="md"
-            renderIcon={Copy}
+            icon={<Copy size={16} />}
             onClick={() => setConfirmDuplicate(true)}
           >
             {t("questionBank.duplicateQuestion", "複製題目")}
           </Button>
 
           <Button
-            kind="danger--tertiary"
+            kind="danger"
             size="md"
-            renderIcon={TrashCan}
+            icon={<TrashCan size={16} />}
             onClick={() => setConfirmDelete(true)}
           >
             {t("questionBank.deleteQuestion", "刪除題目")}
@@ -160,7 +158,7 @@ const QuestionActionsPanel = ({
           <div style={{ display: "flex", flexDirection: "column", gap: "0.25rem" }}>
             {usages.map((u) => (
               <ActionRow key={u.contestId} label={u.contestName}>
-                <Tag icon={<ListBoxes size={14} aria-hidden />}>
+                <Tag icon={<ListChecks size={14} aria-hidden />}>
                   {u.contestId.slice(0, 8)}
                 </Tag>
               </ActionRow>
@@ -183,40 +181,25 @@ const QuestionActionsPanel = ({
         </ActionRow>
       </Section>
 
-      {/* Confirm Delete — portaled to avoid double-modal stacking */}
-      {confirmDelete && createPortal(
-        <Modal
-          className="coding-editor-child-modal"
-          open={confirmDelete}
-          danger
-          modalHeading={t("questionBank.confirmDelete", "確認刪除？")}
-          primaryButtonText={t("button.delete", "刪除")}
-          secondaryButtonText={t("button.cancel", "取消")}
-          onRequestClose={() => setConfirmDelete(false)}
-          onRequestSubmit={() => { setConfirmDelete(false); onDelete(); }}
-          size="xs"
-        >
-          <p>{t("questionBank.confirmDeleteDesc", "此操作無法復原")}</p>
-        </Modal>,
-        getModalPortalRoot(),
-      )}
-
-      {/* Confirm Duplicate — portaled to avoid double-modal stacking */}
-      {confirmDuplicate && createPortal(
-        <Modal
-          className="coding-editor-child-modal"
-          open={confirmDuplicate}
-          modalHeading={t("questionBank.confirmDuplicate", "確認複製？")}
-          primaryButtonText={t("questionBank.duplicateQuestion", "複製題目")}
-          secondaryButtonText={t("button.cancel", "取消")}
-          onRequestClose={() => setConfirmDuplicate(false)}
-          onRequestSubmit={() => { setConfirmDuplicate(false); onDuplicate(); }}
-          size="xs"
-        >
-          <p>{t("questionBank.confirmDuplicateDesc", "將複製此題目到目前的題庫中")}</p>
-        </Modal>,
-        getModalPortalRoot(),
-      )}
+      <ConfirmDialog
+        open={confirmDelete}
+        danger
+        title={t("questionBank.confirmDelete", "確認刪除？")}
+        body={t("questionBank.confirmDeleteDesc", "此操作無法復原")}
+        confirmLabel={t("button.delete", "刪除")}
+        cancelLabel={t("button.cancel", "取消")}
+        onCancel={() => setConfirmDelete(false)}
+        onConfirm={() => { setConfirmDelete(false); onDelete(); }}
+      />
+      <ConfirmDialog
+        open={confirmDuplicate}
+        title={t("questionBank.confirmDuplicate", "確認複製？")}
+        body={t("questionBank.confirmDuplicateDesc", "將複製此題目到目前的題庫中")}
+        confirmLabel={t("questionBank.duplicateQuestion", "複製題目")}
+        cancelLabel={t("button.cancel", "取消")}
+        onCancel={() => setConfirmDuplicate(false)}
+        onConfirm={() => { setConfirmDuplicate(false); onDuplicate(); }}
+      />
     </>
   );
 };
@@ -243,7 +226,7 @@ const QuestionEditModal = ({
       { id: "preview", label: t("questionBank.tabPreview", "預覽"), icon: View },
       { id: "edit", label: t("questionBank.tabEdit", "編輯"), icon: Edit },
     ];
-    base.push({ id: "actions", label: t("questionBank.tabActions", "其他"), icon: OverflowMenuVertical });
+    base.push({ id: "actions", label: t("questionBank.tabActions", "其他"), icon: OverflowMenuHorizontal });
     return base;
   }, [t]);
 
@@ -256,36 +239,35 @@ const QuestionEditModal = ({
     : getQuestionDisplayTitle(question);
 
   if (isCoding) {
-    return createPortal(
-      <Modal
-        className="coding-editor-modal"
-        open={open}
-        onRequestClose={onRequestClose}
-        modalHeading={heading}
-        passiveModal
-        size="lg"
-        preventCloseOnClickOutside
-        selectorsFloatingMenus={[".coding-editor-child-modal"]}
-      >
-        {open && <>
+    return (
+      <Dialog open={open} onClose={onRequestClose} size="xl" preventCloseOnClickOutside>
+        <DialogBar>
+          <DialogTitle>{heading}</DialogTitle>
+          <DialogClose label={t("button.close", "關閉")} />
+        </DialogBar>
+        <DialogBody>
           <CodingQuestionEditPanel
             key={`${bank.id}:${question.bankItemId}`}
             bankId={bank.id}
             question={question}
             onSaved={onSaved}
           />
-          <Accordion>
-            <AccordionItem title={t("questionBank.tabActions", "其他")}>
-              <QuestionActionsPanel
-                question={question}
-                onDelete={() => void onDelete(question)}
-                onDuplicate={() => void onDuplicate(question)}
-              />
-            </AccordionItem>
-          </Accordion>
-        </>}
-      </Modal>,
-      getModalPortalRoot(),
+          <Accordion
+            label={t("questionBank.tabActions", "其他")}
+            items={[{
+              id: "actions",
+              summary: t("questionBank.tabActions", "其他"),
+              content: (
+                <QuestionActionsPanel
+                  question={question}
+                  onDelete={() => void onDelete(question)}
+                  onDuplicate={() => void onDuplicate(question)}
+                />
+              ),
+            }]}
+          />
+        </DialogBody>
+      </Dialog>
     );
   }
 

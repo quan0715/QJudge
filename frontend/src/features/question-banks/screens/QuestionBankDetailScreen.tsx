@@ -1,25 +1,11 @@
 import { useQuestionTypeLabel } from "@/shared/ui/questionType";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { Button, Dropdown, Spinner, ToolbarSearch } from "@/shared/ui/kit";
 import {
-  Breadcrumb,
-  BreadcrumbItem,
-  Button,
-  ExpandableSearch,
-  FluidDropdown,
-  Stack,
-  Tile,
-} from "@carbon/react";
-import { Spinner } from "@/shared/ui/kit";
-import {
-  Add,
-  ArrowLeft,
-  Document,
-  Download,
-  Settings,
-  Tag as TagIcon,
-} from "@carbon/icons-react";
+  Breadcrumb, IconButton, Add, ArrowLeft, Document, Download, Settings, ClipboardList,
+} from "@popcornt/ui";
 import { FilterPopover } from "@/shared/ui/filter/FilterPopover";
 import { KpiCard } from "@/shared/ui/dataCard";
 import { SettingsModal } from "@/shared/ui/modal/SettingsModal";
@@ -292,19 +278,17 @@ const QuestionBankDetailView = ({ bankId }: { bankId?: string }) => {
   if (!bank) {
     return (
       <div className={styles.emptyWrap}>
-        <Tile>
-          <Stack gap={4}>
+        <div className={styles.emptyMessage}>
             <h3 style={{ margin: 0 }}>{t("questionBank.bankNotFound", "找不到題庫")}</h3>
             <p style={{ margin: 0 }}>
               {t("questionBank.bankNotFoundDesc", "請回題庫列表重新選擇。")}
             </p>
             <div>
-              <Button kind="ghost" renderIcon={ArrowLeft} onClick={() => navigate("/question-banks")}>
+              <Button kind="ghost" icon={<ArrowLeft />} iconPosition="before" onClick={() => navigate("/question-banks")}>
                 {t("button.back", "返回")}
               </Button>
             </div>
-          </Stack>
-        </Tile>
+        </div>
       </div>
     );
   }
@@ -315,14 +299,12 @@ const QuestionBankDetailView = ({ bankId }: { bankId?: string }) => {
         className={styles.localToolbar}
         title={(
           <div className={styles.localToolbarLeft}>
-            <Breadcrumb noTrailingSlash className={styles.breadcrumb}>
-              <BreadcrumbItem>
-                <Link to="/question-banks">{t("dashboard.questionBanksSection.title", "我的題庫")}</Link>
-              </BreadcrumbItem>
-              <BreadcrumbItem isCurrentPage>
-                {bank.name}
-              </BreadcrumbItem>
-            </Breadcrumb>
+            <Breadcrumb
+              className={styles.breadcrumb}
+              label={t("dashboard.questionBanksSection.title", "我的題庫")}
+              parents={[{ label: t("dashboard.questionBanksSection.title", "我的題庫"), href: "/question-banks" }]}
+              current={bank.name}
+            />
             <div className={styles.titleBlock}>
               <h4 className={styles.localToolbarTitle}>
                 {t("page.problemManagement", "題目管理")}
@@ -335,19 +317,10 @@ const QuestionBankDetailView = ({ bankId }: { bankId?: string }) => {
         )}
         actions={(
           <div className={styles.localToolbarRight}>
-            <ExpandableSearch
-              id="qb-toolbar-search"
-              size="md"
-              className={styles.localToolbarSearch}
-              labelText={t("questionBank.searchQuestion", "搜尋題目")}
-              placeholder={t("questionBank.searchQuestion", "搜尋題目") + "..."}
+            <ToolbarSearch
+              label={t("questionBank.searchQuestion", "搜尋題目")}
               value={filterState.keyword}
-              onChange={(e) =>
-                setFilterState((prev) => ({
-                  ...prev,
-                  keyword: (e.target as HTMLInputElement).value || "",
-                }))
-              }
+              onChange={(keyword) => setFilterState((prev) => ({ ...prev, keyword }))}
             />
             <FilterPopover
               hasActiveFilters={hasActiveFilters}
@@ -363,62 +336,36 @@ const QuestionBankDetailView = ({ bankId }: { bankId?: string }) => {
               }
               className={styles.localToolbarIconButton}
             >
-              <FluidDropdown
-                id="qb-filter-type"
-                titleText={t("questionBank.questionType", "題型")}
+              <Dropdown
                 label={t("questionBank.questionType", "題型")}
-                items={questionTypeFilterOptions}
-                itemToString={(item: { label: string } | null) => item?.label ?? ""}
-                selectedItem={
-                  filterState.questionTypes.length === 1
-                    ? questionTypeFilterOptions.find((o) => o.id === filterState.questionTypes[0]) ??
-                      questionTypeFilterOptions[0]
-                    : questionTypeFilterOptions[0]
-                }
-                onChange={({ selectedItem }: { selectedItem: { id: string } | null }) =>
-                  setFilterState((prev) => ({
-                    ...prev,
-                    questionTypes: selectedItem && selectedItem.id !== "all" ? [selectedItem.id] : [],
-                  }))
-                }
+                options={questionTypeFilterOptions.map(({ id, label }) => ({ value: id, label }))}
+                value={filterState.questionTypes[0] ?? "all"}
+                onChange={(value) => setFilterState((prev) => ({
+                  ...prev, questionTypes: value === "all" ? [] : [value],
+                }))}
               />
-              <FluidDropdown
-                id="qb-filter-sort"
-                titleText={t("dashboard.sortLabel", "排序")}
+              <Dropdown
                 label={t("dashboard.sortLabel", "排序")}
-                items={sortOptions}
-                itemToString={(item: { label: string } | null) => item?.label ?? ""}
-                selectedItem={
-                  sortOptions.find((o) => o.id === (filterState.sort || "order")) ??
-                  sortOptions[0]
-                }
-                onChange={({ selectedItem }: { selectedItem: { id: string } | null }) =>
-                  setFilterState((prev) => ({
-                    ...prev,
-                    sort: (selectedItem?.id as QuestionSortKey) || "order",
-                  }))
-                }
+                options={sortOptions.map(({ id, label }) => ({ value: id, label }))}
+                value={filterState.sort ?? "order"}
+                onChange={(sort) => setFilterState((prev) => ({ ...prev, sort: sort as QuestionSortKey }))}
               />
             </FilterPopover>
-            <Button
+            <IconButton
               kind="ghost"
               size="md"
-              hasIconOnly
-              renderIcon={Download}
-              iconDescription={t("questionBank.importFromInbox", "匯入草稿")}
-              tooltipPosition="bottom"
-              tooltipAlignment="center"
+              label={t("questionBank.importFromInbox", "匯入草稿")}
+              tooltipSide="bottom"
               onClick={() => setImportInboxOpen(true)}
               className={styles.localToolbarIconButton}
-            />
-            <Button
+            >
+              <Download size={16} />
+            </IconButton>
+            <IconButton
               kind="ghost"
               size="md"
-              hasIconOnly
-              renderIcon={Add}
-              iconDescription={t("questionBank.addQuestion", "新增題目")}
-              tooltipPosition="bottom"
-              tooltipAlignment="center"
+              label={t("questionBank.addQuestion", "新增題目")}
+              tooltipSide="bottom"
               onClick={() => {
                 if (bank.category === "exam") {
                   setExamTypePickerOpen(true);
@@ -427,18 +374,19 @@ const QuestionBankDetailView = ({ bankId }: { bankId?: string }) => {
                 }
               }}
               className={styles.localToolbarIconButton}
-            />
-            <Button
+            >
+              <Add size={16} />
+            </IconButton>
+            <IconButton
               kind="ghost"
               size="md"
-              hasIconOnly
-              renderIcon={Settings}
-              iconDescription={t("tab.settings", "設定")}
-              tooltipPosition="bottom"
-              tooltipAlignment="center"
+              label={t("tab.settings", "設定")}
+              tooltipSide="bottom"
               onClick={() => setSettingsModalOpen(true)}
               className={styles.localToolbarIconButton}
-            />
+            >
+              <Settings size={16} />
+            </IconButton>
           </div>
         )}
       />
@@ -458,7 +406,7 @@ const QuestionBankDetailView = ({ bankId }: { bankId?: string }) => {
                 showBorder={true}
               />
               <KpiCard
-                icon={TagIcon}
+                icon={ClipboardList}
                 value={
                   bank.category === "coding"
                     ? t("questionBank.categoryCoding", "程式題")

@@ -212,7 +212,7 @@ export const toExamBankPayload = (
     order,
     metadata: {
       ...existingMetadata,
-      exam_question_type: payload.question_type,
+      question_type: payload.question_type,
     },
   };
 };

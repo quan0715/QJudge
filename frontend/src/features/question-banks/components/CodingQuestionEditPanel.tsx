@@ -1,5 +1,5 @@
 import { useForm, FormProvider } from "react-hook-form";
-import { Button } from "@carbon/react";
+import { Button } from "@/shared/ui/kit";
 import { useTranslation } from "react-i18next";
 import type { BankQuestion } from "@/core/entities/question-bank.entity";
 import { updateQuestion } from "@/infrastructure/api/repositories/questionBank.repository";

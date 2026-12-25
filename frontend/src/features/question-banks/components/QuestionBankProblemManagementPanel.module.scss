@@ -1,67 +1,31 @@
 @use "../../../styles/arrange";
-@use "@carbon/layout";
 
 .loadingWrap {
   display: flex;
   justify-content: center;
-  padding: layout.$spacing-08;
+  padding: var(--qj-space-6);
 }
 
 .emptyText {
   margin: 0;
-  color: var(--cds-text-secondary);
+  color: var(--qj-text-secondary);
   font-size: 0.875rem;
 }
 
 .galleryRoot {
-  padding: layout.$spacing-05;
-  @include arrange.stack(layout.$spacing-05);
+  padding: var(--qj-space-4);
+  @include arrange.stack(var(--qj-space-4));
   min-height: 0;
 }
 
 .galleryGrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: layout.$spacing-05;
+  gap: var(--qj-space-4);
 }
 
 .galleryCell {
   min-width: 0;
-}
-
-.typePickerGrid {
-  @include arrange.stack(layout.$spacing-03);
-  padding: layout.$spacing-03 0 layout.$spacing-05;
-}
-
-.typePickerCard {
-  @include arrange.row(layout.$spacing-04);
-  padding: layout.$spacing-04 layout.$spacing-05;
-  border: 1px solid var(--cds-border-subtle);
-  background: var(--cds-layer);
-  text-align: left;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-
-  &:hover {
-    background: var(--cds-layer-hover);
-    border-color: var(--cds-border-strong-01);
-  }
-}
-
-.typePickerInfo {
-  @include arrange.stack(layout.$spacing-01);
-}
-
-.typePickerLabel {
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
-.typePickerDesc {
-  font-size: 0.75rem;
-  color: var(--cds-text-secondary);
 }
 
 @media (max-width: 1056px) {

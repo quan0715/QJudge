@@ -1,8 +1,8 @@
 import { useState, useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { TextInput, TextArea, IconButton, Dropdown } from "@carbon/react";
-import { RadioGroup, Choice } from "@/shared/ui/kit";
-import { Add, TrashCan } from "@carbon/icons-react";
+import { useQuestionTypeLabel } from "@/shared/ui/questionType";
+import { RadioGroup, Choice, TextInput, TextArea, Dropdown } from "@/shared/ui/kit";
+import { Add, TrashCan, IconButton } from "@popcornt/ui";
 import { Section, FieldRow, ActionRow } from "@/shared/layout/SettingsPanel";
 import { MarkdownInput } from "@/shared/ui/markdown";
 import type { ExamQuestionType } from "@/core/entities/contest.entity";
@@ -19,12 +19,8 @@ import { GlobalSaveIndicator } from "./GlobalSaveIndicator";
 // ---------------------------------------------------------------------------
 const AUTO_SAVE_DELAY = 800;
 const TRUE_FALSE_OPTIONS = ["True", "False"];
-const QUESTION_TYPE_ITEMS: Array<{ id: ExamQuestionType; label: string }> = [
-  { id: "single_choice", label: "單選題" },
-  { id: "multiple_choice", label: "多選題" },
-  { id: "true_false", label: "是非題" },
-  { id: "short_answer", label: "簡答題" },
-  { id: "essay", label: "問答題" },
+const QUESTION_TYPES: ExamQuestionType[] = [
+  "single_choice", "multiple_choice", "true_false", "short_answer", "essay",
 ];
 
 const isChoiceType = (t: ExamQuestionType) =>
@@ -54,7 +50,9 @@ const toFormState = (q: BankQuestion): ExamFormState => {
   let essayAnswer = "";
 
   if (qType === "single_choice" || qType === "true_false") {
-    singleAnswer = typeof q.correctAnswer === "number" ? q.correctAnswer : null;
+    singleAnswer = qType === "true_false" && typeof q.correctAnswer === "boolean"
+      ? (q.correctAnswer ? 0 : 1)
+      : typeof q.correctAnswer === "number" ? q.correctAnswer : null;
   } else if (qType === "multiple_choice") {
     multiAnswers = Array.isArray(q.correctAnswer) ? (q.correctAnswer as number[]) : [];
   } else if (qType === "short_answer") {
@@ -103,7 +101,7 @@ const buildPayload = (form: ExamFormState, existing: BankQuestion): UpsertBankQu
     correctAnswer,
     score: form.score,
     order: existing.order,
-    metadata: { ...existingMeta, exam_question_type: form.questionType },
+    metadata: { ...existingMeta, question_type: form.questionType },
   };
 };
 
@@ -120,6 +118,7 @@ interface ExamQuestionEditPanelProps {
 // Component
 // ---------------------------------------------------------------------------
 const ExamQuestionEditPanel = ({ bankId, question, onSaved }: ExamQuestionEditPanelProps) => {
+  const questionKindLabel = useQuestionTypeLabel();
   const { t } = useTranslation("common");
   const { showToast } = useToast();
   const [form, setForm] = useState<ExamFormState>(() => toFormState(question));
@@ -185,16 +184,14 @@ const ExamQuestionEditPanel = ({ bankId, question, onSaved }: ExamQuestionEditPa
       <Section title={t("questionBank.examType", "題型設定")}>
         <ActionRow label={t("questionBank.questionType", "題型")}>
           <Dropdown
-            id="exam-question-type"
-            label=""
-            titleText=""
+            label={t("questionBank.questionType", "題型")}
             hideLabel
             size="sm"
-            items={QUESTION_TYPE_ITEMS}
-            itemToString={(item) => item?.label ?? ""}
-            selectedItem={QUESTION_TYPE_ITEMS.find((i) => i.id === form.questionType) ?? QUESTION_TYPE_ITEMS[0]}
-            onChange={({ selectedItem }) => {
-              if (selectedItem) handleTypeChange(selectedItem.id);
+            options={QUESTION_TYPES.map(value => ({ value, label: questionKindLabel(value) }))}
+            value={form.questionType}
+            onChange={(value) => {
+              const type = QUESTION_TYPES.find((item) => item === value);
+              if (type) handleTypeChange(type);
             }}
           />
         </ActionRow>
@@ -216,13 +213,13 @@ const ExamQuestionEditPanel = ({ bankId, question, onSaved }: ExamQuestionEditPa
 
         {isChoiceType(form.questionType) && form.questionType !== "true_false" && (
           <FieldRow label={t("questionBank.options", "選項")}>
-            <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--qj-space-2)" }}>
               {form.options.map((opt, i) => (
-                <div key={i} style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+                <div key={i} style={{ display: "grid", gridTemplateColumns: "auto minmax(0, 1fr) auto", gap: "var(--qj-space-2)", alignItems: "center" }}>
                   <span style={{ fontWeight: 600, minWidth: "1.5rem" }}>{String.fromCharCode(65 + i)}.</span>
                   <TextInput
                     id={`exam-option-${i}`}
-                    labelText=""
+                    label={`${t("questionBank.options", "選項")} ${String.fromCharCode(65 + i)}`}
                     hideLabel
                     size="sm"
                     value={opt}
@@ -230,7 +227,7 @@ const ExamQuestionEditPanel = ({ bankId, question, onSaved }: ExamQuestionEditPa
                   />
                   {form.options.length > 2 && (
                     <IconButton
-                      label={t("button.delete", "刪除")}
+                      label={`${t("button.delete", "刪除")} ${String.fromCharCode(65 + i)}`}
                       kind="ghost"
                       size="sm"
                       onClick={() => removeOption(i)}
@@ -289,7 +286,7 @@ const ExamQuestionEditPanel = ({ bankId, question, onSaved }: ExamQuestionEditPa
 
         {form.questionType === "multiple_choice" && (
           <FieldRow label={t("questionBank.correctAnswer", "正確答案（可多選）")}>
-            <div style={{ display: "flex", flexDirection: "column", gap: "0.25rem" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--qj-space-1)" }}>
               {form.options.map((opt, i) => (
                 <Choice
                   type="checkbox"
@@ -312,7 +309,7 @@ const ExamQuestionEditPanel = ({ bankId, question, onSaved }: ExamQuestionEditPa
           <FieldRow label={t("questionBank.correctAnswer", "正確答案")}>
             <TextInput
               id="exam-short-answer"
-              labelText=""
+              label={t("questionBank.correctAnswer", "正確答案")}
               hideLabel
               value={form.shortAnswer}
               onChange={(e) => update({ shortAnswer: e.target.value })}
@@ -325,7 +322,7 @@ const ExamQuestionEditPanel = ({ bankId, question, onSaved }: ExamQuestionEditPa
           <FieldRow label={t("questionBank.referenceAnswer", "參考答案")} description={t("questionBank.essayDesc", "問答題的參考答案（非必填）")}>
             <TextArea
               id="exam-essay-answer"
-              labelText=""
+              label={t("questionBank.referenceAnswer", "參考答案")}
               hideLabel
               value={form.essayAnswer}
               onChange={(e) => update({ essayAnswer: e.target.value })}

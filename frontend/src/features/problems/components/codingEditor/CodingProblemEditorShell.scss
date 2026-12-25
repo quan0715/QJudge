@@ -49,15 +49,3 @@
   }
 
 }
-
-// Preserve the legacy drawer layer until the bank dialogs migrate. Keep coding
-// dialogs above it even when resizing mounts the drawer after the dialog.
-.coding-editor-modal, .coding-editor-child-modal { --qj-legacy-modal: 9000; }
-
-.coding-editor-modal {
-  z-index: calc(var(--qj-legacy-modal) + 1);
-}
-
-.coding-editor-child-modal {
-  z-index: calc(var(--qj-legacy-modal) + 2);
-}
