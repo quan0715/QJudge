@@ -90,6 +90,24 @@ class ContinuityTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "recent exam traffic"):
             self.bridge.quiet()
 
+    def test_only_successful_background_reads_of_closed_exams_are_idle(self):
+        exam = "00000000-0000-0000-0000-000000000002"
+        poll = f'edge [time] "GET /api/v1/contests/{exam}/exam/runtime-state/ HTTP/1.1" 200 500'
+        self.bridge.docker.side_effect = ["IDLE", poll + "\n" + poll, "", exam]
+        self.bridge.quiet()
+        for request, closed in (
+            (poll, ""),
+            (poll.replace("GET", "POST"), exam),
+            (poll.replace("200 ", "503 "), exam),
+            (poll.replace("runtime-state/", "heartbeat/"), exam),
+            (poll.replace("runtime-state/", "runtime-state/?extra=1"), exam),
+            (poll.replace("exam/runtime-state/", "submissions/"), exam),
+        ):
+            with self.subTest(request=request, closed=closed):
+                self.bridge.docker.side_effect = ["IDLE", poll + "\n" + request, "", closed]
+                with self.assertRaisesRegex(RuntimeError, "recent exam traffic"):
+                    self.bridge.quiet()
+
     def test_only_traffic_of_confirmed_labs_is_idle(self):
         lab = "00000000-0000-0000-0000-000000000001"
         exam = "00000000-0000-0000-0000-000000000002"
