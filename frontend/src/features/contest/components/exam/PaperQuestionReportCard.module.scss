@@ -1,9 +1,7 @@
 @use "../../../../styles/arrange";
-@use "@carbon/layout";
-@use "@carbon/type";
 .root {
   padding: 0;
-  border-bottom: 1px solid var(--cds-border-subtle);
+  border-bottom: 1px solid var(--qj-border);
   background: transparent;
 }
 
@@ -14,12 +12,12 @@
 .header {
   display: flex;
   justify-content: space-between;
-  gap: layout.$spacing-04;
+  gap: var(--qj-space-3);
   align-items: flex-start;
 }
 
 .title {
-  color: var(--cds-text-primary);
+  color: var(--qj-text);
   font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.2;
@@ -27,32 +25,32 @@
 }
 
 .meta {
-  margin-top: layout.$spacing-02;
-  color: var(--cds-text-secondary);
+  margin-top: var(--qj-space-1);
+  color: var(--qj-text-secondary);
   font-size: 0.75rem;
   line-height: 1.2;
 }
 
 .body {
-  margin-top: layout.$spacing-04;
-  @include arrange.stack(layout.$spacing-04);
+  margin-top: var(--qj-space-3);
+  @include arrange.stack(var(--qj-space-3));
 }
 
 .feedbackLabel {
-  margin-bottom: layout.$spacing-02;
-  color: var(--cds-text-secondary);
+  margin-bottom: var(--qj-space-1);
+  color: var(--qj-text-secondary);
   font-size: 0.75rem;
   line-height: 1.2;
 }
 
 .policyExcluded {
-  color: var(--cds-support-error);
+  color: var(--qj-danger);
   font-size: 0.75rem;
   font-weight: 400;
 }
 
 .policyFullMarks {
-  color: var(--cds-support-success);
+  color: var(--qj-success);
   font-size: 0.75rem;
   font-weight: 400;
 }
@@ -66,24 +64,25 @@
 .appealFooter {
   @include arrange.row($justify: space-between);
   flex-wrap: wrap;
-  gap: layout.$spacing-04;
-  margin-top: layout.$spacing-04;
-  padding-top: layout.$spacing-05;
-  p { margin: layout.$spacing-02 0 0; color: var(--cds-text-secondary); }
+  gap: var(--qj-space-3);
+  margin-top: var(--qj-space-3);
+  padding-top: var(--qj-space-4);
+  p { margin: var(--qj-space-1) 0 0; color: var(--qj-text-secondary); }
 }
 
 .expandedBody {
-  @include arrange.stack(layout.$spacing-05);
+  @include arrange.stack(var(--qj-space-4));
 }
 
 .sectionLabel {
-  @include type.type-style("label-01");
-  color: var(--cds-text-secondary);
-  margin-bottom: layout.$spacing-03;
+  font-size: var(--pt-text-label);
+  line-height: 1.5;
+  color: var(--qj-text-secondary);
+  margin-bottom: var(--qj-space-2);
 }
 
 .answerColumns {
-  @include arrange.wrap(layout.$spacing-06);
+  @include arrange.wrap(var(--qj-space-5));
 }
 
 .answerColumn {
@@ -94,16 +93,16 @@
 .feedbackColumn {
   flex: 1 1 18rem;
   min-width: 0;
-  padding-top: layout.$spacing-05;
-  border-top: 1px solid var(--cds-border-subtle);
+  padding-top: var(--qj-space-4);
+  border-top: 1px solid var(--qj-border);
 }
 
 .feedbackColumn .feedbackLabel {
-  margin-bottom: layout.$spacing-04;
+  margin-bottom: var(--qj-space-3);
 }
 
 .expandedBody .appealFooter {
   margin-top: 0;
-  padding-top: layout.$spacing-05;
-  border-top: 1px solid var(--cds-border-subtle);
+  padding-top: var(--qj-space-4);
+  border-top: 1px solid var(--qj-border);
 }

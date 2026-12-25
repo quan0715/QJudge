@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Theme } from "@carbon/react";
 import "@/i18n";
 import type { ExamQuestion } from "@/core/entities/contest.entity";
 import type { GradeAppeal } from "@/core/entities/gradeAppeal.entity";
@@ -28,7 +27,7 @@ const meta = {
     labels: new Map(), maxScore: 10, expanded: false, drafts: {}, suggestionScores: {}, busy: false,
     onToggle: () => {}, onDraftChange: () => {}, onPrimary: () => {}, onSecondary: () => {},
   },
-  decorators: [(Story) => <Theme theme="g100"><div style={{ maxWidth: 1200 }}><Story /></div></Theme>],
+  decorators: [(Story) => <div data-theme="dark" style={{ background: "var(--qj-surface)", color: "var(--qj-text)" }}><div style={{ maxWidth: 1200 }}><Story /></div></div>],
 } satisfies Meta<typeof WorkbenchStudentRow>;
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -39,7 +38,7 @@ export const HumanConfirmed: Story = {
 };
 export const LightHumanConfirmed: Story = {
   ...HumanConfirmed,
-  decorators: [(Story) => <Theme theme="white"><Story /></Theme>],
+  decorators: [(Story) => <div data-theme="light" style={{ background: "var(--qj-surface)", color: "var(--qj-text)" }}><Story /></div>],
 };
 export const GroupWithUnansweredChild: Story = {
   args: {

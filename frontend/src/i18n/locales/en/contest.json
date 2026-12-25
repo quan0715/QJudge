@@ -2427,6 +2427,8 @@
         "average": "Avg",
         "points": "pts",
         "after": "After",
+        "students": "Students: {{count}}",
+        "headcount": "Students",
         "reselectTargets": "Choose target questions again"
       }
     },

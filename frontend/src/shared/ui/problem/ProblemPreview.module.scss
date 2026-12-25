@@ -1,29 +1,26 @@
 @use "../../../styles/arrange";
-@use "@carbon/layout";
-@use "@carbon/type";
-// ProblemPreview - Carbon Design System styled problem content
-// Uses Carbon spacing tokens and typography
 
 .problemPreview {
-  // Use Carbon's body font
-  font-family: type.font-family("mono");
-  color: var(--cds-text-primary);
+  font-family: var(--qj-font);
+  color: var(--qj-text);
 }
 
 // Problem Title with underline
 .problemTitle {
-  @include type.type-style("heading-05");
-  margin: 0 0 layout.$spacing-07 0;
-  padding-bottom: layout.$spacing-04;
-  border-bottom: 2px solid var(--cds-border-strong-01);
-  color: var(--cds-text-primary);
+  font-size: var(--pt-text-page);
+  line-height: 1.3;
+  font-weight: 500;
+  margin: 0 0 var(--qj-space-6) 0;
+  padding-bottom: var(--qj-space-3);
+  border-bottom: 2px solid var(--qj-border-strong);
+  color: var(--qj-text);
 }
 
 // Section container with proper spacing
 .sections {
   display: flex;
   flex-direction: column;
-  gap: layout.$spacing-07; // Carbon spacing-07 equivalent
+  gap: var(--qj-space-6);
 }
 
 // Individual section
@@ -33,38 +30,39 @@
 
 // Section title (H3)
 .sectionTitle {
-  @include type.type-style("heading-03");
+  font-size: var(--pt-text-heading);
+  line-height: 1.3;
+  font-weight: 500;
   font-weight: 600;
-  color: var(--cds-text-primary);
-  margin: 0 0 layout.$spacing-05 0;
-  padding-bottom: layout.$spacing-03;
-  border-bottom: 1px solid var(--cds-border-subtle-01);
+  color: var(--qj-text);
+  margin: 0 0 var(--qj-space-4) 0;
+  padding-bottom: var(--qj-space-2);
+  border-bottom: 1px solid var(--qj-border);
 }
 
 // Sample Cases Container
 .sampleCases {
-  @include arrange.stack(layout.$spacing-05);
+  @include arrange.stack(var(--qj-space-4));
 }
 
-// Individual Sample Case Card (using Carbon Tile)
 .sampleCase {
   padding: 0;
   overflow: hidden;
-  border: 1px solid var(--cds-border-subtle-01);
-  background-color: var(--cds-layer-01);
+  border: 1px solid var(--qj-border);
+  background-color: var(--qj-surface);
 }
 
 .sampleCaseHeader {
   @include arrange.row($justify: space-between);
-  padding: layout.$spacing-04 layout.$spacing-05;
-  background-color: var(--cds-layer-accent-01);
-  border-bottom: 1px solid var(--cds-border-subtle-01);
+  padding: var(--qj-space-3) var(--qj-space-4);
+  background-color: var(--qj-surface-selected);
+  border-bottom: 1px solid var(--qj-border);
 }
 
 .sampleCaseTitle {
   font-weight: 600;
   font-size: 0.875rem;
-  color: var(--cds-text-primary);
+  color: var(--qj-text);
 }
 
 .sampleCaseContent {
@@ -77,58 +75,59 @@
 }
 
 .sampleCaseColumn {
-  padding: layout.$spacing-05;
+  padding: var(--qj-space-4);
   
   &:first-child {
-    border-right: 1px solid var(--cds-border-subtle-01);
+    border-right: 1px solid var(--qj-border);
     
     @media (max-width: 672px) {
       border-right: none;
-      border-bottom: 1px solid var(--cds-border-subtle-01);
+      border-bottom: 1px solid var(--qj-border);
     }
   }
 }
 
 .sampleCaseLabelRow {
   @include arrange.row($justify: space-between);
-  margin-bottom: layout.$spacing-03;
+  margin-bottom: var(--qj-space-2);
 }
 
 .sampleCaseLabel {
-  @include type.type-style("label-01");
+  font-size: var(--pt-text-label);
+  line-height: 1.5;
   font-weight: 600;
-  color: var(--cds-text-secondary);
+  color: var(--qj-text-secondary);
   text-transform: uppercase;
 }
 
 .copyButton {
   svg {
-    fill: var(--cds-icon-secondary);
+    fill: var(--qj-text-secondary);
   }
   
   &:hover svg {
-    fill: var(--cds-icon-primary);
+    fill: var(--qj-text);
   }
 }
 
 .sampleCaseCode {
-  background-color: var(--cds-field-01);
-  padding: layout.$spacing-04 layout.$spacing-05;
+  background-color: var(--qj-surface-muted);
+  padding: var(--qj-space-3) var(--qj-space-4);
   border-radius: 4px;
   margin: 0;
   overflow-x: auto;
   font-size: 0.875rem;
   line-height: 1.5;
-  border: 1px solid var(--cds-border-subtle-01);
-  font-family: type.font-family("mono");
-  color: var(--cds-text-primary);
+  border: 1px solid var(--qj-border);
+  font-family: var(--pt-font-mono);
+  color: var(--qj-text);
   white-space: pre-wrap;
   word-break: break-word;
 }
 
 // Keyword Groups
 .keywordGroup {
-  margin-bottom: layout.$spacing-06;
+  margin-bottom: var(--qj-space-5);
   
   &:last-child {
     margin-bottom: 0;
@@ -136,18 +135,21 @@
 }
 
 .keywordLabel {
-  @include type.type-style("label-01");
+  font-size: var(--pt-text-label);
+  line-height: 1.5;
   font-weight: 600;
-  color: var(--cds-text-secondary);
+  color: var(--qj-text-secondary);
   text-transform: uppercase;
-  margin: 0 0 layout.$spacing-04 0;
+  margin: 0 0 var(--qj-space-3) 0;
 }
 
 .keywordTags {
-  @include arrange.wrap(layout.$spacing-03);
+  @include arrange.wrap(var(--qj-space-2));
   
   code {
-    @include type.type-style("code-01");
+    font-family: var(--pt-font-mono);
+    font-size: var(--pt-text-small);
+    line-height: 1.5;
     background: transparent;
     padding: 0;
     color: inherit;
@@ -156,8 +158,8 @@
 
 // Empty State
 .emptyState {
-  padding: layout.$spacing-09 layout.$spacing-07;
+  padding: var(--qj-space-7) var(--qj-space-6);
   text-align: center;
-  color: var(--cds-text-secondary);
+  color: var(--qj-text-secondary);
   font-size: 0.875rem;
 }

@@ -5,7 +5,7 @@ interface PanelHeaderProps {
   title?: ReactNode;
   /** Alternative leading content, such as a panel's tabs. */
   children?: ReactNode;
-  /** Carbon icon-only actions; use size="sm" to fill the header height. */
+  /** Icon-only actions; use size="sm" to fill the header height. */
   actions?: ReactNode;
 }
 

@@ -1,5 +1,4 @@
 @use "../../styles/arrange";
-@use "@carbon/layout";
 
 .solver-layout {
   display: flex;
@@ -10,12 +9,12 @@
 
   // Fixed width menu panel (48px = spacing-09)
   &__menu {
-    width: layout.$spacing-09;
-    min-width: layout.$spacing-09;
+    width: var(--qj-space-7);
+    min-width: var(--qj-space-7);
     height: 100%;
     flex-shrink: 0;
-    background-color: var(--cds-layer-01);
-    border-right: 1px solid var(--cds-border-subtle-01);
+    background-color: var(--qj-surface);
+    border-right: 1px solid var(--qj-border);
   }
 
   // Statement panel (left)
@@ -23,25 +22,25 @@
     height: 100%;
     flex-shrink: 0;
     overflow: hidden;
-    background-color: var(--cds-layer-01);
+    background-color: var(--qj-surface);
     // Only transition when collapsing/expanding, not during drag resize
     transition: width 0.15s ease;
 
     &--collapsed {
       display: flex;
       flex-direction: column;
-      border-right: 1px solid var(--cds-border-subtle-01);
+      border-right: 1px solid var(--qj-border);
     }
   }
 
   // Resize handles - thin line
   &__resize-handle {
     flex-shrink: 0;
-    background-color: var(--cds-border-subtle-01);
+    background-color: var(--qj-border);
     z-index: 10;
 
     &:hover {
-      background-color: var(--cds-button-primary);
+      background-color: var(--qj-button);
     }
 
     &--horizontal {
@@ -89,7 +88,7 @@
 
   // Editor panel (top of right column)
   &__editor {
-    min-height: layout.rem(100px);
+    min-height: 6.25rem;
     overflow: hidden;
     display: flex;
     flex-direction: column;
@@ -102,7 +101,7 @@
 
   // Result panel (bottom of right column)
   &__result {
-    min-height: layout.$spacing-09; // 48px
+    min-height: var(--qj-space-7); // 48px
     overflow: hidden;
   }
 
@@ -110,7 +109,7 @@
 }
 
 .solver-layout__resize-handle--horizontal:focus-visible {
-  outline: 2px solid var(--cds-focus);
+  outline: 2px solid var(--qj-focus);
   outline-offset: 0;
 }
 
@@ -121,4 +120,4 @@
 }
 
 
-.solver-layout[data-paper-workspace] .solver-layout__statement { background: var(--cds-background); }
+.solver-layout[data-paper-workspace] .solver-layout__statement { background: var(--qj-surface); }

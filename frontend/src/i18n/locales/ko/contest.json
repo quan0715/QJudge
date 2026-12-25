@@ -2461,6 +2461,8 @@
         "average": "평균",
         "points": "점",
         "after": "변경 후",
+        "students": "{{count}}명",
+        "headcount": "인원",
         "reselectTargets": "대상 문항 다시 선택"
       }
     },

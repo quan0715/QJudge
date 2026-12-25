@@ -1,46 +1,45 @@
 @use "../../../styles/arrange";
-@use "@carbon/layout";
 .card {
   height: 100%;
   @include arrange.stack($justify: space-between);
-  padding: layout.$spacing-05;
+  padding: var(--qj-space-4);
   background: transparent;
 }
 
 .outline {
-  border: 1px solid var(--cds-border-subtle);
+  border: 1px solid var(--qj-border);
 }
 
 .kpi {
-  padding: layout.$spacing-05 layout.$spacing-07;
+  padding: var(--qj-space-4) var(--qj-space-6);
   align-items: flex-start;
 }
 
 .kpiBorder {
-  border-left: 1px solid var(--cds-border-subtle);
+  border-left: 1px solid var(--qj-border);
 }
 
 .kpiIcon {
-  margin-bottom: layout.$spacing-03;
-  color: var(--cds-text-secondary);
+  margin-bottom: var(--qj-space-2);
+  color: var(--qj-text-secondary);
 }
 
 .kpiValue {
   font-size: 2rem;
   font-weight: 300;
   line-height: 1;
-  margin-bottom: layout.$spacing-02;
+  margin-bottom: var(--qj-space-1);
 }
 
 .kpiLabel {
   font-size: 0.875rem;
-  color: var(--cds-text-secondary);
+  color: var(--qj-text-secondary);
 }
 
 .kpiUnit {
   font-size: 0.55em;
   font-weight: 400;
-  color: var(--cds-text-secondary);
+  color: var(--qj-text-secondary);
   margin-left: 0.2em;
   line-height: 1;
   align-self: flex-end;
@@ -49,8 +48,8 @@
 
 .kpiDescription {
   font-size: 0.75rem;
-  color: var(--cds-text-secondary);
-  margin-top: layout.$spacing-01;
+  color: var(--qj-text-secondary);
+  margin-top: calc(var(--qj-space-1) / 2);
 }
 
 .kpiMeta {
@@ -58,7 +57,7 @@
 }
 
 .kpiActive {
-  background: var(--cds-layer-selected-01);
+  background: var(--qj-surface-selected);
 }
 
 // Rendered on top of a cover image — frosted dark backdrop for readability
@@ -67,7 +66,7 @@
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   border-radius: 0.25rem;
-  padding: layout.$spacing-04 layout.$spacing-06;
+  padding: var(--qj-space-3) var(--qj-space-5);
 
   .kpiIcon {
     color: rgba(255, 255, 255, 0.6);

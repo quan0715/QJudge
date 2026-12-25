@@ -1,11 +1,10 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import { ChevronDown, ChevronUp, Close } from "@popcornt/ui";
+import { ChevronDown, ChevronUp, Close, Meter } from "@popcornt/ui";
 import { useTranslation } from "react-i18next";
 import { PanelBar, PanelBarTitle, ToolbarDivider, ToolbarSegment, ToolbarSpacer } from "@/shared/ui/kit";
 import { useQuestionTypeLabel } from "@/shared/ui/questionType";
 import MarkdownRenderer from "@/shared/ui/markdown/MarkdownRenderer";
 import { formatScoreCompact } from "@/shared/utils/scoreFormat";
-import { MeterRow } from "./MeterRow";
 import { ShortAnswerGroups } from "./ShortAnswerGroups";
 import { isScored, rateTone, type ResultsQuestion } from "./resultsModel";
 import styles from "./QuestionDetail.module.scss";
@@ -19,8 +18,8 @@ function Breakdown({ question }: { question: ResultsQuestion }) {
     <div className={styles.distribution}>
       {question.distribution.map((row) => {
         const share = total ? row.count / total : 0;
-        return <MeterRow key={row.label} wide label={row.correct ? row.label + " ✓" : row.label} ratio={share}
-          correct={row.correct} pending={row.pending} tone={row.tone} value={Math.round(share * 100) + "%"} />;
+        return <Meter key={row.label} wide label={row.correct ? row.label + " ✓" : row.label} ratio={share}
+          emphasis={row.correct} pending={row.pending} tone={row.correct ? "success" : row.tone} value={Math.round(share * 100) + "%"} />;
       })}
     </div>
   );
