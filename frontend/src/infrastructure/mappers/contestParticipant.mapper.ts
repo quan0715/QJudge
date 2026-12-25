@@ -162,7 +162,7 @@ export const mapEventFeedItemDto = (dto: EventFeedItemDto): EventFeedItem => ({
   count: Number(dto?.count ?? 1),
   hasEvidence: dto?.has_evidence === true,
   summary: dto?.summary || "",
-  source: (dto?.source === "exam_event" ? "exam_event" : "activity") as any,
+  source: dto?.source === "exam_event" ? "exam_event" : "activity",
   userName: dto?.user_name || "",
   userId: dto?.user_id?.toString() || "",
   metadata: dto?.metadata || {},

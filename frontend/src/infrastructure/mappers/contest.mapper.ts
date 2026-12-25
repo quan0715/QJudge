@@ -52,7 +52,7 @@ function mapContestProblemSummaryDto(
     userStatus: dto.user_status,
     userScore: dto.user_score,
     submissionCount: dto.submission_count,
-    difficulty: dto.difficulty as any,
+    difficulty: dto.difficulty,
   };
 }
 
@@ -134,8 +134,8 @@ export function mapContestDetailDto(dto: ContestDetailDto): ContestDetail {
                 (kind) => kind === "room" || kind === "selfie",
               )
             : ["room"],
-          checkInStatus: (dto.attendance_status.checkInStatus || "not_required") as any,
-          checkOutStatus: (dto.attendance_status.checkOutStatus || "unavailable") as any,
+          checkInStatus: dto.attendance_status.checkInStatus || "not_required",
+          checkOutStatus: dto.attendance_status.checkOutStatus || "unavailable",
           canCheckIn: !!dto.attendance_status.canCheckIn,
           canStartExam: !!dto.attendance_status.canStartExam,
           canCheckOut: !!dto.attendance_status.canCheckOut,

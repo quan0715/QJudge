@@ -8,7 +8,7 @@ import {
   mapProblemDto,
   mapProblemDetailDto,
 } from "@/infrastructure/mappers/problem.mapper";
-import type { ProblemDetailDto } from "@/infrastructure/api/dto/problem.dto";
+import type { ProblemDetailDto, ProblemDto } from "@/infrastructure/api/dto/problem.dto";
 
 export const getContestProblem = async (
   contestId: string,
@@ -54,7 +54,7 @@ export const createContestProblem = async (
   contestId: string,
   data: { title: string; max_score?: number }
 ): Promise<CodingProblem> => {
-  const responseData = await requestJson<any>(
+  const responseData = await requestJson<ProblemDto>(
     httpClient.post(`/api/v1/contests/${contestId}/problems/`, data),
     "Failed to create problem"
   );
@@ -65,7 +65,7 @@ export const duplicateContestProblem = async (
   contestId: string,
   data: { problem_id: string; max_score?: number }
 ): Promise<CodingProblem> => {
-  const responseData = await requestJson<any>(
+  const responseData = await requestJson<ProblemDto>(
     httpClient.post(`/api/v1/contests/${contestId}/problems/duplicate/`, data),
     "Failed to duplicate problem"
   );

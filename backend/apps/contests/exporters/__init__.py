@@ -29,7 +29,6 @@ from .utils import (
     preprocess_markdown_html,
     ensure_markdown_lists,
     highlight_code,
-    get_carbon_code_styles,
 )
 
 __all__ = [
@@ -60,5 +59,4 @@ __all__ = [
     "preprocess_markdown_html",
     "ensure_markdown_lists",
     "highlight_code",
-    "get_carbon_code_styles",
 ]

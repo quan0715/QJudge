@@ -1,3 +1,4 @@
+import type { ContestParticipantDto, ParticipantDashboardDto } from "../dto/contest.dto";
 import { saveReport } from "../utils/download.client";
 import { httpClient, requestJson, ensureOk } from "@/infrastructure/api/http.client";
 import type { ContestParticipant, ParticipantDashboard } from "@/core/entities/contest.entity";
@@ -6,7 +7,7 @@ import { mapContestParticipantDto, mapParticipantDashboardDto } from "@/infrastr
 export const getContestParticipants = async (
   contestId: string
 ): Promise<ContestParticipant[]> => {
-  const data = await requestJson<any>(
+  const data = await requestJson<ContestParticipantDto[]>(
     httpClient.get(`/api/v1/contests/${contestId}/participants/`),
     "Failed to fetch participants"
   );
@@ -17,7 +18,7 @@ export const getParticipantDashboard = async (
   contestId: string,
   userId: string | number,
 ): Promise<ParticipantDashboard> => {
-  const data = await requestJson<any>(
+  const data = await requestJson<ParticipantDashboardDto>(
     httpClient.get(`/api/v1/contests/${contestId}/participants/${userId}/dashboard/`),
     "Failed to fetch participant dashboard",
   );

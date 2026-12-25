@@ -92,7 +92,7 @@ export const getContestStandings = async (
 export const getContestAnticheatConfig = async (
   id: string
 ): Promise<ContestAnticheatConfig> => {
-  const data = await requestJson<any>( // Config DTO is complex, keeping any for internal parse
+  const data = await requestJson<unknown>(
     httpClient.get(`/api/v1/contests/${id}/anticheat-config/`),
     "Failed to fetch anti-cheat config"
   );

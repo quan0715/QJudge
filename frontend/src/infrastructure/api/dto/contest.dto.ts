@@ -1,5 +1,8 @@
+import type { Difficulty } from "@/core/entities/problem.entity";
 import type { SubmissionStatus } from "@/core/entities/submission.entity";
 import type {
+  AttendanceCheckInStatus,
+  AttendanceCheckOutStatus,
   ContestScopeRole,
   ContestStatus,
   ContestType,
@@ -26,7 +29,7 @@ export interface ContestProblemSummaryDto {
   user_status?: SubmissionStatus;
   user_score?: number | null;
   submission_count?: number;
-  difficulty?: string;
+  difficulty?: Difficulty;
 }
 
 export interface ExamQuestionDto {
@@ -151,8 +154,8 @@ export interface ContestDetailDto extends ContestDto {
     attendanceRequired?: boolean;
     photoPolicy?: "room" | "room_and_selfie";
     requiredPhotoKinds?: Array<"room" | "selfie">;
-    checkInStatus?: string;
-    checkOutStatus?: string;
+    checkInStatus?: AttendanceCheckInStatus;
+    checkOutStatus?: AttendanceCheckOutStatus;
     canCheckIn?: boolean;
     canStartExam?: boolean;
     canCheckOut?: boolean;
