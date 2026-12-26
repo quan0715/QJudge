@@ -1,17 +1,17 @@
 # EDU 前端 Carbon 使用清單
 
-Phase 6 第二至五批以 `fd585a4f8` 為基準。從 [main.tsx](../frontend/src/main.tsx) 沿 TypeScript 解析的靜態匯入、轉匯出及字串常值動態匯入追蹤，排除純型別，共可達 830 個 TS / TSX 檔案。下表按直接引用套件的檔案去重，不含套件內部依賴、測試或 Storybook 專用入口。
+Phase 6 第二至六批包含題庫 #682（`8cc872649`）。從 [main.tsx](../frontend/src/main.tsx) 沿 TypeScript 解析的靜態匯入、轉匯出及字串常值動態匯入追蹤，排除純型別，共可達 830 個 TS / TSX 檔案。下表按直接引用套件的檔案去重，不含套件內部依賴、測試或 Storybook 專用入口。
 
 | 直接匯入 | 宣告版本 | 檔案數 |
 | --- | --- | ---: |
-| `@carbon/react` | `^1.96.0` | 23 |
-| `@carbon/icons-react` | `^11.92.0` | 19 |
+| `@carbon/react` | `^1.96.0` | 14 |
+| `@carbon/icons-react` | `^11.92.0` | 14 |
 | `@carbon/charts`、`@carbon/charts-react` | 已移除 | 0 |
-| `@popcornt/ui` | `0.1.0-beta.15` | 188 |
+| `@popcornt/ui` | `0.1.0-beta.15` | 192 |
 
-兩種 Carbon 匯入有 15 個檔案重疊，合計 27 個。這批可達的 `shared/ui/kit` 模組中，19 個直接引用共用 UI，沒有直接引用 Carbon React 或圖示。仍需保留現有樣式對應。
+兩種 Carbon 匯入有 11 個檔案重疊，合計 17 個。這批可達的 `shared/ui/kit` 模組中，19 個直接引用共用 UI，沒有直接引用 Carbon React 或圖示。仍需保留現有樣式對應。
 
-樣式另計。從 `frontend` 執行 `git grep -l '@carbon/' -- 'src/*.scss'` 和 `git grep -l -e '--cds-' -- 'src/*.scss'`，各有 20 個檔案。兩份清單可能重疊，也包含未從主入口載入的樣式。
+樣式另計。從 `frontend` 執行 `git grep -l '@carbon/' -- 'src/*.scss'` 和 `git grep -l -e '--cds-' -- 'src/*.scss'`，各有 16 個檔案。兩份清單可能重疊，也包含未從主入口載入的樣式。
 
 ## 重新盤點
 
@@ -38,15 +38,5 @@ Phase 6 第二至五批以 `fd585a4f8` 為基準。從 [main.tsx](../frontend/sr
 | [src/features/chatbot/components/chat-ui/SessionBadges.tsx](../frontend/src/features/chatbot/components/chat-ui/SessionBadges.tsx) | `@carbon/icons-react`、`@carbon/react` |
 | [src/features/chatbot/components/chat-ui/StepShell.tsx](../frontend/src/features/chatbot/components/chat-ui/StepShell.tsx) | `@carbon/react`、`@carbon/icons-react` |
 | [src/features/chatbot/components/chat-ui/SubagentStep.tsx](../frontend/src/features/chatbot/components/chat-ui/SubagentStep.tsx) | `@carbon/react`、`@carbon/icons-react` |
-| [src/features/question-banks/components/CodingQuestionEditPanel.tsx](../frontend/src/features/question-banks/components/CodingQuestionEditPanel.tsx) | `@carbon/react` |
-| [src/features/question-banks/components/CreateBankModal.tsx](../frontend/src/features/question-banks/components/CreateBankModal.tsx) | `@carbon/react` |
-| [src/features/question-banks/components/ExamQuestionEditPanel.tsx](../frontend/src/features/question-banks/components/ExamQuestionEditPanel.tsx) | `@carbon/react`、`@carbon/icons-react` |
-| [src/features/question-banks/components/ImportInboxModal.tsx](../frontend/src/features/question-banks/components/ImportInboxModal.tsx) | `@carbon/react` |
-| [src/features/question-banks/components/QuestionBankPreviewCard.tsx](../frontend/src/features/question-banks/components/QuestionBankPreviewCard.tsx) | `@carbon/react`、`@carbon/icons-react` |
-| [src/features/question-banks/components/QuestionBankProblemManagementPanel.tsx](../frontend/src/features/question-banks/components/QuestionBankProblemManagementPanel.tsx) | `@carbon/react` |
-| [src/features/question-banks/components/QuestionEditModal.tsx](../frontend/src/features/question-banks/components/QuestionEditModal.tsx) | `@carbon/react`、`@carbon/icons-react` |
-| [src/features/question-banks/components/SaveToBankModal.tsx](../frontend/src/features/question-banks/components/SaveToBankModal.tsx) | `@carbon/react` |
-| [src/features/question-banks/screens/QuestionBankDetailScreen.tsx](../frontend/src/features/question-banks/screens/QuestionBankDetailScreen.tsx) | `@carbon/react`、`@carbon/icons-react` |
-| [src/features/question-banks/screens/QuestionBankListScreen.tsx](../frontend/src/features/question-banks/screens/QuestionBankListScreen.tsx) | `@carbon/icons-react` |
 | [src/shared/ai/ArtifactPreview.tsx](../frontend/src/shared/ai/ArtifactPreview.tsx) | `@carbon/react` |
 | [src/shared/ui/theme/ThemeContext.tsx](../frontend/src/shared/ui/theme/ThemeContext.tsx) | `@carbon/react` |
