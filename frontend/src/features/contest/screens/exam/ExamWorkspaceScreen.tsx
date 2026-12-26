@@ -258,9 +258,7 @@ function Workspace({ contest, classroomId, section }: { contest: ContestDetail; 
               {/* Keyed by step so each step fades in when the teacher moves between them. */}
               <div key={current} className={styles.stepView} data-step={step}>
                 {seating ? <SeatingWorkbench key={contest.id} contestId={contest.id} editing={step === "publish"}
-                  onProject={project} /> : <Step contestId={contest.id} contest={contest} onExport={() => setExportOpen(true)}
-                  onPreview={rehearse}
-                  onOpenSettings={() => requestStep("publish")} />}
+                  onProject={project} /> : <Step contestId={contest.id} contest={contest} />}
               </div>
             </Suspense>
           </ExamEditGuard>

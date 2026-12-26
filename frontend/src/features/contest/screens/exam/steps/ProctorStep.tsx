@@ -11,7 +11,7 @@ import {
   getParticipantDisplayName,
   isParticipantLive,
 } from "@/features/contest/domain/participantRoster";
-import type { AdminPanelProps } from "@/features/contest/modules/types";
+import type { ExamStepProps } from "@/features/contest/modules/types";
 import { EventTimeline } from "../events/EventTimeline";
 import { Button as KitButton, StatusIndicator, ToolbarDivider, ToolbarSearch, ToolbarSegment } from "@/shared/ui/kit";
 import { SplitDashboardSkeleton } from "../ExamSkeletons";
@@ -43,7 +43,7 @@ function connectionKey(participant: ContestParticipant): "live" | "online" | "of
   return participant.connectionStatus === "online" ? "online" : "offline";
 }
 
-export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
+export default function ProctorStep({ contestId, contest }: ExamStepProps) {
   const { t } = useTranslation("contest");
   const [searchParams, setSearchParams] = useSearchParams();
   const {

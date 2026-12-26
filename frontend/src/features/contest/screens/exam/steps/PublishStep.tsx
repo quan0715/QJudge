@@ -2,14 +2,14 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import type { ExamPaper } from "@/core/entities/contest.entity";
 import { getExamPaper } from "@/infrastructure/api/repositories";
-import type { AdminPanelProps } from "../../../modules/types";
+import type { ExamStepProps } from "../../../modules/types";
 import { PrepareHeader } from "./prepare/PrepareHeader";
 import { PrepareOverview } from "./prepare/PrepareOverview";
 import { parsePrepareTab, type PrepareTabKey } from "./prepare/prepareModel";
 import { usePrepareSettings } from "./prepare/usePrepareSettings";
 
 /** The prepare phase: loads the paper, then shows the exam as three tabs, the open one kept in the address. */
-export default function PublishStep({ contest }: AdminPanelProps) {
+export default function PublishStep({ contest }: ExamStepProps) {
   // Short flexible exams may close entry and finish within a single minute.
   const [now, setNow] = useState(Date.now);
   useEffect(() => {

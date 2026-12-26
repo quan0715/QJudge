@@ -11,7 +11,7 @@ import { useContestResultDashboard } from "../../../components/admin/statistics/
 import { useContest, useContestAdmin } from "../../../contexts";
 import { useGradeAppeals } from "../../../hooks/useGradeAppeals";
 import { isOpenAppeal } from "../../../domain/gradeAppeals";
-import type { AdminPanelProps } from "../../../modules/types";
+import type { ExamStepProps } from "../../../modules/types";
 import { formatExamTime } from "../../../utils/examWorkspaceFormat";
 import { ExamHeaderActions, useExamNow, useOpenStudent } from "../ExamWorkspaceSlots";
 import {
@@ -126,7 +126,7 @@ function useHero(view: ResultsPerspective, data: ResultsData, maxTotal: number, 
 }
 
 /** Results hold every score: the overview and table, and the grading workbench (paper) or submission list (coding). */
-export default function ResultsStep(props: AdminPanelProps) {
+export default function ResultsStep(props: ExamStepProps) {
   const [searchParams] = useSearchParams();
   if (!props.contest) return null;
   const page = resultsPage(searchParams, props.contest.contestType);
@@ -139,7 +139,7 @@ export default function ResultsStep(props: AdminPanelProps) {
   return <ResultsBoard {...props} />;
 }
 
-function ResultsBoard({ contest, contestId }: AdminPanelProps) {
+function ResultsBoard({ contest, contestId }: ExamStepProps) {
   const { t } = useTranslation("contest");
   const { t: tc } = useTranslation("common");
   const { refreshContest } = useContest();

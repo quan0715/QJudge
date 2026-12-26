@@ -1,6 +1,6 @@
 # EDU 前端 Carbon 使用清單
 
-Phase 6 第二、三批以 `fd585a4f8` 為基準。從 [main.tsx](../frontend/src/main.tsx) 沿 TypeScript 解析的靜態匯入、轉匯出及字串常值動態匯入追蹤，排除純型別，共可達 827 個 TS / TSX 檔案。下表按直接引用套件的檔案去重，不含套件內部依賴、測試或 Storybook 專用入口。
+Phase 6 第二至四批以 `fd585a4f8` 為基準。從 [main.tsx](../frontend/src/main.tsx) 沿 TypeScript 解析的靜態匯入、轉匯出及字串常值動態匯入追蹤，排除純型別，共可達 825 個 TS / TSX 檔案。下表按直接引用套件的檔案去重，不含套件內部依賴、測試或 Storybook 專用入口。
 
 | 直接匯入 | 宣告版本 | 檔案數 |
 | --- | --- | ---: |
