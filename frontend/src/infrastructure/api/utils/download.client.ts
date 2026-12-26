@@ -1,4 +1,30 @@
+import { isJsonObject, readJsonBody } from "./jsonBody.client";
 import { httpClient } from "../http.client";
+
+// Django emits filename* for non-ASCII names. Accept older quoted and bare names too.
+function attachmentName(header: string): string | undefined {
+  const encoded = /(?:^|;)\s*filename\*\s*=\s*utf-8'[^']*'([^;]+)/i.exec(header)?.[1]?.trim();
+  if (encoded) {
+    try {
+      const name = decodeURIComponent(encoded);
+      if (validName(name)) return name;
+    } catch {
+      // A malformed escape must not prevent downloading the file.
+    }
+  }
+  const plain = /(?:^|;)\s*filename\s*=\s*(?:"([^"]*)"|([^;"]+))/i.exec(header);
+  const name = plain?.[1] ?? plain?.[2]?.trim();
+  return name && validName(name) ? name : undefined;
+}
+
+function validName(name: string) {
+  return !!name.trim() && name !== "." && name !== ".." && !/[/\\\p{Cc}]/u.test(name);
+}
+
+export async function saveAttachment(response: Response, fallback: string) {
+  const filename = attachmentName(response.headers.get("Content-Disposition") ?? "");
+  saveBlob(await response.blob(), filename ?? fallback);
+}
 
 export function saveBlob(blob: Blob, filename: string) {
   const url = window.URL.createObjectURL(blob);
@@ -25,15 +51,20 @@ export async function requestDownload(url: string, kind: "csv" | "document" | "p
 
   const fallback = `Download failed: ${response.status} ${response.statusText}`;
   if (kind === "participant") {
-    const data = await response.json().catch(() => null);
-    throw new Error(data?.error?.message || data?.error || data?.message || data?.detail || fallback);
+    const data = await readJsonBody(response).catch(() => null);
+    if (isJsonObject(data)) {
+      const error = isJsonObject(data.error) ? data.error.message : data.error;
+      for (const message of [error, data.message, data.detail]) {
+        if (typeof message === "string" && message) throw new Error(message);
+      }
+    }
   }
   throw new Error(fallback);
 }
 
 export function setPdfScale(params: URLSearchParams, scale: number) {
   if (scale === 1) return;
-  if (scale < 0.5 || scale > 2) {
+  if (!Number.isFinite(scale) || scale < 0.5 || scale > 2) {
     throw new Error("Scale must be between 0.5 and 2.0");
   }
   params.append("scale", scale.toString());
@@ -48,7 +79,5 @@ export async function saveReport(
 ) {
   setPdfScale(params, scale);
   const response = await requestDownload(`${url}?${params}`, kind);
-  const disposition = response.headers.get("Content-Disposition");
-  const filename = disposition?.match(/filename="?(.+)"?/)?.[1].replace(/"/g, "");
-  saveBlob(await response.blob(), filename ?? fallback);
+  await saveAttachment(response, fallback);
 }

@@ -1,6 +1,7 @@
 """Contest export/report service helpers."""
 
 import csv
+import math
 from collections import defaultdict
 from decimal import Decimal
 
@@ -38,7 +39,14 @@ def parse_scale(value: str | None) -> float:
         scale = float(value or "1.0")
     except (ValueError, TypeError):
         return 1.0
-    return max(0.5, min(2.0, scale))
+    return max(0.5, min(2.0, scale)) if math.isfinite(scale) else 1.0
+
+
+def _attachment(content: bytes | str, filename: str, content_type: str = "application/pdf") -> HttpResponse:
+    """Use Django's UTF-8 filename encoding for every download format."""
+    response = HttpResponse(content, content_type=content_type)
+    response["Content-Disposition"] = content_disposition_header(True, filename)
+    return response
 
 
 def build_contest_download_response(
@@ -52,12 +60,9 @@ def build_contest_download_response(
     safe_name = sanitize_filename(contest.name)
     if normalized == "markdown":
         exporter = MarkdownRenderer(contest, language)
-        content = exporter.export()
-        response = HttpResponse(content, content_type="text/markdown; charset=utf-8")
-        response["Content-Disposition"] = (
-            f'attachment; filename="contest_{contest.id}_{safe_name}.md"'
+        return _attachment(
+            exporter.export(), f"contest_{contest.id}_{safe_name}.md", "text/markdown; charset=utf-8",
         )
-        return response
 
     normalized_layout = (layout or "normal").lower()
     if normalized_layout not in {"normal", "compact"}:
@@ -68,12 +73,8 @@ def build_contest_download_response(
         contest, question_language or language, scale=scale, layout=normalized_layout,
         question_language=question_language,
     )
-    pdf_file = exporter.export()
-    response = HttpResponse(pdf_file.read(), content_type="application/pdf")
+    response = _attachment(exporter.export().read(), f"contest_{contest.id}_{safe_name}.pdf")
     response["Cache-Control"] = "private, no-store"
-    response["Content-Disposition"] = (
-        f'attachment; filename="contest_{contest.id}_{safe_name}.pdf"'
-    )
     return response
 
 
@@ -108,9 +109,7 @@ def build_student_report_response(
     safe_username = sanitize_filename(user.username)
     filename = f"report_{contest.id}_{safe_contest_name}_{safe_username}.pdf"
 
-    response = HttpResponse(pdf, content_type="application/pdf")
-    response["Content-Disposition"] = f'attachment; filename="{filename}"'
-    return response
+    return _attachment(pdf, filename)
 
 
 def build_paper_exam_sheet_response(
@@ -142,9 +141,7 @@ def build_paper_exam_sheet_response(
     suffix = "answer_sheet" if normalized_mode == "answer" else "question_paper"
     filename = f"exam_{contest.id}_{safe_name}_{suffix}.pdf"
 
-    response = HttpResponse(pdf_file.read(), content_type="application/pdf")
-    response["Content-Disposition"] = f'attachment; filename="{filename}"'
-    return response
+    return _attachment(pdf_file.read(), filename)
 
 
 def _get_admin_user_ids(contest):
@@ -161,10 +158,7 @@ def csv_download_response(filename: str) -> HttpResponse:
     The BOM is written once, up front. A ``utf-8-sig`` charset would instead
     prepend one to every chunk written, i.e. to every CSV row.
     """
-    response = HttpResponse(content_type='text/csv; charset=utf-8')
-    response['Content-Disposition'] = content_disposition_header(True, filename)
-    response.write('\ufeff')
-    return response
+    return _attachment('\ufeff', filename, 'text/csv; charset=utf-8')
 
 
 def build_paper_exam_results_csv_response(contest):
