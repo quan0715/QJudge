@@ -124,7 +124,7 @@ export default function StudentAttendanceScanScreen() {
 
   const haptics = useHaptics();
 
-  const photos = useAttendancePhotos({ tr, photoPolicy, hasScan: !!scan });
+  const photos = useAttendancePhotos({ tr, photoPolicy });
 
   const activeStep = deriveAttendanceStep({
     isDone: false,
@@ -396,7 +396,7 @@ export default function StudentAttendanceScanScreen() {
     scanState: isValidating ? "validating" : scanDisplayError ? "error" : "idle",
     purpose: activePurpose ?? null,
     manualReady: normalizeManualCode(manualCode).length === 6,
-    hasNextPhoto: photos.hasNextPhoto,
+    hasNextPhoto: !!photos.nextPhoto,
     uploading: submit.isSubmitting,
     uploadFailed: !!submit.submitError && !submit.isSubmitting,
   };
@@ -534,9 +534,9 @@ export default function StudentAttendanceScanScreen() {
         <PhotoContent
           title={photos.reviewPhotoRequirement.title}
           description={
-            photos.hasNextPhoto
+            photos.nextPhoto
               ? t("attendance.photo.nextStepPhoto", "下一步：{{title}}", {
-                  title: photos.photoRequirements[photos.nextPhotoIndex].title,
+                  title: photos.nextPhoto.title,
                 })
               : t("attendance.photo.nextStepConfirm", "下一步：確認簽到資訊並上傳")
           }
