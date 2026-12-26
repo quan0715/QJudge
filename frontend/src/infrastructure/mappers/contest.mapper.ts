@@ -168,17 +168,17 @@ export function mapScoreboardDto(dto: ScoreboardDto): ScoreboardData {
     contestId: dto.contest?.id?.toString() || "",
     contestName: dto.contest?.name || "",
     problems: Array.isArray(dto.problems)
-      ? dto.problems.map((p: any) => ({
+      ? dto.problems.map((p) => ({
           id: p.id?.toString() || p.problem_id?.toString() || "",
           label: p.label,
-          problemId: p.id?.toString() || p.problem_id?.toString(),
+          problemId: p.id?.toString() || p.problem_id?.toString() || "",
           title: p.title,
           order: p.order,
           score: p.score,
         }))
       : [],
     rows: Array.isArray(standings)
-      ? standings.map((s: any) => ({
+      ? standings.map((s) => ({
           rank: s.rank || 0,
           user: s.user || { id: 0, username: "Unknown" },
           userId: s.user?.id?.toString() || "",
@@ -365,8 +365,8 @@ export function mapExamPaperDto(dto: ExamPaperDto): ExamPaper {
 
 export function mapContestUpdateRequestToDto(
   request: ContestUpdateRequest,
-): any {
-  const dto: any = {
+) {
+  const fields = {
     name: request.name,
     description: request.description,
     expected_assigned_student_ids: request.expectedAssignedStudentIds,
@@ -390,8 +390,9 @@ export function mapContestUpdateRequestToDto(
     results_published: request.resultsPublished,
   };
   // Strip undefined keys so PATCH only sends changed fields
-  Object.keys(dto).forEach((k) => {
-    if (dto[k] === undefined) delete dto[k];
-  });
+  const dto: Partial<typeof fields> = { ...fields };
+  for (const key of Object.keys(fields) as (keyof typeof fields)[]) {
+    if (fields[key] === undefined) delete dto[key];
+  }
   return dto;
 }

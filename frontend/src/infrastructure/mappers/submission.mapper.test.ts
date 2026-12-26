@@ -24,6 +24,7 @@ describe("Submission Mapper", () => {
       const result = mapTestResultDto(dto);
 
       expect(result.id).toBe(1);
+      expect(result.errorMessage).toBeUndefined();
       expect(result.testCaseId).toBe(5);
       expect(result.isHidden).toBe(true);
       expect(result.status).toBe("AC");
@@ -159,7 +160,7 @@ describe("Submission Mapper", () => {
           id: 1,
           username: "user",
           email: "user@test.com",
-          role: "student",
+          role: "student" as const,
         },
         language: "cpp",
         status: "AC",
@@ -186,6 +187,7 @@ describe("Submission Mapper", () => {
       const result = mapSubmissionDetailDto(dto);
 
       expect(result.code).toBe("#include <iostream>\nint main() { return 0; }");
+      expect(result.errorMessage).toBeUndefined();
       expect(result.user).toBeDefined();
       expect(result.user?.username).toBe("user");
       expect(result.user?.email).toBe("user@test.com");

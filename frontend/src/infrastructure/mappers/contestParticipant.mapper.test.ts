@@ -22,7 +22,7 @@ describe("mapEventFeedItemDto", () => {
           },
         ],
       },
-    } as never);
+    });
 
     expect(item.hasEvidence).toBe(true);
     expect(item.count).toBe(3);
@@ -43,4 +43,18 @@ it("preserves canonical paper labels alongside the original question indexes", (
   expect(dashboard.report.questionDetails[0]).toMatchObject({
     questionId: "part-b", index: 7, questionLabel: "3(b)",
   });
+});
+
+it("keeps an ungraded paper answer distinct from zero points", () => {
+  const dashboard = mapParticipantDashboardDto({
+    contest_type: "paper_exam",
+    report: { question_details: [
+      { question_id: 3, score: null, answer: { text: "draft" } },
+      { question_id: 4, score: 0, is_correct: false, feedback: "check units" },
+    ] },
+  });
+  expect(dashboard.report).toMatchObject({ questionDetails: [
+    { questionId: "3", score: null, answer: { text: "draft" } },
+    { questionId: "4", score: 0, isCorrect: false, feedback: "check units" },
+  ] });
 });

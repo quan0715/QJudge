@@ -1,3 +1,4 @@
+import { readJsonBody, isJsonObject } from "./utils/jsonBody.client";
 import { fetchEnvelope } from "./envelope";
 const AUTH_SESSION_EVENT_KEY = "qjudge.auth.session_changed_at";
 
@@ -103,23 +104,10 @@ const dispatchServerError = (statusCode: number, message?: string) => {
   );
 };
 
-const readJson = async (response: Response): Promise<any> => {
-  const text = await response.text();
-  if (!text) return null;
-  try {
-    return JSON.parse(text);
-  } catch {
-    return null;
-  }
-};
-
-const getErrorMessage = (data: any, fallback: string): string => {
-  if (!data) return fallback;
-  // Standardized backend format: {success: false, error: {code, message, ...}}
-  if (data.error?.message && typeof data.error.message === "string") {
-    return data.error.message;
-  }
-  return fallback;
+const getErrorMessage = (data: unknown, fallback: string): string => {
+  if (!isJsonObject(data) || !isJsonObject(data.error)) return fallback;
+  const { message } = data.error;
+  return typeof message === "string" && message ? message : fallback;
 };
 
 const buildHeaders = (init: RequestInit = {}): Headers => {
@@ -187,7 +175,7 @@ const refreshAuthSession = async (): Promise<boolean> => {
 async function checkedResponse(request: Promise<Response>, fallback: string) {
   const response = await request;
   if (response.ok) return response;
-  const data = await readJson(response);
+  const data = await readJsonBody(response);
   const { status } = response;
   throw Object.assign(new Error(getErrorMessage(data, fallback)), {
     status,
@@ -198,7 +186,7 @@ async function checkedResponse(request: Promise<Response>, fallback: string) {
 export const requestJson = async <T>(
   request: Promise<Response>,
   fallbackError = "Request failed"
-): Promise<T> => readJson(await checkedResponse(request, fallbackError));
+): Promise<T> => (await readJsonBody(await checkedResponse(request, fallbackError))) as T;
 
 export const ensureOk = async (
   request: Promise<Response>,
