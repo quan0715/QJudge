@@ -4,6 +4,8 @@ on:
     paths:
       - 'docs-site/**'
       - 'frontend/public/docs/**'
+      - 'frontend/docs-source.ts'
+      - 'frontend/src/features/docs/reader/**'
       - 'frontend/public/brand/**'
       - 'frontend/pages/docs-worker.js'
       - '.github/workflows/docs-site-ci.yml'
