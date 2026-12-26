@@ -1,29 +1,9 @@
-
-import React, {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useState,
-  type ReactNode,
-} from "react";
+import React, { useCallback, useEffect, useState, type ReactNode } from "react";
 import type { User } from "@/core/entities/auth.entity";
 import { logout as logoutApi } from "@/infrastructure/api/repositories/auth.repository";
 import { getCurrentUser } from "@/infrastructure/api/repositories/user.repository";
-import {
-  clearAuthStorage,
-  isAuthSessionStorageEvent,
-} from "@/infrastructure/api/http.client";
-
-interface AuthContextType {
-  user: User | null;
-  loading: boolean;
-  setUser: (user: User | null) => void;
-  checkUser: () => Promise<void>;
-  logout: () => Promise<void>;
-}
-
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
+import { clearAuthStorage, isAuthSessionStorageEvent } from "@/infrastructure/api/http.client";
+import { AuthContext } from "./AuthContext";
 
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
@@ -72,12 +52,4 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       {children}
     </AuthContext.Provider>
   );
-};
-
-export const useAuth = () => {
-  const context = useContext(AuthContext);
-  if (context === undefined) {
-    throw new Error("useAuth must be used within an AuthProvider");
-  }
-  return context;
 };

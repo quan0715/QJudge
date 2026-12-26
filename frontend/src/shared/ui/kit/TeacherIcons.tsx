@@ -1,4 +1,4 @@
-import { formatIcon } from "./FormatIcons";
+import { formatIcon } from "./formatIcon";
 
 // Teacher actions without a public icon in @popcornt/ui beta.11.
 export const ArrowDown = formatIcon("ArrowDown", <path d="M16 4v24M6 18l10 10 10-10" />);

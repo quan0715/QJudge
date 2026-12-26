@@ -80,7 +80,7 @@ vi.mock("@/features/app/components/workspace/SidebarAccount", () => ({ SidebarAc
 vi.mock("@/infrastructure/api/repositories/classroom.repository", () => ({
   getClassroom: async () => ({ id: "c", name: "班級", contests: [{ contestId: "e", contestName: "期末考" }] }),
 }));
-vi.mock("@/shared/contexts/PageContextProvider", () => ({ usePublishPageContext: () => {} }));
+vi.mock("@/shared/contexts/PageContext", () => ({ usePublishPageContext: () => {} }));
 const appealState = vi.hoisted(() => ({ appeals: [] as Array<{ id: number; status: string; waiting_for: string }>, refreshKeys: [] as number[] }));
 vi.mock("@/features/contest/hooks/useGradeAppeals", () => ({
   useGradeAppeals: (_contestId: string, enabled: boolean, refreshKey = 0) => {

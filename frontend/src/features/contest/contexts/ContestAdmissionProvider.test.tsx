@@ -2,7 +2,8 @@ import { useEffect } from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, expect, it, vi } from "vitest";
-import { ContestProvider, useContest } from "./ContestContext";
+import { useContest } from "./ContestContext";
+import { ContestProvider } from "./ContestProvider";
 import { useContestLayoutState } from "../hooks/useContestLayoutState";
 import { clearExamPrecheckPassed, hasExamPrecheckPassed, markExamPrecheckPassed, syncExamPrecheckGateByStatus } from "../anticheat/examPrecheckGate";
 

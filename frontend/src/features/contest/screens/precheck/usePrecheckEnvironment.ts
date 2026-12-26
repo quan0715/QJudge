@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useRef } from "react";
+import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { DeviceMonitoringPlan } from "../../domain/anticheatModulePolicy";
 import {
@@ -39,6 +39,7 @@ function clearCaptures() {
 }
 
 type Options = {
+  captureKey: string;
   contestId?: string;
   preview: boolean;
   active: boolean;
@@ -46,23 +47,28 @@ type Options = {
   requirements: DeviceMonitoringPlan["precheck"];
 };
 
-export function usePrecheckEnvironment({ contestId, preview, active, preparing, requirements }: Options) {
+export function usePrecheckEnvironment({ contestId, captureKey, preview, active, preparing, requirements }: Options) {
   const { t } = useTranslation(["contest", "common"]);
   const { requireScreenShare, requireSingleMonitor, requireWebcam } = requirements;
-  const [envChecks, setEnvChecks] = useState<CheckItem[]>(() => createEnvironmentChecks(t, requirements));
+  const [results, setEnvChecks] = useState<CheckItem[]>(() => createEnvironmentChecks(t, requirements));
   const [envTestRunning, setEnvTestRunning] = useState(false);
   const lastInteractionAtRef = useRef(0);
   const newChecks = useCallback(() => createEnvironmentChecks(t, {
     requireScreenShare, requireSingleMonitor, requireWebcam,
   }), [requireScreenShare, requireSingleMonitor, requireWebcam, t]);
 
-  useEffect(() => {
-    const localized = newChecks();
-    setEnvChecks(previous => {
-      if (previous.length !== localized.length || previous.some((item, i) => item.id !== localized[i].id)) return localized;
-      return previous.map((item, i) => ({ ...item, label: localized[i].label }));
-    });
-  }, [newChecks]);
+  const localized = useMemo(() => newChecks(), [newChecks]);
+  const sameRequirements = results.length === localized.length &&
+    results.every((item, index) => item.id === localized[index].id);
+  const [checkedKey, setCheckedKey] = useState(captureKey);
+  if (captureKey !== checkedKey || !sameRequirements) {
+    setCheckedKey(captureKey);
+    setEnvChecks(localized);
+    setEnvTestRunning(false);
+  }
+  const envChecks = useMemo(() => localized.map((check, index) =>
+    sameRequirements ? { ...results[index], label: check.label } : check
+  ), [localized, results, sameRequirements]);
 
   const resetEnvironment = useCallback(() => {
     clearCaptures();
@@ -139,7 +145,7 @@ export function usePrecheckEnvironment({ contestId, preview, active, preparing, 
     }
     clearCaptures();
     return preview ? clearCaptures : undefined;
-  }, [contestId, preview]);
+  }, [contestId, captureKey, preview]);
 
   useEffect(() => {
     const markInteracted = () => {

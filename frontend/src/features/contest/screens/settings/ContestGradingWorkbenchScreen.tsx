@@ -64,10 +64,12 @@ export default function ContestGradingWorkbenchScreen({
   const contestId = contest?.id ?? "";
   const resultsPublished = contest?.resultsPublished ?? false;
   const { appeals, updateAppeal } = useGradeAppeals(contestId, resultsPublished);
-  const [paper, setPaper] = useState<ExamPaper | null>(null);
-  const [paperError, setError] = useState<string>();
-  const error = paperError ?? (data.error ? t("paperExamProblems.loadFailed") : null);
   const [retry, setRetry] = useState(0);
+  const request = useMemo(() => ({ contestId, retry }), [contestId, retry]);
+  const [response, setResponse] = useState<{ request: typeof request; paper?: ExamPaper; error?: string }>();
+  const paper = response?.request === request ? response.paper ?? null : null;
+  const paperError = response?.request === request ? response.error : undefined;
+  const error = paperError ?? (data.error ? t("paperExamProblems.loadFailed") : null);
   // The workspace keeps the answers and the question in one panel, a tab apart.
   const [paneTab, setPaneTab] = useState<"answers" | "question">("answers");
   const { listProps, panelProps } = useTabPanels(paneTab, "persistent");
@@ -96,16 +98,14 @@ export default function ContestGradingWorkbenchScreen({
 
   useEffect(() => {
     let active = true;
-    setError(undefined);
-    setPaper(null);
-    if (contestId)
-      getExamPaper(contestId)
-        .then((next) => active && setPaper(next))
-        .catch((err: unknown) => active && setError(err instanceof Error ? err.message : String(err)));
+    if (request.contestId)
+      getExamPaper(request.contestId)
+        .then((next) => active && setResponse({ request, paper: next }))
+        .catch((err: unknown) => active && setResponse({ request, error: err instanceof Error ? err.message : String(err) }));
     return () => {
       active = false;
     };
-  }, [contestId, retry]);
+  }, [request]);
 
   const units = useMemo(() => (paper ? buildWorkbenchUnits(paper) : []), [paper]);
   const labels = useMemo(() => buildPaperQuestionLabels(paper?.questions ?? []), [paper]);

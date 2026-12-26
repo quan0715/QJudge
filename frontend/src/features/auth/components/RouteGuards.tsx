@@ -105,19 +105,15 @@ export const RequireClassroomManager = () => {
     classroomId: string;
     contestId?: string;
   }>();
+  if (!classroomId) return <Navigate to="/classrooms" replace />;
+  return <ClassroomManagerCheck key={classroomId} classroomId={classroomId} contestId={contestId} />;
+};
+
+function ClassroomManagerCheck({ classroomId, contestId }: { classroomId: string; contestId?: string }) {
   const [canManage, setCanManage] = useState<boolean | null>(null);
 
   useEffect(() => {
     let active = true;
-    setCanManage(null);
-
-    if (!classroomId) {
-      setCanManage(false);
-      return () => {
-        active = false;
-      };
-    }
-
     void getClassroom(classroomId).then((classroom) => {
       if (!active) return;
       setCanManage(
@@ -137,10 +133,8 @@ export const RequireClassroomManager = () => {
   if (canManage === null) return <PageLoading fullScreen />;
   if (canManage) return <Outlet />;
 
-  const fallback = classroomId && contestId
-    ? `/classrooms/${classroomId}/contest/${contestId}`
-    : classroomId
-      ? `/classrooms/${classroomId}`
-      : '/classrooms';
+  const fallback = contestId
+    ? '/classrooms/' + classroomId + '/contest/' + contestId
+    : '/classrooms/' + classroomId;
   return <Navigate to={fallback} replace />;
-};
+}

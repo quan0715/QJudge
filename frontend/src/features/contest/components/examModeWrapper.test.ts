@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  isIntegrityAttemptActive,
-  requiresAnticheatPolicyConfig,
-} from "./ExamModeWrapper";
+import { isIntegrityAttemptActive, requiresAnticheatPolicyConfig } from "./examMonitoringPolicy";
 
 describe("requiresAnticheatPolicyConfig", () => {
   it("keeps integrity configuration available for an enabled contest even while the displayed attempt is submitted", () => {

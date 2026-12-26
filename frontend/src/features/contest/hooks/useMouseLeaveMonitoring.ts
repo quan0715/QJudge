@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
+import { useInterruption } from "./useInterruption";
 import type { IntegrityJsonValue } from "@/core/entities/examIntegrity.entity";
 import type { IntegritySignalEmitter } from "@/features/contest/anticheat/integrity/IntegrityRuntimeContext";
 
@@ -22,7 +23,7 @@ export function useMouseLeaveMonitoring({
   examSubmitted,
   emitter,
 }: UseMouseLeaveMonitoringConfig): UseMouseLeaveMonitoringReturn {
-  const [interrupted, setInterrupted] = useState(false);
+  const [interrupted, setInterrupted] = useInterruption(enabled && !examSubmitted);
   const emitterRef = useRef(emitter);
   const isComposingRef = useRef(false);
   const lastCompositionEndAtRef = useRef(0);
@@ -37,7 +38,6 @@ export function useMouseLeaveMonitoring({
   useEffect(() => {
     if (!enabled || examSubmitted) {
       interruptedRef.current = false;
-      setInterrupted(false);
       return;
     }
     lastMouseMoveAtRef.current = Date.now();
@@ -103,7 +103,7 @@ export function useMouseLeaveMonitoring({
       document.removeEventListener("compositionstart", handleCompositionStart, true);
       document.removeEventListener("compositionend", handleCompositionEnd, true);
     };
-  }, [enabled, examSubmitted]);
+  }, [enabled, examSubmitted, setInterrupted]);
 
   return { interrupted };
 }

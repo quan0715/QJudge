@@ -17,7 +17,7 @@ const maxOf = (data: StudentOverviewData) =>
   data.scoreSummary?.summary.max_total_score || data.progressSummary.maxScore;
 
 /** The class distribution with the student's own block marked, or null when there is no class summary. */
-export function buildReportDistribution(data: StudentOverviewData, you: string): StackItem[] | null {
+function buildReportDistribution(data: StudentOverviewData, you: string): StackItem[] | null {
   const total = data.progressSummary.totalScore;
   const max = maxOf(data);
   if (!data.scoreSummary || data.scoreSummary.summary.average_score == null || total === null || !(max > 0)) return null;

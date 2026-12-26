@@ -11,11 +11,9 @@ import { codingStudentSearch, paperCellSearch } from "../steps/results/resultsNa
 import { StatusIndicator } from "@/shared/ui/kit";
 import { CASE_STATUS, caseItems, itemsFor, type AnswerFilter, type CaseItem, type CaseTone } from "./studentsModel";
 import styles from "./StudentDrawer.module.scss";
+import { questionAnchor } from "./studentQuestionAnchor";
 
 const FILTERS: AnswerFilter[] = ["all", "lost", "ungraded"];
-
-/** DOM id of one question in a student's answers, used by the answer grid to scroll to it. */
-export const questionAnchor = (id: string) => "student-question-" + id;
 
 type Props = {
   classroomId: string;

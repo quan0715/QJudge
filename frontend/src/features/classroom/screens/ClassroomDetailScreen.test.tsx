@@ -1,3 +1,4 @@
+import { useLayoutEffect } from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -101,13 +102,17 @@ const endedPublishedContest = {
 
 const Where = () => {
   const loc = useLocation();
-  mocks.lastState = loc.state;
+  useLayoutEffect(() => {
+    mocks.lastState = loc.state;
+  }, [loc.state]);
   return <div data-testid="where">{loc.pathname}</div>;
 };
 
 const SearchProbe = () => {
   const loc = useLocation();
-  mocks.searchHistory.push(loc.search);
+  useLayoutEffect(() => {
+    mocks.searchHistory.push(loc.search);
+  }, [loc.search]);
   return <div data-testid="search">{loc.search}</div>;
 };
 

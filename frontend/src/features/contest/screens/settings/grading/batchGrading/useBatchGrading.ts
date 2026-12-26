@@ -124,9 +124,6 @@ export function useBatchGrading(
 
   // The copilot streams the session's run: reload as soon as it starts, changes state or ends.
   const runKey = copilotRun.run?.sessionId === sessionId ? `${copilotRun.run?.id}:${copilotRun.status}` : "";
-  useEffect(() => {
-    if (sessionId && runKey) refresh(sessionId).catch((err) => setPollError(messageOf(err)));
-  }, [refresh, runKey, sessionId]);
 
   useEffect(() => {
     if (!sessionId) return undefined;
@@ -146,7 +143,7 @@ export function useBatchGrading(
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [refresh, sessionId]);
+  }, [refresh, runKey, sessionId]);
 
   const questionStates = useMemo(
     () => deriveBatchState({ questions, ...currentSnapshot, notSubmittedError: t("grading.batch.unitNotSubmitted") }),

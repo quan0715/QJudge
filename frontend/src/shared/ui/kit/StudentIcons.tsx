@@ -1,4 +1,4 @@
-import { formatIcon } from "./FormatIcons";
+import { formatIcon } from "./formatIcon";
 
 export const Flag = formatIcon("Flag", <path d="M6 28V5c7-5 13 5 21 0v14c-8 5-14-5-21 0" />);
 export const FlagFilled = formatIcon("FlagFilled", (

@@ -1,27 +1,13 @@
-import React, {
-  lazy,
-  Suspense,
-  useContext,
-  useState,
-  useEffect,
-  useCallback,
-  useMemo,
-} from "react";
+import React, { lazy, Suspense, useState, useEffect, useCallback, useMemo } from "react";
 import type { ReactNode } from "react";
 import { PageLoading } from "@/shared/ui/PageLoading";
 import { useParams } from "react-router-dom";
-import {
-  getContest,
-  getContestStandings,
-} from "@/infrastructure/api/repositories";
-import type {
-  ContestDetail,
-  ScoreboardData,
-} from "@/core/entities/contest.entity";
+import { getContest, getContestStandings } from "@/infrastructure/api/repositories";
+import type { ContestDetail, ScoreboardData } from "@/core/entities/contest.entity";
 import { useExamRuntimeState, mergeExamRuntimeState } from "../hooks/useExamRuntimeState";
 import { useExamRehearsal } from "./ExamRehearsal";
 import { IntegrityUploadProvider } from "./IntegrityUploadProvider";
-import ContestContext, { type ContestContextType } from "./ContestValueContext";
+import ContestContext from "./ContestValueContext";
 
 const LazyLiveMonitoringProvider = lazy(() =>
   import("./LiveMonitoringProvider").then((module) => ({
@@ -58,17 +44,21 @@ export const ContestProvider: React.FC<ContestProviderProps> = ({
   const params = useParams<{ contestId?: string }>();
   const contestId = propContestId || params.contestId;
 
-  // Core state
-  const [contest, setContest] = useState<ContestDetail | null>(
-    initialContest || null
-  );
-  const [loading, setLoading] = useState(!initialContest);
-  const [error, setError] = useState<string | null>(null);
+  // Scope fetched data to this route and the parent snapshot it refreshed.
+  const request = useMemo(() => ({ contestId, initialContest, rehearsal }), [contestId, initialContest, rehearsal]);
+  const [result, setResult] = useState<{
+    request: typeof request;
+    contest: ContestDetail | null;
+    error?: string;
+  }>();
+  const current = result?.request === request ? result : undefined;
+  const contest = current ? current.contest : initialContest ?? null;
+  const loading = initialContest === undefined && !!contestId && !current;
+  const error = current?.error ?? null;
 
-  // Standings state
-  const [scoreboardData, setScoreboardData] = useState<ScoreboardData | null>(
-    initialScoreboardData || null
-  );
+  const standingsRequest = useMemo(() => ({ contestId, initialScoreboardData }), [contestId, initialScoreboardData]);
+  const [standings, setStandings] = useState<{ request: typeof standingsRequest; data: ScoreboardData }>();
+  const scoreboardData = standings?.request === standingsRequest ? standings.data : initialScoreboardData ?? null;
 
   const ownRuntime = useExamRuntimeState(
     !externalRuntime && enableRuntimePolling && contest?.hasJoined
@@ -79,33 +69,34 @@ export const ContestProvider: React.FC<ContestProviderProps> = ({
   const refreshRuntime = runtime.refresh;
   const currentContest = useMemo(() => mergeExamRuntimeState(contest, runtime.state, runtime.confirmedStatus), [contest, runtime.state, runtime.confirmedStatus]);
 
-  const fetchContest = useCallback(async () => {
-    if (!contestId) {
-      setLoading(false);
-      return;
-    }
+  const activeRequest = React.useRef(request);
+  React.useLayoutEffect(() => { activeRequest.current = request; }, [request]);
+  const fetchContest = useCallback(() => {
+    if (!request.contestId) return;
+    return getContest(request.contestId, request.rehearsal).then((data) => {
+      if (activeRequest.current !== request) return;
+      setResult({ request, contest: data ?? null });
+    }).catch((err: unknown) => {
+      if (activeRequest.current !== request) return;
+      setResult({ request, contest: null, error: err instanceof Error ? err.message : "Failed to load contest" });
+    });
+  }, [request]);
 
-    try {
-      setError(null);
-      const data = await getContest(contestId, rehearsal);
-      setContest(data || null);
-    } catch (err) {
-      const message =
-        err instanceof Error ? err.message : "Failed to load contest";
-      setError(message);
-      setContest(null);
-    }
-  }, [contestId, rehearsal]);
+  useEffect(() => {
+    if (initialContest === undefined) void fetchContest();
+  }, [initialContest, fetchContest]);
 
   const canViewStandings = contest?.permissions?.canViewFullScoreboard;
   const refreshStandings = useCallback(async () => {
-    if (!contestId || !canViewStandings) return;
+    if (!standingsRequest.contestId || !canViewStandings) return;
     try {
-      setScoreboardData(await getContestStandings(contestId));
+      const data = await getContestStandings(standingsRequest.contestId);
+      if (activeRequest.current.contestId !== standingsRequest.contestId) return;
+      setStandings({ request: standingsRequest, data });
     } catch (err) {
       console.error("Failed to fetch standings:", err);
     }
-  }, [contestId, canViewStandings]);
+  }, [standingsRequest, canViewStandings]);
 
   const refreshContest = useCallback(async () => {
     if (onRefresh) {
@@ -115,33 +106,6 @@ export const ContestProvider: React.FC<ContestProviderProps> = ({
     await fetchContest();
     void refreshRuntime();
   }, [onRefresh, fetchContest, refreshRuntime]);
-
-  // Sync with initialContest from parent
-  useEffect(() => {
-    if (initialContest !== undefined) {
-      setContest(initialContest);
-      setLoading(false);
-    }
-  }, [initialContest]);
-
-  // Sync with initialScoreboardData from parent
-  useEffect(() => {
-    if (initialScoreboardData !== undefined) {
-      setScoreboardData(initialScoreboardData);
-    }
-  }, [initialScoreboardData]);
-
-  // Initial fetch if no initialContest provided
-  useEffect(() => {
-    if (initialContest === undefined && contestId) {
-      const init = async () => {
-        setLoading(true);
-        await fetchContest();
-        setLoading(false);
-      };
-      void init();
-    }
-  }, [contestId, initialContest, fetchContest]);
 
   const value = useMemo(
     () => ({
@@ -184,13 +148,3 @@ export const ContestProvider: React.FC<ContestProviderProps> = ({
     </ContestContext.Provider>
   );
 };
-
-export const useContest = (): ContestContextType => {
-  const context = useContext(ContestContext);
-  if (context === undefined) {
-    throw new Error("useContest must be used within a ContestProvider");
-  }
-  return context;
-};
-
-export default ContestContext;

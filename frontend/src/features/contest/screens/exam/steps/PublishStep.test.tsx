@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ThemeProvider } from "@/shared/ui/theme/ThemeContext";
+import { ThemeProvider } from "@/shared/ui/theme/ThemeProvider";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { saveDomainPlan } from "@/infrastructure/api/repositories/assessmentDomain.repository";
 import type { DomainPlan } from "@/core/entities/assessmentDomain.entity";

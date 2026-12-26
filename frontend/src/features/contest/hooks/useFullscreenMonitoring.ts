@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
+import { useInterruption } from "./useInterruption";
 import type { IntegrityJsonValue } from "@/core/entities/examIntegrity.entity";
 import { isExamFullscreen, observeExamDisplayMode } from "../anticheat/fullscreenAdapter";
 import type { IntegritySignalEmitter } from "@/features/contest/anticheat/integrity/IntegrityRuntimeContext";
@@ -22,7 +23,7 @@ export function useFullscreenMonitoring({
   examSubmitted,
   emitter,
 }: UseFullscreenMonitoringConfig): UseFullscreenMonitoringReturn {
-  const [interrupted, setInterrupted] = useState(false);
+  const [interrupted, setInterrupted] = useInterruption(enabled && !examSubmitted);
   const emitterRef = useRef(emitter);
 
   useEffect(() => {
@@ -31,7 +32,6 @@ export function useFullscreenMonitoring({
 
   useEffect(() => {
     if (!enabled || examSubmitted) {
-      setInterrupted(false);
       return;
     }
 
@@ -79,7 +79,7 @@ export function useFullscreenMonitoring({
       window.clearTimeout(settlement);
       window.clearInterval(verifyTimer);
     };
-  }, [enabled, examSubmitted]);
+  }, [enabled, examSubmitted, setInterrupted]);
 
   return { interrupted };
 }

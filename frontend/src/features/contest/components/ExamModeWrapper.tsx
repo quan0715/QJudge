@@ -4,57 +4,36 @@ import type { ExamStatusType } from "@/core/entities/contest.entity";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
 import { ExamOverlays } from "@/features/contest/components/exam/ExamOverlays";
 import { ExamModals } from "@/features/contest/components/exam/ExamModals";
-import {
-  examSensorTone,
-  resolveActiveExamSensorSource,
-} from "@/features/contest/domain/examSensorStatus";
+import { examSensorTone, resolveActiveExamSensorSource } from "@/features/contest/domain/examSensorStatus";
 import { useExamState } from "@/features/contest/hooks/useExamState";
 import { useExamMonitoring } from "@/features/contest/hooks/useExamMonitoring";
 import { getClassroomContestDashboardPath } from "@/features/contest/domain/contestRoutePolicy";
 import { useToast } from "@/shared/contexts/ToastContext";
 import { createFullscreenAdapter } from "@/features/contest/anticheat/fullscreenAdapter";
-import {
-  syncAnticheatPhaseWithExamStatus,
-  resetAnticheatOrchestrator,
-} from "@/features/contest/anticheat/orchestrator";
+import { syncAnticheatPhaseWithExamStatus, resetAnticheatOrchestrator } from "@/features/contest/anticheat/orchestrator";
 import { hasExamPrecheckPassed } from "@/features/contest/anticheat/examPrecheckGate";
 import { useAnticheatScreenCapture } from "@/features/contest/screens/paperExam/hooks/useAnticheatScreenCapture";
 import { useAnticheatWebcamCapture } from "@/features/contest/screens/paperExam/hooks/useAnticheatWebcamCapture";
-import { ExamCaptureProvider } from "@/features/contest/contexts/ExamCaptureContext";
-import {
-  ExamMonitoringStatusProvider,
-  type ExamMonitoringReminder,
-} from "@/features/contest/contexts/ExamMonitoringStatusContext";
+import { ExamCaptureContext } from "@/features/contest/contexts/ExamCaptureContext";
+import { ExamMonitoringStatusProvider, type ExamMonitoringReminder } from "@/features/contest/contexts/ExamMonitoringStatusContext";
 import { createStreamAdapter } from "@/features/contest/anticheat/streamAdapter";
-import {
-  setRuntimeScreenShareHandoff,
-  clearPrecheckScreenShareHandoff,
-  clearRuntimeScreenShareHandoff,
-} from "@/features/contest/anticheat/screenShareHandoffStore";
+import { setRuntimeScreenShareHandoff, clearPrecheckScreenShareHandoff, clearRuntimeScreenShareHandoff } from "@/features/contest/anticheat/screenShareHandoffStore";
 import { setRuntimeWebcamHandoff } from "@/features/contest/anticheat/webcamHandoffStore";
-import {
-  requestUserMediaVideo,
-  supportsUserMediaApi,
-} from "@/features/contest/anticheat/mediaApi";
+import { requestUserMediaVideo, supportsUserMediaApi } from "@/features/contest/anticheat/mediaApi";
 import { isStreamHealthy } from "@/features/contest/anticheat/mediaStreamHealth";
 import { useContestAnticheatConfig } from "@/features/contest/hooks/useContestAnticheatConfig";
 import { useTranslation } from "react-i18next";
 import { stopCaptureForContest } from "@/features/contest/anticheat/captureLifecycle";
-import {
-  detectAnticheatCapability,
-  resolveDeviceMonitoringPlan,
-} from "@/features/contest/domain/anticheatModulePolicy";
+import { detectAnticheatCapability, resolveDeviceMonitoringPlan } from "@/features/contest/domain/anticheatModulePolicy";
 import { useCaptureMonitoring } from "@/features/contest/hooks/useCaptureMonitoring";
 import { useFullscreenMonitoring } from "@/features/contest/hooks/useFullscreenMonitoring";
 import { useMouseLeaveMonitoring } from "@/features/contest/hooks/useMouseLeaveMonitoring";
 import { useMultiDisplayMonitoring } from "@/features/contest/hooks/useMultiDisplayMonitoring";
-import { IntegrityRuntimeProvider } from "@/features/contest/anticheat/integrity/IntegrityRuntimeContext";
-import {
-  useIntegrityCaptureRegistration,
-  useRequiredIntegrityUploadOwner,
-} from "../contexts/IntegrityUploadProvider";
-import { useLiveMonitoring } from "../contexts/LiveMonitoringProvider";
+import { IntegrityRuntimeContext } from "@/features/contest/anticheat/integrity/IntegrityRuntimeContext";
+import { useIntegrityCaptureRegistration, useRequiredIntegrityUploadOwner } from "../contexts/IntegrityUploadContext";
+import { useLiveMonitoring } from "../contexts/LiveMonitoringContext";
 import type { IntegrityCaptureState } from "@/core/entities/examIntegrity.entity";
+import { isIntegrityAttemptActive, requiresAnticheatPolicyConfig } from "./examMonitoringPolicy";
 
 interface ExamModeWrapperProps {
   contestId: string;
@@ -67,21 +46,6 @@ interface ExamModeWrapperProps {
   onRefresh?: () => Promise<void>;
   children: ReactNode;
 }
-
-const isMonitoredStatus = (status?: ExamStatusType) =>
-  status === "in_progress" || status === "paused" || status === "locked";
-
-export const isIntegrityAttemptActive = (status?: ExamStatusType) =>
-  isMonitoredStatus(status);
-
-/**
- * The Backend is the authority for whether it will accept integrity batches.
- * Keep the frozen policy/run available while a browser is carrying a stale
- * submitted attempt so a permitted rejoin can resume the same run.
- */
-export const requiresAnticheatPolicyConfig = (
-  cheatDetectionEnabled: boolean,
-): boolean => cheatDetectionEnabled;
 
 const ExamModeWrapper: React.FC<ExamModeWrapperProps> = ({
   contestId,
@@ -111,7 +75,7 @@ const ExamModeWrapper: React.FC<ExamModeWrapperProps> = ({
   const { t } = useTranslation("contest");
   const policyConfigRequired = requiresAnticheatPolicyConfig(cheatDetectionEnabled);
   const policyRequired =
-    policyConfigRequired && (isExamMonitored || isMonitoredStatus(examStatus));
+    policyConfigRequired && (isExamMonitored || isIntegrityAttemptActive(examStatus));
   const {
     config: anticheatConfig,
     loading: anticheatConfigLoading,
@@ -150,7 +114,7 @@ const ExamModeWrapper: React.FC<ExamModeWrapperProps> = ({
   });
 
   const precheckPassed = contestId ? hasExamPrecheckPassed(contestId) : false;
-  const shouldMonitorActiveExam = isMonitoredStatus(examStatus);
+  const shouldMonitorActiveExam = isIntegrityAttemptActive(examStatus);
   const screenCaptureEnabled =
     effectiveMonitoringEnabled &&
     shouldMonitorActiveExam &&
@@ -511,7 +475,7 @@ const ExamModeWrapper: React.FC<ExamModeWrapperProps> = ({
     } finally {
       setIsRequestingScreenShare(false);
     }
-  }, [capture, requiresFullscreen, screenShare]);
+  }, [capture, fullscreenAdapter, streamAdapter, requiresFullscreen, screenShare]);
 
   const handleWebcamReacquire = useCallback(async () => {
     if (!supportsUserMediaApi()) return;
@@ -589,6 +553,7 @@ const ExamModeWrapper: React.FC<ExamModeWrapperProps> = ({
     examStatus,
     cheatDetectionEnabled,
     contestId,
+    fullscreenAdapter,
     requiresFullscreen,
     forceStopCapture,
     forceStopWebcamCapture,
@@ -609,7 +574,7 @@ const ExamModeWrapper: React.FC<ExamModeWrapperProps> = ({
     if (requiresFullscreen) {
       await fullscreenAdapter.request();
     }
-  }, [requiresFullscreen]);
+  }, [fullscreenAdapter, requiresFullscreen]);
 
   const shouldShowPolicyUnavailableScreen =
     policyUnavailable && isAnsweringPath();
@@ -676,9 +641,9 @@ const ExamModeWrapper: React.FC<ExamModeWrapperProps> = ({
   };
 
   return (
-    <IntegrityRuntimeProvider value={integrity}>
+    <IntegrityRuntimeContext value={integrity}>
       <ExamMonitoringStatusProvider value={monitoringReminder}>
-          <ExamCaptureProvider value={examCaptureContextValue}>
+          <ExamCaptureContext value={examCaptureContextValue}>
         <div
           ref={containerRef}
           style={{ position: "relative", width: "100%", height: "100%", flex: 1 }}
@@ -700,9 +665,9 @@ const ExamModeWrapper: React.FC<ExamModeWrapperProps> = ({
             onWebcamReacquire={handleWebcamReacquire}
           />
         </div>
-          </ExamCaptureProvider>
+          </ExamCaptureContext>
       </ExamMonitoringStatusProvider>
-    </IntegrityRuntimeProvider>
+    </IntegrityRuntimeContext>
   );
 };
 
