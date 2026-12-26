@@ -1,4 +1,5 @@
-import i18n from "i18next";
+import i18n, { type BackendModule } from "i18next";
+import { SUPPORTED_LANGUAGES } from "./languages";
 import { initReactI18next } from "react-i18next";
 export {
   SUPPORTED_LANGUAGES,
@@ -14,29 +15,24 @@ import zhTWAdmin from "./locales/zh-TW/admin.json";
 import zhTWClassroom from "./locales/zh-TW/classroom.json";
 import zhTWChatbot from "./locales/zh-TW/chatbot.json";
 
-// English
-import enCommon from "./locales/en/common.json";
-import enProblem from "./locales/en/problem.json";
-import enContest from "./locales/en/contest.json";
-import enAdmin from "./locales/en/admin.json";
-import enClassroom from "./locales/en/classroom.json";
-import enChatbot from "./locales/en/chatbot.json";
+// Keep fallback translations available synchronously, including during offline startup.
+const translations = import.meta.glob<Record<string, unknown>>(
+  ["./locales/*/*.json", "!./locales/zh-TW/*.json"],
+  { import: "default" },
+);
 
-// Japanese
-import jaCommon from "./locales/ja/common.json";
-import jaProblem from "./locales/ja/problem.json";
-import jaContest from "./locales/ja/contest.json";
-import jaAdmin from "./locales/ja/admin.json";
-import jaClassroom from "./locales/ja/classroom.json";
-import jaChatbot from "./locales/ja/chatbot.json";
-
-// Korean
-import koCommon from "./locales/ko/common.json";
-import koProblem from "./locales/ko/problem.json";
-import koContest from "./locales/ko/contest.json";
-import koAdmin from "./locales/ko/admin.json";
-import koClassroom from "./locales/ko/classroom.json";
-import koChatbot from "./locales/ko/chatbot.json";
+const languageBackend: BackendModule = {
+  type: "backend",
+  init() {},
+  read(language, namespace, done) {
+    const load = translations["./locales/" + language + "/" + namespace + ".json"];
+    if (!load) {
+      done(new Error("Missing translations for " + language + "/" + namespace), false);
+      return;
+    }
+    load().then(resource => done(null, resource), error => done(error, false));
+  },
+};
 
 const resources = {
   "zh-TW": {
@@ -47,33 +43,11 @@ const resources = {
     classroom: zhTWClassroom,
     chatbot: zhTWChatbot,
   },
-  en: {
-    common: enCommon,
-    problem: enProblem,
-    contest: enContest,
-    admin: enAdmin,
-    classroom: enClassroom,
-    chatbot: enChatbot,
-  },
-  ja: {
-    common: jaCommon,
-    problem: jaProblem,
-    contest: jaContest,
-    admin: jaAdmin,
-    classroom: jaClassroom,
-    chatbot: jaChatbot,
-  },
-  ko: {
-    common: koCommon,
-    problem: koProblem,
-    contest: koContest,
-    admin: koAdmin,
-    classroom: koClassroom,
-    chatbot: koChatbot,
-  },
 };
 
-i18n.use(initReactI18next).init({
+i18n.use(languageBackend).use(initReactI18next).init({
+  partialBundledLanguages: true,
+  supportedLngs: SUPPORTED_LANGUAGES.map(({ id }) => id),
   resources,
   lng: "zh-TW",
   fallbackLng: "zh-TW",

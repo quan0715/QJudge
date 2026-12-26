@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import {
   createCopilotRuntimeState,
   type CopilotError,
@@ -37,8 +37,6 @@ export function useCopilotRuntimeStore({
 }: CopilotRuntimeStoreInput) {
   const [runtime, setRuntime] = useState(createCopilotRuntimeState);
   const runtimeRef = useRef(runtime);
-  // eslint-disable-next-line react-hooks/refs -- latest-value ref, written during render
-  runtimeRef.current = runtime;
   const [sessions, setSessions] = useState<CopilotSessionSummary[]>([]);
   const [listStatus, setListStatus] =
     useState<CopilotSessionListStatus>("idle");
@@ -61,11 +59,12 @@ export function useCopilotRuntimeStore({
     ),
   );
   const selectedModelIdRef = useRef(selectedModelId);
-  // eslint-disable-next-line react-hooks/refs -- latest-value ref, written during render
-  selectedModelIdRef.current = selectedModelId;
   const enabledRef = useRef(enabled);
-  // eslint-disable-next-line react-hooks/refs -- latest-value ref, written during render
-  enabledRef.current = enabled;
+  useLayoutEffect(() => {
+    runtimeRef.current = runtime;
+    selectedModelIdRef.current = selectedModelId;
+    enabledRef.current = enabled;
+  }, [runtime, selectedModelId, enabled]);
   const ownershipEpochRef = useRef(0);
   const revisionRef = useRef(0);
   const activeIdRef = useRef<string | null>(null);

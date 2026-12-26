@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Notice } from "@/shared/ui/kit";
 import { useTranslation } from "react-i18next";
 
@@ -22,11 +22,10 @@ export function ManualCodeContent({ purposeLabel, value, onChange, error }: Prop
   const inputsRef = useRef<Array<HTMLInputElement | null>>([]);
   const digits = sanitizeDigits(value).padEnd(OTP_LENGTH, " ").split("");
 
+  const [initialFocus] = useState(() => Math.min(sanitizeDigits(value).length, OTP_LENGTH - 1));
   useEffect(() => {
-    const focusIndex = Math.min(sanitizeDigits(value).length, OTP_LENGTH - 1);
-    inputsRef.current[focusIndex]?.focus();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    inputsRef.current[initialFocus]?.focus();
+  }, [initialFocus]);
 
   const handleChange = (index: number, raw: string) => {
     const digit = raw.replace(/\D/g, "");
