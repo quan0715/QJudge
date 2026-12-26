@@ -1,7 +1,4 @@
-const asSettings = (value: Record<string, unknown>) => {
-  const { display_name, avatar_url, ...preferences } = value;
-  return { profile: { display_name, avatar_url }, preferences, onboarding_completed_at: null };
-};
+import type { UserPreferences, UserProfile, UserSettings } from "@/core/entities/auth.entity";
 import { renderHook, waitFor, act } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
@@ -48,6 +45,11 @@ import { useAuth } from "@/features/auth/contexts/AuthContext";
 import { useTheme } from "@/shared/ui/theme/ThemeContext";
 import { useContentLanguage } from "@/shared/contexts/ContentLanguageContext";
 
+function asSettings(value: UserPreferences & Partial<UserProfile>): UserSettings {
+  const { display_name = "", avatar_url = null, ...preferences } = value;
+  return { profile: { display_name, avatar_url }, preferences, onboarding_completed_at: null };
+}
+
 const mockPreferences = {
   preferred_language: "zh-TW",
   preferred_theme: "dark" as const,
@@ -89,8 +91,6 @@ describe("useUserPreferences", () => {
       theme: "g100",
       preference: "system",
       setPreference: vi.fn(),
-      setTheme: vi.fn(),
-      toggleTheme: vi.fn(),
     });
 
     vi.mocked(useContentLanguage).mockReturnValue({
@@ -141,7 +141,11 @@ describe("useUserPreferences", () => {
     });
 
     expect(getPreferences).toHaveBeenCalled();
-    expect(result.current.preferences).toEqual(mockPreferences);
+    expect(result.current.preferences).toEqual({
+      ...mockPreferences,
+      display_name: "",
+      avatar_url: null,
+    });
     // The account saved "dark"; the theme shown before sign-in stays.
     expect(setPreference).not.toHaveBeenCalled();
     expect(result.current.themePreference).toBe("system");
@@ -153,8 +157,6 @@ describe("useUserPreferences", () => {
       theme: "g100",
       preference: "system",
       setPreference,
-      setTheme: vi.fn(),
-      toggleTheme: vi.fn(),
     });
 
     const { result } = renderHook(() => useUserPreferences());
@@ -272,11 +274,11 @@ describe("useUserPreferences", () => {
       data: asSettings({ ...mockPreferences, preferred_language: "en" }),
     });
 
-    let resolvePreferences: ((value: { meta: {}; data: typeof mockPreferences }) => void) | null = null;
-    const delayedPreferences = new Promise<{ meta: {}; data: typeof mockPreferences }>((resolve) => {
+    let resolvePreferences: ((value: Awaited<ReturnType<typeof getPreferences>>) => void) | null = null;
+    const delayedPreferences = new Promise<Awaited<ReturnType<typeof getPreferences>>>((resolve) => {
       resolvePreferences = resolve;
     });
-    vi.mocked(getPreferences).mockReturnValue(delayedPreferences as any);
+    vi.mocked(getPreferences).mockReturnValue(delayedPreferences);
 
     const { result } = renderHook(() => useUserPreferences());
 
@@ -358,7 +360,7 @@ describe("useUserPreferences", () => {
     vi.mocked(getPreferences).mockResolvedValue({
       meta: {},
       data: asSettings(mockPreferences),
-    } as any);
+    });
     const { result } = renderHook(() => useUserPreferences());
     await waitFor(() => expect(result.current.loading).toBe(false));
     await act(() => result.current.updateDisplayName("Teacher"));

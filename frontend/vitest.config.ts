@@ -26,9 +26,9 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      "@copilot/testing": path.resolve(__dirname, "./src/shared/copilot/testing/vitest.ts"),
-      "@copilot": path.resolve(__dirname, "./src/shared/copilot/index.ts"),
-      "@": path.resolve(__dirname, "./src"),
+      "@copilot/testing": path.resolve(import.meta.dirname, "./src/shared/copilot/testing/vitest.ts"),
+      "@copilot": path.resolve(import.meta.dirname, "./src/shared/copilot/index.ts"),
+      "@": path.resolve(import.meta.dirname, "./src"),
     },
   },
 });
