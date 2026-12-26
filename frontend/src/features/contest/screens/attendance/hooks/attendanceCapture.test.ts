@@ -2,9 +2,11 @@ import { act, renderHook } from "@testing-library/react";
 import { StrictMode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useAttendancePhotos } from "./useAttendancePhotos";
+import { useAttendanceFrame } from "./useAttendanceFrame";
 import { useQrScanner } from "./useQrScanner";
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -78,4 +80,39 @@ it("serializes slow native scans, retries detector failures and ignores late res
   unmount();
   await act(async () => { finish([{ rawValue: "late" }]); });
   expect(onDetected).not.toHaveBeenCalled();
+});
+
+it("drops late frames after rescan or unmount and revokes a frozen preview once", async () => {
+  const create = vi.fn(() => "blob:scan");
+  const revoke = vi.fn();
+  vi.stubGlobal("URL", class extends URL {
+    static createObjectURL = create;
+    static revokeObjectURL = revoke;
+  });
+  const frames: BlobCallback[] = [];
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
+    { drawImage: vi.fn() } as unknown as CanvasRenderingContext2D,
+  );
+  vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation(cb => { frames.push(cb); });
+  const video = document.createElement("video");
+  const { result, unmount } = renderHook(useAttendanceFrame, { wrapper: StrictMode });
+  const accept = vi.fn();
+  act(() => {
+    void result.current.freezeFrame(video);
+    result.current.clearFrame();
+    void result.current.freezeFrame(video);
+  });
+  await act(async () => { frames[1](new Blob()); frames[0](new Blob()); });
+  expect(result.current.frozenScanUrl).toBe("blob:scan");
+  expect(create).toHaveBeenCalledTimes(1);
+  act(() => {
+    void result.current.capture(video, accept);
+    result.current.clearFrame();
+    void result.current.freezeFrame(video);
+  });
+  unmount();
+  await act(async () => { frames[2](new Blob()); frames[3](new Blob()); });
+  expect(create).toHaveBeenCalledTimes(1);
+  expect(accept).not.toHaveBeenCalled();
+  expect(revoke.mock.calls).toEqual([["blob:scan"]]);
 });

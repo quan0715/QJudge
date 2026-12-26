@@ -1,6 +1,6 @@
 import { Button, ArrowRight } from "@popcornt/ui";
 import { useExamRehearsal } from "@/features/contest/contexts/ExamRehearsal";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Spinner } from "@/shared/ui/kit";
 import { AnimatePresence, motion } from "motion/react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -22,7 +22,8 @@ import { PhotoContent } from "./components/PhotoContent";
 import { ScanContent } from "./components/ScanContent";
 import { ShutterRow } from "./components/ShutterRow";
 import { useAttendancePhotos } from "./hooks/useAttendancePhotos";
-import { useAttendanceSubmit } from "./hooks/useAttendanceSubmit";
+import { useAttendanceFrame } from "./hooks/useAttendanceFrame";
+import { useAttendanceSubmit, type AttendanceSubmitCredential } from "./hooks/useAttendanceSubmit";
 import { useCameraStream } from "./hooks/useCameraStream";
 import { useHaptics } from "./hooks/useHaptics";
 import { useQrScanner } from "./hooks/useQrScanner";
@@ -34,27 +35,6 @@ import {
 import { deriveAttendanceStep } from "./lib/deriveAttendanceStep";
 import { type FrameHintStatus } from "./lib/frameHint";
 import { type AttendanceTranslate } from "./lib/photoRequirements";
-
-type AttendanceCredential = {
-  purpose: AttendancePurpose;
-  token?: string;
-  manualCode?: string;
-};
-
-function captureFrameToBlob(video: HTMLVideoElement): Promise<Blob> {
-  const canvas = document.createElement("canvas");
-  canvas.width = video.videoWidth || 1280;
-  canvas.height = video.videoHeight || 720;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("camera_capture_unavailable");
-  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-  return new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => {
-      if (blob) resolve(blob);
-      else reject(new Error("photo_capture_failed"));
-    }, "image/webp", 0.9);
-  });
-}
 
 function getPurposeLabel(
   tr: AttendanceTranslate,
@@ -101,26 +81,16 @@ export default function StudentAttendanceScanScreen() {
   );
 
   const [expectedPurpose, setExpectedPurpose] = useState<AttendancePurpose | null>(requestedPurpose);
-  const [scan, setScan] = useState<AttendanceCredential | null>(null);
-  const [pendingScan, setPendingScan] = useState<AttendanceCredential | null>(null);
-  const [isValidating, setIsValidating] = useState(false);
+  const [scan, setScan] = useState<AttendanceSubmitCredential | null>(null);
+  const [pendingScan, setPendingScan] = useState<AttendanceSubmitCredential | null>(null);
+  const isValidating = pendingScan !== null;
   const [manualMode, setManualMode] = useState(false);
   const [manualCode, setManualCode] = useState("");
   const [photoPolicy, setPhotoPolicy] = useState<AttendancePhotoPolicy>("room");
   const [contestTitle, setContestTitle] = useState<string>("");
-  const [frozenScanUrl, setFrozenScanUrl] = useState("");
+  const { frozenScanUrl, clearFrame, freezeFrame, capture } = useAttendanceFrame();
   const [error, setError] = useState<string | null>(null);
   const [scannedAt, setScannedAt] = useState<number | null>(null);
-
-  const frozenScanUrlRef = useRef(frozenScanUrl);
-  useEffect(() => {
-    frozenScanUrlRef.current = frozenScanUrl;
-  }, [frozenScanUrl]);
-  useEffect(() => {
-    return () => {
-      if (frozenScanUrlRef.current) URL.revokeObjectURL(frozenScanUrlRef.current);
-    };
-  }, []);
 
   const haptics = useHaptics();
 
@@ -140,7 +110,7 @@ export default function StudentAttendanceScanScreen() {
     (activeStep === "scan" && !isValidating) || activeStep === "photo";
 
   const [retry, setRetry] = useState(0);
-  const camera = useCameraStream({
+  const { videoRef, setVideoElement, cameraState, cameraError, stopStream } = useCameraStream({
     retry,
     active: cameraActive,
     facingMode: cameraFacingMode,
@@ -152,36 +122,22 @@ export default function StudentAttendanceScanScreen() {
       unavailable: t("rollCall.camera"),
     },
   });
-  const { videoRef, setVideoElement, streamRef, cameraState, cameraError } = camera;
 
   const handleQrDetected = useCallback(
     (raw: string) => {
       const parsed = raw ? parseAttendanceQrValue(raw) : null;
       if (!parsed) return false;
-      const freezeFrame = () => {
-        const video = videoRef.current;
-        if (!video) return;
-        void captureFrameToBlob(video).then((blob) => {
-          const url = URL.createObjectURL(blob);
-          setFrozenScanUrl((prev) => {
-            if (prev) URL.revokeObjectURL(prev);
-            return url;
-          });
-        }).catch(() => undefined);
-      };
-
       const purpose = expectedPurpose ?? parsed.purpose;
       if (!purpose) return false;
       haptics("scan-success");
       setExpectedPurpose(purpose);
       setPendingScan({ purpose, token: parsed.token });
-      setIsValidating(true);
       setScannedAt(Date.now());
       setError(null);
-      freezeFrame();
-      camera.stopStream();
+      if (videoRef.current) void freezeFrame(videoRef.current);
+      stopStream();
     },
-    [camera, expectedPurpose, haptics, videoRef]
+    [expectedPurpose, freezeFrame, haptics, stopStream, videoRef]
   );
 
   useQrScanner({
@@ -219,8 +175,7 @@ export default function StudentAttendanceScanScreen() {
   }, [classroomId, contestId, navigate, rehearsal, requestedPurpose]);
 
   useEffect(() => {
-    if (!isValidating || !pendingScan) return undefined;
-    if (!contestId) return undefined;
+    if (!pendingScan || !contestId) return;
     const credential = pendingScan;
     const wasManual = !!credential.manualCode;
     let cancelled = false;
@@ -232,23 +187,22 @@ export default function StudentAttendanceScanScreen() {
           manualCode: credential.manualCode,
         });
         if (cancelled) return;
+        clearFrame();
         setScan(verified?.scan_token ? { purpose: verified.purpose, token: verified.scan_token } : credential);
         setPendingScan(null);
-        setIsValidating(false);
       } catch (err) {
         if (cancelled) return;
         haptics("error");
         const errorMessage = getAttendanceErrorMessage(err, tr, credential.purpose);
         setError(errorMessage);
         setPendingScan(null);
-        setIsValidating(false);
         if (wasManual) setManualMode(true);
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [contestId, haptics, isValidating, pendingScan, tr, rehearsal]);
+  }, [clearFrame, contestId, haptics, pendingScan, tr, rehearsal]);
 
   const submit = useAttendanceSubmit({
     rehearse: rehearsal?.recordAttendance,
@@ -259,29 +213,24 @@ export default function StudentAttendanceScanScreen() {
       // Keep the captured blobs. Verifying the new code leads straight back to confirmation.
       setScan(null);
       setManualCode("");
-      setFrozenScanUrl(previous => {
-        if (previous) URL.revokeObjectURL(previous);
-        return "";
-      });
+      clearFrame();
       setError(null);
     },
-    onSuccess: useCallback(() => {
-      camera.stopStream();
-      streamRef.current = null;
-    }, [camera, streamRef]),
+    onSuccess: stopStream,
   });
 
   const handleCapture = useCallback(async () => {
     if (!videoRef.current) return;
     try {
       submit.clearSubmitError();
-      const blob = await captureFrameToBlob(videoRef.current);
-      haptics("shutter");
-      photos.applyCapture(blob);
+      await capture(videoRef.current, (blob) => {
+        haptics("shutter");
+        photos.applyCapture(blob);
+      });
     } catch {
       setError(t("attendance.errors.capturePhotoFailed", "照片擷取失敗，請重新拍攝。"));
     }
-  }, [haptics, photos, submit, t, videoRef]);
+  }, [capture, haptics, photos, submit, t, videoRef]);
 
   const handleAcceptPhoto = useCallback(() => {
     submit.clearSubmitError();
@@ -297,23 +246,20 @@ export default function StudentAttendanceScanScreen() {
     photos.reset();
     setScan(null);
     setPendingScan(null);
-    setIsValidating(false);
     setScannedAt(null);
     setManualMode(false);
     setManualCode("");
-    setFrozenScanUrl((prev) => {
-      if (prev) URL.revokeObjectURL(prev);
-      return "";
-    });
+    clearFrame();
     setError(null);
     submit.reset();
-  }, [photos, submit]);
+  }, [clearFrame, photos, submit]);
 
   const handleManualToggle = useCallback(() => {
-    camera.stopStream();
+    stopStream();
+    clearFrame();
     setManualMode(true);
     setError(null);
-  }, [camera]);
+  }, [clearFrame, stopStream]);
 
   const handleManualBack = useCallback(() => {
     setManualMode(false);
@@ -332,7 +278,6 @@ export default function StudentAttendanceScanScreen() {
       return;
     }
     setPendingScan({ purpose: expectedPurpose, manualCode: normalized });
-    setIsValidating(true);
     setScannedAt(Date.now());
     setManualMode(false);
     setError(null);
@@ -409,10 +354,7 @@ export default function StudentAttendanceScanScreen() {
         if (cameraState === "unavailable") setRetry(value => value + 1);
         if (cameraState === "unavailable" || error) {
           setError(null);
-          setFrozenScanUrl((prev) => {
-            if (prev) URL.revokeObjectURL(prev);
-            return "";
-          });
+          clearFrame();
         }
         return;
       case "manual":
@@ -433,6 +375,7 @@ export default function StudentAttendanceScanScreen() {
     }
   }, [
     cameraState,
+    clearFrame,
     setRetry,
     displayStep,
     error,
