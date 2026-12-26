@@ -16,10 +16,25 @@ SUPPORTED_IMAGE_FORMATS = {
 }
 
 
+_UPLOAD_MESSAGES = {
+    "FILE_REQUIRED": "file is required",
+    "EMPTY_FILE": "Uploaded file is empty",
+    "UNSUPPORTED_IMAGE": "Unsupported image file",
+    "IMAGE_TOO_LARGE": "Image dimensions exceed allowed pixel count",
+    "UNSUPPORTED_IMAGE_FORMAT": "Unsupported image format. Use png/jpg/jpeg/webp/gif",
+}
+
+
 class ImageUploadError(ValueError):
-    def __init__(self, code: str, message: str):
+    """Only known validation messages cross the API boundary."""
+
+    def __init__(self, code: str, *, max_bytes: int | None = None):
         self.code = code
-        super().__init__(message)
+        if code == "FILE_TOO_LARGE" and max_bytes is not None:
+            self.public_message = f"File is too large (max {max_bytes} bytes)"
+        else:
+            self.public_message = _UPLOAD_MESSAGES.get(code, "Invalid image file")
+        super().__init__(self.public_message)
 
 
 @dataclass(frozen=True)
@@ -46,25 +61,25 @@ def _build_image_url(request, object_key: str) -> str:
 def upload_image(request, *, fallback_alt: str, max_pixels: int | None = None) -> UploadedImage:
     uploaded = request.FILES.get("file")
     if not uploaded:
-        raise ImageUploadError("FILE_REQUIRED", "file is required")
+        raise ImageUploadError("FILE_REQUIRED")
 
     max_bytes = int(getattr(settings, "MARKDOWN_IMAGE_MAX_BYTES", 5 * 1024 * 1024))
     if uploaded.size > max_bytes:
-        raise ImageUploadError("FILE_TOO_LARGE", f"File is too large (max {max_bytes} bytes)")
+        raise ImageUploadError("FILE_TOO_LARGE", max_bytes=max_bytes)
     payload = uploaded.read(max_bytes + 1)
     if not payload:
-        raise ImageUploadError("EMPTY_FILE", "Uploaded file is empty")
+        raise ImageUploadError("EMPTY_FILE")
     if len(payload) > max_bytes:
-        raise ImageUploadError("FILE_TOO_LARGE", f"File is too large (max {max_bytes} bytes)")
+        raise ImageUploadError("FILE_TOO_LARGE", max_bytes=max_bytes)
 
     try:
         image = inspect_image(payload)
     except InvalidImageError as exc:
-        raise ImageUploadError("UNSUPPORTED_IMAGE", "Unsupported image file") from exc
+        raise ImageUploadError("UNSUPPORTED_IMAGE") from exc
     if max_pixels is not None and image.width * image.height > max_pixels:
-        raise ImageUploadError("IMAGE_TOO_LARGE", "Image dimensions exceed allowed pixel count")
+        raise ImageUploadError("IMAGE_TOO_LARGE")
     if image.format not in SUPPORTED_IMAGE_FORMATS:
-        raise ImageUploadError("UNSUPPORTED_IMAGE_FORMAT", "Unsupported image format. Use png/jpg/jpeg/webp/gif")
+        raise ImageUploadError("UNSUPPORTED_IMAGE_FORMAT")
 
     extension, content_type = SUPPORTED_IMAGE_FORMATS[image.format]
     key = build_markdown_image_object_key(extension)

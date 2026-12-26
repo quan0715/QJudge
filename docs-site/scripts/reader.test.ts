@@ -1,3 +1,4 @@
+import { staticNotFound } from "./static-not-found";
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -70,4 +71,17 @@ test("Title and path matches precede full-text matches", () => {
   );
   assert.deepEqual(rankEntries(entries, "安裝"), [entries[2]]);
   assert.deepEqual(rankEntries(entries, "unavailable"), []);
+});
+
+test("static 404 keeps page content and styles without starting the router", () => {
+  const result = staticNotFound(`<!doctype html><html><head>
+    <link rel="stylesheet" href="/style.css">
+    <link rel="modulepreload" href="/router.js">
+    <script type="module" src="/app.js"></script>
+    </head><body><main>Not found</main><script>bootstrap()</script></body></html>`);
+  assert.ok(result.includes("<main>Not found</main>"));
+  assert.ok(result.includes("/style.css"));
+  assert.ok(!result.includes("/router.js"));
+  assert.ok(!result.includes("/app.js"));
+  assert.ok(!result.includes("bootstrap()"));
 });
