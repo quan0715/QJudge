@@ -26,7 +26,7 @@ class UserAvatarUploadView(SchemaAPIView):
         try:
             image = upload_image(request, fallback_alt="avatar", max_pixels=self.MAX_IMAGE_PIXELS)
         except ImageUploadError as exc:
-            return contract_error_response(request, exc.code, str(exc), status=status.HTTP_400_BAD_REQUEST)
+            return contract_error_response(request, exc.code, exc.public_message, status=status.HTTP_400_BAD_REQUEST)
         except MarkdownImageStorageError:
             return contract_error_response(
                 request, "UPLOAD_FAILED", "Failed to upload image", status=status.HTTP_500_INTERNAL_SERVER_ERROR,

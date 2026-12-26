@@ -1,5 +1,6 @@
 import type { Config } from "@react-router/dev/config";
 import fs from "node:fs";
+import { staticNotFound } from "./scripts/static-not-found";
 import { source } from "./app/source.server";
 import { hrefFor } from "../frontend/src/features/docs/reader/model";
 export default {
@@ -60,10 +61,7 @@ export default {
     );
     write(
       "404.html",
-      fs
-        .readFileSync(dir + "404/index.html", "utf8")
-        .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
-        .replace(/<link\b[^>]*rel="modulepreload"[^>]*>/gi, ""),
+      staticNotFound(fs.readFileSync(dir + "404/index.html", "utf8")),
     );
   },
 } satisfies Config;

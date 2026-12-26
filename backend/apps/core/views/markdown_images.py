@@ -26,7 +26,7 @@ class MarkdownImageUploadView(APIView):
         try:
             image = upload_image(request, fallback_alt="image")
         except ImageUploadError as exc:
-            return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"error": exc.public_message}, status=status.HTTP_400_BAD_REQUEST)
         except MarkdownImageStorageError:
             return Response({"error": "Failed to upload image"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 

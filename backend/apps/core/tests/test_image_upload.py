@@ -98,3 +98,17 @@ def test_failures_keep_distinct_response_contracts(storage, payload, code, statu
     assert markdown.data == {"error": error["message"]}
     assert "private" not in error["message"]
     assert storage.call_count == (2 if status == 500 else 0)
+
+
+def test_public_image_errors_never_render_exception_text(monkeypatch):
+    error = image_upload.ImageUploadError("UNSUPPORTED_IMAGE")
+    error.args = ("private diagnostic",)
+    for module, view in [
+        ("apps.users.views.avatar", UserAvatarUploadView),
+        ("apps.core.views.markdown_images", MarkdownImageUploadView),
+    ]:
+        monkeypatch.setattr(module + ".upload_image", Mock(side_effect=error))
+        response = view().post(RequestFactory().post("/"))
+        assert response.status_code == 400
+        assert "private diagnostic" not in str(response.data)
+        assert "Unsupported image file" in str(response.data)
