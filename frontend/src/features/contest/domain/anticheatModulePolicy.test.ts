@@ -18,7 +18,6 @@ describe("resolveDeviceMonitoringPlan", () => {
     expect(plan.precheck).toEqual({
       requireScreenShare: true,
       requireWebcam: false,
-      enableWebcam: false,
       requireSingleMonitor: true,
     });
   });

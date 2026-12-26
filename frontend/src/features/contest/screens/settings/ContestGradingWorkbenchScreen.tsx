@@ -1,25 +1,22 @@
 import { ConfirmDialog } from "@/shared/ui/kit";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
-import { Menu, Search, type MenuItem } from "@popcornt/ui";
-import { ErrorFilled, SettingsAdjust as Filter, InformationFilled as Information, WarningAltFilled as WarningAlt } from "@popcornt/ui";
+import { Menu, type MenuItem } from "@popcornt/ui";
+import { ErrorFilled, InformationFilled as Information, WarningAltFilled as WarningAlt } from "@popcornt/ui";
 import { MachineLearningModel } from "@/shared/ui/kit/TeacherIcons";
 import { useTranslation } from "react-i18next";
 import { useCopilotModels } from "@copilot";
 import type { ExamPaper } from "@/core/entities/contest.entity";
-import { ungradeExamAnswer } from "@/infrastructure/api/repositories/examAnswers.repository";
 import { getExamPaper } from "@/infrastructure/api/repositories/examPaper.repository";
-import { useAuth } from "@/features/auth/contexts/AuthContext";
 import { useContest } from "@/features/contest/contexts";
 import { buildPaperQuestionLabels } from "@/features/contest/domain/paperQuestionLabels";
 import AnswerDisplay from "@/features/contest/components/exam/AnswerDisplay";
 import ExamQuestionPrompt from "@/features/contest/components/exam/ExamQuestionPrompt";
 import { MODEL_NOTICE_I18N_KEY, modelAvailabilityNotice } from "@/shared/ai/modelAvailabilityNotice";
-import { useToast } from "@/shared/contexts/ToastContext";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { useGradingData } from "./grading/useGradingData";
-import { isSubjectiveType, type GradingAnswerRow } from "./grading/gradingTypes";
+import { isSubjectiveType } from "./grading/gradingTypes";
 import { useQuestionTypeLabel } from "@/shared/ui/questionType";
 import ScorePolicyMenu from "./grading/components/ScorePolicyMenu";
 import { useBatchGrading } from "./grading/batchGrading/useBatchGrading";
@@ -27,21 +24,16 @@ import { BatchGradingFilesModal } from "./grading/batchGrading/BatchGradingFiles
 import { BatchGradingQuestionNotice } from "./grading/batchGrading/BatchGradingQuestionNotice";
 import type { BatchQuestionFiles } from "./grading/batchGrading/batchGradingApi";
 import { BATCH_ACTIVE_STATUSES, selectBatchQuestions } from "./grading/batchGrading/batchGradingModel";
-import { buildWorkbenchUnits, type GradeDraft, type GradingWorkbenchUnit } from "./grading/workbench/gradingWorkbenchModel";
+import { buildWorkbenchUnits, type GradingWorkbenchUnit } from "./grading/workbench/gradingWorkbenchModel";
 
 import { useAiGradingDrafts } from "./grading/workbench/useAiGradingDrafts";
-import { useWorkbenchDrafts } from "./grading/workbench/useWorkbenchDrafts";
+import { useWorkbenchGrading } from "./grading/workbench/useWorkbenchGrading";
+import { useWorkbenchRows } from "./grading/workbench/useWorkbenchRows";
+import { WorkbenchFilters, WorkbenchQuickFilters } from "./grading/workbench/WorkbenchFilters";
 import { useQuestionSuggestions } from "./grading/workbench/useQuestionSuggestions";
 import {
   buildStudentRows,
-  filterStudentRows,
-  isPendingSuggestion,
   resolveAnswerSource,
-  sortStudentRows,
-  type RowSort,
-  type ScoreFilter,
-  type SourceFilter,
-  type WorkbenchStudentRow as StudentRow,
 } from "./grading/workbench/workbenchRowModel";
 import { computeQuestionStats } from "./grading/workbench/workbenchStatsModel";
 import { WorkbenchStudentRow } from "./grading/workbench/WorkbenchStudentRow";
@@ -49,9 +41,9 @@ import { GradingQuestionRail, type GradingRailUnit } from "./grading/workbench/G
 import { WorkbenchAiModal, type AiMode, type AiRange } from "./grading/workbench/WorkbenchAiModal";
 import styles from "./grading/workbench/GradingWorkbench.module.scss";
 
-import { Button, TextInput, TabList, useTabPanels, Notice, Spinner, Select } from "@/shared/ui/kit";
+import { Button, TabList, useTabPanels, Notice, Spinner } from "@/shared/ui/kit";
 import { useGradeAppeals } from "@/features/contest/hooks/useGradeAppeals";
-import { isAwaitingStaff, isOpenAppeal } from "@/features/contest/domain/gradeAppeals";
+import { isAwaitingStaff } from "@/features/contest/domain/gradeAppeals";
 import GradeAppealDialog from "@/features/contest/components/GradeAppealDialog";
 
 type AiScope = "exam" | "question";
@@ -67,36 +59,21 @@ export default function ContestGradingWorkbenchScreen({
   const questionKindLabel = useQuestionTypeLabel();
   const { t: tChatbot } = useTranslation("chatbot");
   const { contest } = useContest();
-  const { user } = useAuth();
-  const { showToast } = useToast();
   const [params, setParams] = useSearchParams();
   const data = useGradingData();
   const contestId = contest?.id ?? "";
   const resultsPublished = contest?.resultsPublished ?? false;
   const { appeals, updateAppeal } = useGradeAppeals(contestId, resultsPublished);
   const [paper, setPaper] = useState<ExamPaper | null>(null);
-  const [error, setError] = useState<string>();
+  const [paperError, setError] = useState<string>();
+  const error = paperError ?? (data.error ? t("paperExamProblems.loadFailed") : null);
   const [retry, setRetry] = useState(0);
-  const [search, setSearch] = useState("");
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  const [scoreFilter, setScoreFilter] = useState<ScoreFilter>("all");
-  const [sourceFilter, setSourceFilter] = useState<SourceFilter>("all");
-  const [appealedOnly, setAppealedOnly] = useState(false);
   // The workspace keeps the answers and the question in one panel, a tab apart.
   const [paneTab, setPaneTab] = useState<"answers" | "question">("answers");
   const { listProps, panelProps } = useTabPanels(paneTab, "persistent");
-  const [sort, setSort] = useState<RowSort>("seat");
-  const [expanded, setExpanded] = useState<string | null>(params.get("grading_student"));
-  const [drafts, setDrafts] = useWorkbenchDrafts(contestId, String(user?.id ?? ""));
-  const [saving, setSaving] = useState(false);
-  const pendingSave = useRef<Promise<void> | null>(null);
-  useEffect(() => {
-    registerBeforeLeave?.(async () => { await pendingSave.current; });
-    return () => registerBeforeLeave?.(null);
-  }, [registerBeforeLeave]);
+  const expanded = params.get("grading_student");
   const [aiScope, setAiScope] = useState<AiScope | null>(null);
   const [filesState, setFilesState] = useState<{ open: boolean; files?: BatchQuestionFiles; error?: string }>({ open: false });
-  const [ungradeTarget, setUngradeTarget] = useState<GradingAnswerRow | null>(null);
   const [revertOpen, setRevertOpen] = useState(false);
   const { models, status: modelStatus, error: modelError } = useCopilotModels();
   const modelNotice = modelAvailabilityNotice({ status: modelStatus, models, error: modelError });
@@ -144,7 +121,7 @@ export default function ContestGradingWorkbenchScreen({
       0,
     ) ?? 0;
   const unitAnswers = useMemo(
-    () => data.answers.filter((row) => unitIds.has(row.questionId) && !row.isAbsent),
+    () => data.answers.filter((row) => unitIds.has(row.questionId)),
     [data.answers, unitIds],
   );
   const suggestions = useQuestionSuggestions(
@@ -157,39 +134,9 @@ export default function ContestGradingWorkbenchScreen({
     [suggestions.suggestions],
   );
   const allRows = useMemo(() => (unit ? buildStudentRows(unit, data.answers, ctx, data.students) : []), [ctx, data.answers, data.students, unit]);
-  const visible = sortStudentRows(
-    filterStudentRows(allRows, { score: scoreFilter, source: sourceFilter, search }, maxScore),
-    sort,
-  );
   const stats = computeQuestionStats(allRows);
-  /** A student can appeal several questions of one group: the one picked in the rail wins, then one awaiting staff, then any open dispute. */
-  const appealFor = (studentId: string | null) => {
-    const own = appeals.filter((item) => String(item.student_id) === studentId && unitIds.has(item.question_id));
-    return own.find(isAwaitingStaff) ?? own.find(isOpenAppeal) ?? own[0];
-  };
-  const unitAppeals = useMemo(
-    () => appeals.filter((item) => unitIds.has(item.question_id)),
-    [appeals, unitIds],
-  );
-  const unitOpenAppealsCount = useMemo(
-    () => unitAppeals.filter(isOpenAppeal).length,
-    [unitAppeals],
-  );
-  const appealedStudentIds = useMemo(
-    () => new Set(unitAppeals.map((item) => String(item.student_id))),
-    [unitAppeals],
-  );
-  const displayedRows = useMemo(
-    () => (appealedOnly ? visible.filter((row) => appealedStudentIds.has(row.studentId)) : visible),
-    [appealedOnly, appealedStudentIds, visible],
-  );
-  const pendingAnswers = unitAnswers.filter((row) => isPendingSuggestion(row, suggestions.suggestions[row.id]));
-  const suggestionScores = Object.fromEntries(
-    pendingAnswers.map((row) => [
-      row.id,
-      { score: suggestions.suggestions[row.id].score ?? 0, feedback: suggestions.suggestions[row.id].reason },
-    ]),
-  );
+  const rows = useWorkbenchRows(allRows, maxScore, appeals, unitIds);
+  const { unitAppeals, displayedRows, sourceFilter, setSourceFilter } = rows;
   const unitStates = batch.questions.filter((state) => unitIds.has(state.questionId));
   const batchQuestions = useMemo(() => selectBatchQuestions(data.answers), [data.answers]);
   const examSummary = {
@@ -202,135 +149,23 @@ export default function ContestGradingWorkbenchScreen({
   const unitRunning = unitStates.some((state) => BATCH_ACTIVE_STATUSES.includes(state.status)) || suggestions.running;
   const aiBlocked = resultsPublished || Boolean(modelNotice?.blocking);
 
-  const update = (values: Record<string, string>) =>
-    setParams(
-      (previous) => {
-        const next = new URLSearchParams(previous);
-        Object.entries(values).forEach(([key, value]) => next.set(key, value));
-        return next;
-      },
-      { replace: true },
-    );
-  const openRow = (studentId: string | null) => {
-    setExpanded(studentId);
-    if (studentId) update({ grading_student: studentId });
-  };
-  const clearDrafts = (row: StudentRow) =>
-    setDrafts((previous) => {
-      const next = { ...previous };
-      row.answers.forEach((answer) => delete next[answer.id]);
+  const openRow = (studentId: string | null, target?: GradingWorkbenchUnit) => {
+    setParams(previous => {
+      const next = new URLSearchParams(previous);
+      if (target) next.set("grading_question", target.questions[0].id);
+      if (studentId) next.set("grading_student", studentId);
+      else next.delete("grading_student");
       return next;
-    });
-  const nextOf = (row: StudentRow) => visible[visible.findIndex((item) => item.studentId === row.studentId) + 1];
-
-  useEffect(() => {
-    if (!Object.keys(drafts).length) return;
-    const warn = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-      event.returnValue = "";
-    };
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [drafts]);
-
-  const run = async (task: () => Promise<void>) => {
-    if (pendingSave.current) return;
-    setSaving(true);
-    try {
-      pendingSave.current = Promise.resolve().then(task);
-      await pendingSave.current;
-    } catch (err) {
-      showToast({
-        kind: "error",
-        title: t("grading.saveFailed", "儲存評分失敗，請重試"),
-        subtitle: err instanceof Error ? err.message : String(err),
-      });
-    } finally {
-      pendingSave.current = null;
-      setSaving(false);
-    }
+    }, { replace: true });
   };
 
-  const ungrade = () => {
-    const answer = ungradeTarget;
-    if (!answer || answer.score === null) return;
-    const expected = { score: answer.score, feedback: answer.feedback };
-    setUngradeTarget(null);
-    void run(async () => {
-      try {
-        await ungradeExamAnswer(contestId, answer.id, expected);
-      } catch (error) {
-        if ((error as { status?: number })?.status !== 409) throw error;
-        showToast({ kind: "error", title: t("workbench.ungradeConflict", "評分已變更，未撤回。") });
-      }
-      // Both a successful withdrawal and a conflict supersede this answer's local draft.
-      setDrafts((previous) => {
-        const next = { ...previous };
-        delete next[answer.id];
-        return next;
-      });
-      await reloadGrading();
-    });
-  };
-
-  const save = (row: StudentRow) =>
-    run(async () => {
-      const next = nextOf(row);
-      const edited = row.answers.filter((answer) => drafts[answer.id] || (answer.score === null && aiDrafts.scores[answer.id]));
-      let changed = false;
-      try {
-        for (const answer of edited) {
-          const value = drafts[answer.id] ?? aiDrafts.scores[answer.id];
-          await data.gradeAnswer(answer.id, value.score, value.feedback);
-          changed = true;
-          setDrafts((previous) => {
-            const rest = { ...previous };
-            delete rest[answer.id];
-            return rest;
-          });
-        }
-      } finally {
-        if (changed) await invalidateProgress();
-      }
-      if (edited.length) showToast({ kind: "success", title: t("workbench.saved", "評分已儲存") });
-      openRow(next?.studentId ?? null);
-    });
-
-  const adoptEntries = (answers: GradingAnswerRow[]) =>
-    answers.map((answer) => ({
-      row: answer,
-      score: drafts[answer.id]?.score ?? suggestionScores[answer.id].score,
-      feedback: drafts[answer.id]?.feedback ?? suggestionScores[answer.id].feedback,
-    }));
-
-  const adopt = (row: StudentRow) =>
-    run(async () => {
-      const next = nextOf(row);
-      await suggestions.adopt(adoptEntries(row.answers.filter((answer) => suggestionScores[answer.id])));
-      clearDrafts(row);
-      await reloadGrading();
-      openRow(next?.studentId ?? null);
-    });
-
-  const skip = (row: StudentRow) =>
-    run(async () => {
-      const next = nextOf(row);
-      await suggestions.skip(row.answers.filter((answer) => suggestionScores[answer.id]).map((answer) => answer.id));
-      clearDrafts(row);
-      openRow(next?.studentId ?? null);
-    });
-
-  const adoptAll = () =>
-    run(async () => {
-      await suggestions.adopt(adoptEntries(pendingAnswers));
-      setDrafts((previous) => {
-        const next = { ...previous };
-        pendingAnswers.forEach((answer) => delete next[answer.id]);
-        return next;
-      });
-      await reloadGrading();
-      showToast({ kind: "success", title: t("workbench.adoptedAll", "已採用 {{count}} 份建議", { count: pendingAnswers.length }) });
-    });
+  const {
+    drafts, onDraftChange, primary, secondary, adoptAll, saving, run, suggestionScores,
+    pendingCount, ungrade, ungradeTarget, setUngradeTarget,
+  } = useWorkbenchGrading({
+    contestId, gradeAnswer: data.gradeAnswer, suggestions, aiScores: aiDrafts.scores,
+    unitAnswers, displayedRows, openRow, registerBeforeLeave, reloadGrading, invalidateProgress,
+  });
 
   const startAi = async ({
     mode,
@@ -415,7 +250,7 @@ export default function ContestGradingWorkbenchScreen({
       <div className={styles.empty}>
         {headerActions}
         <Notice tone="danger" title={error} />
-        <Button onClick={() => setRetry((n) => n + 1)}>{t("workbench.retry", "重新載入")}</Button>
+        <Button onClick={() => { data.refreshData(); setRetry(n => n + 1); }}>{t("workbench.retry", "重新載入")}</Button>
       </div>
     );
   if (data.loading || !paper)
@@ -435,19 +270,7 @@ export default function ContestGradingWorkbenchScreen({
 
   const ungradedCount = unitAnswers.filter((row) => row.score === null).length;
   const regradeCount = unitAnswers.filter((row) => !["manual", "auto"].includes(resolveAnswerSource(row, ctx))).length;
-  const expandedRow = visible.find((row) => row.studentId === expanded);
-  const sourceOptions: SourceFilter[] = objective
-    ? ["all", "auto", "manual"]
-    : ["all", "none", "ai", "manual", ...(pendingAnswers.length ? (["suggestion"] as const) : [])];
-  const sourceLabel: Record<SourceFilter, string> = {
-    all: t("workbench.filterAll", "全部"),
-    auto: t("workbench.filterAuto", "自動批改"),
-    none: t("workbench.filterNone", "未批改"),
-    ai: t("workbench.filterAi", "AI 給分"),
-    manual: t("workbench.filterManual", "人工確認"),
-    suggestion: t("workbench.filterSuggestion", "待審建議"),
-    unanswered: t("workbench.noAnswer", "未作答"),
-  };
+  const expandedRow = displayedRows.find((row) => row.studentId === expanded);
   const firstState = unitStates.find((state) => state.runId);
   // AI actions share the header's one overflow menu (with the score policies on single questions).
   const hasAiMenu = !objective && Boolean(firstState);
@@ -481,27 +304,21 @@ export default function ContestGradingWorkbenchScreen({
   const aiMenuItems = [...aiRubricItems, ...aiRevertItems];
 
   const selectUnit = (target: GradingWorkbenchUnit) => {
-    update({ grading_question: target.questions[0].id });
-    setExpanded(null);
-    setScoreFilter("all");
-    setSourceFilter("all");
-    setAppealedOnly(false);
+    openRow(null, target);
+    rows.resetUnitFilters();
   };
 
   const primaryType = unit.questions[0]?.questionType;
-  const openAppealedStudentCount = new Set(
-    unitAppeals.filter(isOpenAppeal).map((item) => String(item.student_id)),
-  ).size;
-  const disputedCount = Math.min(openAppealedStudentCount, stats.total);
+  const disputedCount = Math.min(unitAppeals.disputedCount, stats.total);
   const cleanGradedCount = Math.max(0, stats.graded - disputedCount);
   const cleanPercent = stats.total > 0 ? (cleanGradedCount / stats.total) * 100 : 0;
   const disputedPercent = stats.total > 0 ? (disputedCount / stats.total) * 100 : 0;
   const statusProgressLabel =
-    unitOpenAppealsCount > 0
+    unitAppeals.openCount > 0
       ? t("examWorkspace.grade.statusBarWithAppeals", "已批改 {{graded}} / {{total}}，申訴 {{appeals}}", {
           graded: stats.graded,
           total: stats.total,
-          appeals: unitOpenAppealsCount,
+          appeals: unitAppeals.openCount,
         })
       : t("examWorkspace.grade.statusBar", "已批改 {{graded}} / {{total}}", {
           graded: stats.graded,
@@ -517,7 +334,7 @@ export default function ContestGradingWorkbenchScreen({
         <span>{t("workbench.statusHeader", "狀態")}</span>
       </div>
       {displayedRows.map((row) => {
-        const appeal = appealFor(row.studentId);
+        const appeal = unitAppeals.byStudent.get(row.studentId);
         return (
           <WorkbenchStudentRow
             key={row.studentId}
@@ -547,16 +364,10 @@ export default function ContestGradingWorkbenchScreen({
             busy={saving}
             aiRunning={unitRunning}
             onToggle={() => openRow(expanded === row.studentId ? null : row.studentId)}
-            onDraftChange={(answerId, draft: GradeDraft) => setDrafts((previous) => ({ ...previous, [answerId]: draft }))}
+            onDraftChange={onDraftChange}
             onUngrade={setUngradeTarget}
-            onPrimary={() => void (row.source === "suggestion" ? adopt(row) : save(row))}
-            onSecondary={() => {
-              if (row.source === "suggestion") void skip(row);
-              else {
-                clearDrafts(row);
-                setExpanded(null);
-              }
-            }}
+            onPrimary={() => void primary(row)}
+            onSecondary={() => secondary(row)}
           />
         );
       })}
@@ -564,56 +375,6 @@ export default function ContestGradingWorkbenchScreen({
         <EmptyState title={t("grading.noMatchingStudents", "沒有符合搜尋條件的學生")} compact />
       )}
     </section>
-  );
-
-  const filterBar = (
-    <div className={styles.filters}>
-      <TextInput
-        type="search"
-        hideLabel
-        icon={<Search size={16} aria-hidden />}
-        label={t("workbench.search", "搜尋學生")}
-        placeholder={t("workbench.search", "搜尋學生")}
-        value={search}
-        onChange={(event) => setSearch(event.target.value)}
-      />
-      <Select<ScoreFilter>
-        id="workbench-score-filter"
-        label={t("workbench.scoreFilter", "分數")}
-        value={scoreFilter}
-        onChange={setScoreFilter}
-        options={[
-          { value: "all", label: t("workbench.filterAll", "全部") },
-          { value: "zero", label: t("workbench.filterZero", "0 分") },
-          { value: "partial", label: t("workbench.filterPartial", "部分給分") },
-          { value: "full", label: t("workbench.filterFull", "滿分") },
-        ]}
-      />
-      <Select<SourceFilter>
-        id="workbench-source-filter"
-        label={t("workbench.sourceFilter", "來源")}
-        value={sourceFilter}
-        onChange={setSourceFilter}
-        options={sourceOptions.map((value) => ({ value, label: sourceLabel[value] }))}
-      />
-      <Select<RowSort>
-        id="workbench-sort"
-        label={t("workbench.sort", "排序")}
-        value={sort}
-        onChange={setSort}
-        options={[
-          { value: "seat", label: t("workbench.sortSeat", "學生順序") },
-          { value: "asc", label: t("workbench.sortAsc", "分數低到高") },
-          { value: "desc", label: t("workbench.sortDesc", "分數高到低") },
-        ]}
-      />
-      <span className={styles.count}>
-        {t("workbench.count", "顯示 {{shown}} / {{total}} 份", {
-          shown: displayedRows.length,
-          total: allRows.length,
-        })}
-      </span>
-    </div>
   );
 
   const policies = new Map(data.questionProgress.map((q) => [q.questionId, q.scorePolicy]));
@@ -653,7 +414,7 @@ export default function ContestGradingWorkbenchScreen({
 
   const onWorkbenchKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
     if (
-      expandedRow &&
+      paneTab === "answers" && expandedRow &&
       !saving &&
       !ungradeTarget &&
       !event.nativeEvent.isComposing &&
@@ -661,7 +422,7 @@ export default function ContestGradingWorkbenchScreen({
       (event.ctrlKey || event.metaKey)
     ) {
       event.preventDefault();
-      void (expandedRow.source === "suggestion" ? adopt(expandedRow) : save(expandedRow));
+      void primary(expandedRow);
     }
   };
 
@@ -715,58 +476,8 @@ export default function ContestGradingWorkbenchScreen({
           <div className={styles.headerActions}>
             {unitPolicyActions}
             {headerActions}
-            {paneTab === "answers" && (!objective || unitAppeals.length > 0) && (
-              <div className={styles.quickFilters} role="group" aria-label={t("examWorkspace.grade.filters", "篩選")}>
-                <button
-                  type="button"
-                  className={styles.quickFilterBtn}
-                  aria-pressed={!appealedOnly && sourceFilter === "all"}
-                  onClick={() => {
-                    setAppealedOnly(false);
-                    setSourceFilter("all");
-                  }}
-                >
-                  {t("examWorkspace.grade.quickAll", "全部")}
-                </button>
-                {!objective && (
-                  <button
-                    type="button"
-                    className={styles.quickFilterBtn}
-                    aria-pressed={!appealedOnly && sourceFilter === "none"}
-                    disabled={ungradedCount === 0 && sourceFilter !== "none"}
-                    onClick={() => {
-                      setAppealedOnly(false);
-                      setSourceFilter((current) => (current === "none" ? "all" : "none"));
-                    }}
-                  >
-                    {t("examWorkspace.grade.quickUngraded", "未批改")}{" "}
-                    <span className={styles.quickFilterCount}>{ungradedCount}</span>
-                  </button>
-                )}
-                {unitAppeals.length > 0 && (
-                  <button
-                    type="button"
-                    className={styles.quickFilterBtn}
-                    aria-pressed={appealedOnly}
-                    onClick={() => setAppealedOnly((current) => !current)}
-                  >
-                    {t("examWorkspace.grade.quickAppealed", "有申訴")}{" "}
-                    <span className={styles.quickFilterCount}>{unitAppeals.length}</span>
-                  </button>
-                )}
-              </div>
-            )}
             {paneTab === "answers" && (
-              <button
-                type="button"
-                className={styles.filterIconBtn}
-                aria-label={t("examWorkspace.grade.filters", "篩選")}
-                aria-expanded={filtersOpen}
-                data-active={Boolean(search || scoreFilter !== "all" || sourceFilter !== "all" || sort !== "seat" || appealedOnly) || undefined}
-                onClick={() => setFiltersOpen((open) => !open)}
-              >
-                <Filter size={16} aria-hidden="true" />
-              </button>
+              <WorkbenchQuickFilters rows={rows} objective={objective} ungradedCount={ungradedCount} />
             )}
           </div>
         </header>
@@ -774,10 +485,12 @@ export default function ContestGradingWorkbenchScreen({
         {/* Both panels stay mounted so a look at the key keeps whatever the teacher was typing. */}
         <div {...panelProps("answers")} className={styles.paneBody}>
             {aiNotices}
-            {filtersOpen && filterBar}
-            {pendingAnswers.length > 0 && (
+            {rows.filtersOpen && (
+              <WorkbenchFilters rows={rows} objective={objective} total={allRows.length} pendingCount={pendingCount} />
+            )}
+            {pendingCount > 0 && (
               <div className={styles.suggestionBar} role="status">
-                <span>{t("workbench.pending", "AI 建議 {{count}} 份待審查", { count: pendingAnswers.length })}</span>
+                <span>{t("workbench.pending", "AI 建議 {{count}} 份待審查", { count: pendingCount })}</span>
                 <Button
                   kind="ghost"
                   size="sm"

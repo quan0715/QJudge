@@ -3052,7 +3052,6 @@
         "pending": "확인 대기",
         "checking": "체크 중...",
         "monitorCount": "{{count}}개의 모니터",
-        "optionalSkipped": "Webcam 비활성화됨(선택 사항)",
         "retry": "재테스트",
         "start": "테스트 시작"
       },

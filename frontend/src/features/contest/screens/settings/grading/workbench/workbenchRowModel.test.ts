@@ -146,12 +146,12 @@ describe("workbenchRowModel", () => {
     expect(rows[0].source).toBe("manual");
   });
 
-  it("absent rows are excluded", () => {
+  it("answers from other units are excluded", () => {
     const rows = buildStudentRows(
       unit(["a"]),
       [
         answer({ id: "1", studentId: "s1", questionId: "a", score: 1 }),
-        answer({ id: "2", studentId: "s2", questionId: "a", isAbsent: true }),
+        answer({ id: "2", studentId: "s2", questionId: "b", score: 1 }),
       ],
       emptyCtx,
     );

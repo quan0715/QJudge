@@ -1,7 +1,7 @@
 """ExamAnswerViewSet — student answer submission and TA grading."""
 import json
 from uuid import UUID
-from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from decimal import Decimal, InvalidOperation
 
 from django.utils import timezone
 from django.core.cache import cache
@@ -31,11 +31,13 @@ from ..serializers import (
     ExamAnswerSubmitSerializer,
     ExamAnswerGradeSerializer,
 )
-from ..services.class_question_averages import build_class_question_rows
+from ..services.exam_answer_dashboard import (
+    build_paper_dashboard_summary, build_question_detail, invalidate_question_detail, question_detail_key,
+)
+from ..services.exam_answer_grading import apply_grade, batch_grade_answers
 from ..services.coding_result_summary import build_coding_dashboard_summary
 from ..services.exam_scoring import ExamScoringService
-from ..services.question_kinds import OBJECTIVE_QUESTION_TYPES, SUBJECTIVE_QUESTION_TYPES, parse_kind_filter
-from ..services.paper_question_labels import build_paper_question_labels
+from ..services.question_kinds import SUBJECTIVE_QUESTION_TYPES, parse_kind_filter
 from ..permissions import can_manage_contest
 from apps.core.api.envelope import envelope
 from ..services.open_answer_document import (
@@ -46,9 +48,7 @@ from .exam_validation_response import (
     build_device_conflict_response_for_view,
     validate_exam_operation_for_view,
 )
-from ..services.participation import NO_ATTEMPT_MESSAGE, attempted_participants, require_exam_assignment
-
-
+from ..services.participation import NO_ATTEMPT_MESSAGE, require_exam_assignment
 from .exam_grading_unit import ExamGradingUnitMixin
 
 
@@ -73,76 +73,12 @@ class ExamAnswerViewSet(ExamGradingUnitMixin, viewsets.GenericViewSet):
     """
     permission_classes = [permissions.IsAuthenticated]
 
-    # Actions in this set return errors in the new envelope shape.
-    # See apps.core.api.envelope (success shape) and apps.core.exceptions
-    # (error shape). Other actions retain the legacy `{success, error}` format.
     envelope_error_actions = {"all_answers", "results"}
 
     def _get_contest(self, contest_pk):
         contest = get_object_or_404(Contest, pk=contest_pk)
         require_exam_assignment(contest, self.request.user)
         return contest
-
-    @staticmethod
-    def _question_detail_cache_key(contest_id, question_id):
-        return f"contest:{contest_id}:exam_question_detail:{question_id}:v2"
-
-    def _invalidate_dashboard_cache(self, contest_id, question_id=None):
-        if question_id is not None:
-            cache.delete(self._question_detail_cache_key(contest_id, question_id))
-
-    def _attempted_participants_qs(self, contest):
-        return attempted_participants(contest).select_related('user__profile')
-
-    @staticmethod
-    def _participant_display_name(participant):
-        profile = getattr(participant.user, 'profile', None)
-        return getattr(profile, 'display_name', '') or ''
-
-    @staticmethod
-    def _build_question_score_bands(scores):
-        """How many students got each distinct score, lowest first."""
-        counts = {}
-        for score in scores:
-            rounded = Decimal(str(score)).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
-            counts[rounded] = counts.get(rounded, 0) + 1
-        return [
-            {'label': format(value.normalize(), 'f'), 'count': counts[value]}
-            for value in sorted(counts)
-        ]
-
-    @staticmethod
-    def _selected_indices(answer):
-        """Option indices a choice answer picked; answers store indices, as auto-grading compares."""
-        selected = answer.get('selected') if isinstance(answer, dict) else None
-        if selected is None:
-            return set()
-        return set(selected) if isinstance(selected, list) else {selected}
-
-    @classmethod
-    def _build_option_distribution(cls, question, answers, participants_by_id):
-        correct = question.correct_answer
-        correct_indices = set(correct) if isinstance(correct, list) else ({correct} if correct is not None else set())
-        picks = [(answer, cls._selected_indices(answer.get('answer'))) for answer in answers]
-        total = len(answers) or 1
-        distribution = []
-        for index, option in enumerate(question.options or []):
-            chosen_by = [participants_by_id[answer['participant_id']] for answer, indices in picks if index in indices]
-            distribution.append({
-                'label': f'{chr(65 + index)}. {option}',
-                'count': len(chosen_by),
-                'percent': round((len(chosen_by) / total) * 100),
-                'is_correct': index in correct_indices,
-                'participants': [
-                    {
-                        'participant_id': participant.id,
-                        'username': participant.user.username,
-                        'display_name': cls._participant_display_name(participant),
-                    }
-                    for participant in chosen_by
-                ],
-            })
-        return distribution
 
     # ── Student endpoints ──
 
@@ -208,7 +144,7 @@ class ExamAnswerViewSet(ExamGradingUnitMixin, viewsets.GenericViewSet):
 
             answer_obj, created = save_locked_answer(participant, question, answer)
 
-        self._invalidate_dashboard_cache(contest.id, answer_obj.question_id)
+        invalidate_question_detail(contest.id, answer_obj.question_id)
 
         return Response(
             ExamAnswerSerializer(answer_obj).data,
@@ -304,8 +240,7 @@ class ExamAnswerViewSet(ExamGradingUnitMixin, viewsets.GenericViewSet):
           Drops per-row question/participant name duplicates. Consumers join via
           `/exam-questions/` and the participants list.
 
-        Without `projection`, returns a bare array of ExamAnswerDetailSerializer
-        payloads (backward compatible)."""
+        The default projection includes question and participant details for MCP."""
         contest = self._get_contest(contest_pk)
         if not can_manage_contest(request.user, contest):
             raise PermissionDenied('Only contest staff can view all answers.')
@@ -371,117 +306,9 @@ class ExamAnswerViewSet(ExamGradingUnitMixin, viewsets.GenericViewSet):
         if contest.contest_type == 'coding':
             return Response(build_coding_dashboard_summary(contest, request.user))
 
-        kind_filter = parse_kind_filter(request.query_params.get('kind'))
-
-        # Use consolidated scoring service
-        scoring = ExamScoringService(contest)
-
-        participants = list(
-            self._attempted_participants_qs(contest).values('id', 'exam_status')
-        )
-        participant_ids = [item['id'] for item in participants]
-        participant_count = len(participant_ids)
-        completed_count = sum(
-            1 for item in participants if item['exam_status'] == ExamStatus.SUBMITTED
-        )
-
-        answer_fields = ['participant_id', 'question_id', 'score']
-        if is_staff:
-            answer_fields.append('is_correct')
-        answers = list(
-            ExamAnswer.objects.filter(participant_id__in=participant_ids).values(*answer_fields)
-        )
-
-        # Compute per-participant totals via service
-        participant_scores_map = scoring.compute_participant_scores(participant_ids, answers)
-        total_scores = list(participant_scores_map.values())
-
-        distribution = scoring.get_score_distribution(total_scores)
-        payload = {
-            'contest': {
-                'id': str(contest.id),
-                'name': contest.name,
-                'course': '',
-                'contest_type': 'paper_exam',
-                'participant_count': participant_count,
-                'completed_count': completed_count,
-                'results_published': contest.results_published,
-            },
-            'summary': {
-                'average_score': distribution.average_score,
-                'median_score': distribution.median_score,
-                'max_total_score': distribution.max_total_score,
-            },
-            'score_distribution': distribution.buckets,
-            'questions': [],
-        }
-        questions = scoring.get_questions()
-        question_labels = build_paper_question_labels(
-            questions, expand_question_numbers=contest.expand_question_numbers
-        )
-        question_stats = scoring.get_question_stats(answers)
-
-        # Students get the class standing and each question's class average; fuller statistics are for staff.
-        if not is_staff:
-            payload['questions'] = build_class_question_rows([
-                {
-                    'id': str(q.id),
-                    'label': question_labels[q.id],
-                    'order': q.order,
-                    'max_score': q.score,
-                    'average_score': question_stats[str(q.id)].average_score,
-                }
-                for q in questions
-            ])
-            return Response(payload)
-
-        for q in questions:
-            if kind_filter is not None and q.question_type not in kind_filter:
-                continue
-            qid_str = str(q.id)
-            stats = question_stats[qid_str]
-            answer_count = stats.answer_count
-            graded_count = stats.graded_count
-            missing_count = max(participant_count - answer_count, 0)
-            average_question_score = stats.average_score
-            score_rate = round((average_question_score / q.score) * 100) if q.score else 0
-            zero_rate = round((stats.zero_count / graded_count) * 100) if graded_count else 0
-            full_rate = round((stats.full_count / graded_count) * 100) if graded_count else 0
-
-            summary = {
-                'question_id': qid_str,
-                'order': q.order,
-                'question_label': question_labels[q.id],
-                'title': q.prompt,
-                'kind': q.question_type,
-                'max_score': q.score,
-                'score_policy': q.score_policy,
-                'answer_count': answer_count,
-                'missing_count': missing_count,
-                'average_score': average_question_score,
-                'score_rate': score_rate,
-                'zero_rate': zero_rate,
-                'full_rate': full_rate,
-                'status': 'grading' if q.question_type in SUBJECTIVE_QUESTION_TYPES and graded_count < answer_count else 'stable',
-            }
-
-            if q.question_type in OBJECTIVE_QUESTION_TYPES:
-                correct_rate = round((stats.correct_count / answer_count) * 100) if answer_count else 0
-                summary['objective_stats'] = {
-                    'correct_rate': correct_rate,
-                }
-            else:
-                pending_count = max(answer_count - graded_count, 0)
-                grading_rate = round((graded_count / answer_count) * 100) if answer_count else 0
-                summary['subjective_stats'] = {
-                    'graded_count': graded_count,
-                    'pending_count': pending_count,
-                    'grading_rate': grading_rate,
-                }
-
-            payload['questions'].append(summary)
-
-        return Response(payload)
+        return Response(build_paper_dashboard_summary(
+            contest, is_staff=is_staff, kind_filter=parse_kind_filter(request.query_params.get('kind')),
+        ))
 
     @action(detail=False, methods=['get'], url_path='question-detail')
     def question_detail(self, request, contest_pk=None):
@@ -497,72 +324,13 @@ class ExamAnswerViewSet(ExamGradingUnitMixin, viewsets.GenericViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        cache_key = self._question_detail_cache_key(contest.id, question_id)
+        cache_key = question_detail_key(contest.id, question_id)
         cached_payload = cache.get(cache_key)
         if cached_payload is not None:
             return Response(cached_payload)
 
         question = get_object_or_404(ExamQuestion, pk=question_id, contest=contest)
-        participants = list(self._attempted_participants_qs(contest))
-        participant_ids = [participant.id for participant in participants]
-        participants_by_id = {participant.id: participant for participant in participants}
-        participant_count = len(participant_ids)
-
-        answers = list(
-            ExamAnswer.objects.filter(
-                participant_id__in=participant_ids,
-                question=question,
-            ).values('id', 'participant_id', 'answer', 'score', 'graded_at', 'feedback')
-        )
-        graded_scores = [float(answer['score']) for answer in answers if answer['score'] is not None]
-        missing_count = max(participant_count - len(answers), 0)
-        answered_participant_ids = {answer['participant_id'] for answer in answers}
-        omitted_participants = [
-            {
-                'participant_id': participant.id,
-                'username': participant.user.username,
-                'display_name': self._participant_display_name(participant),
-            }
-            for participant in participants
-            if participant.id not in answered_participant_ids
-        ]
-
-        payload = {
-            'question_id': str(question.id),
-            'kind': question.question_type,
-            'score_bands': self._build_question_score_bands(graded_scores),
-            'responses': [
-                {
-                    'exam_answer_id': answer['id'],
-                    'participant_id': answer['participant_id'],
-                    'username': participants_by_id[answer['participant_id']].user.username,
-                    'display_name': self._participant_display_name(
-                        participants_by_id[answer['participant_id']],
-                    ),
-                    'score': float(answer['score']) if answer['score'] is not None else None,
-                    'graded_at': answer['graded_at'],
-                    'feedback': answer.get('feedback') or '',
-                    'answer': answer['answer'],
-                }
-                for answer in answers
-            ],
-        }
-
-        if question.question_type in OBJECTIVE_QUESTION_TYPES:
-            payload['option_distribution'] = self._build_option_distribution(
-                question,
-                answers,
-                participants_by_id,
-            )
-            payload['omitted_count'] = missing_count
-            payload['omitted_participants'] = omitted_participants
-        else:
-            graded_count = sum(1 for answer in answers if answer['graded_at'] is not None)
-            payload['grading_progress'] = {
-                'graded': graded_count,
-                'total': len(answers),
-            }
-
+        payload = build_question_detail(contest, question)
         cache.set(cache_key, payload, timeout=60)
         return Response(payload)
 
@@ -586,15 +354,10 @@ class ExamAnswerViewSet(ExamGradingUnitMixin, viewsets.GenericViewSet):
         serializer = ExamAnswerGradeSerializer(data=request.data, context={'question': answer_obj.question})
         serializer.is_valid(raise_exception=True)
 
-        before = grade_values(answer_obj)
-        answer_obj.score = serializer.validated_data['score']
-        if 'feedback' in request.data:
-            answer_obj.feedback = serializer.validated_data['feedback']
-        answer_obj.graded_by = request.user
-        answer_obj.graded_at = timezone.now()
-        answer_obj.is_correct = answer_obj.score > 0
-        save_grade(contest, answer_obj, before)
-        self._invalidate_dashboard_cache(contest.id, answer_obj.question_id)
+        apply_grade(
+            contest, answer_obj, request.user, score=serializer.validated_data['score'], graded_at=timezone.now(),
+            feedback=serializer.validated_data['feedback'] if 'feedback' in request.data else answer_obj.feedback,
+        )
 
         return Response(ExamAnswerDetailSerializer(answer_obj).data)
 
@@ -628,81 +391,16 @@ class ExamAnswerViewSet(ExamGradingUnitMixin, viewsets.GenericViewSet):
                 )
             except (ValueError, TypeError):
                 raise ValidationError('Valid batch_session_id and batch_run_id are required.')
-        answer_scope = ExamAnswer.objects.filter(participant__contest=contest)
-        if request.data.get('question_id') is not None:
-            answer_scope = answer_scope.filter(question_id=request.data.get('question_id'))
         if not isinstance(grades, list) or not grades:
             return Response(
                 {'error': 'grades must be a non-empty array'},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        now = timezone.now()
-        results = []
-        affected_question_ids = set()
-
-        for entry in grades:
-            if not isinstance(entry, dict):
-                results.append({'exam_answer_id': None, 'status': 'error', 'detail': 'each grade must be an object'})
-                continue
-            answer_id = entry.get('exam_answer_id')
-            score_val = entry.get('score')
-
-            if answer_id is None or score_val is None:
-                results.append({'exam_answer_id': answer_id, 'status': 'error', 'detail': 'exam_answer_id and score required'})
-                continue
-
-            with transaction.atomic():
-                answer_obj = (
-                    answer_scope.select_related('question')
-                    .select_for_update(of=('self',)).filter(pk=answer_id).first()
-                )
-                if not answer_obj:
-                    results.append({'exam_answer_id': answer_id, 'status': 'error', 'detail': 'not found'})
-                    continue
-                # A committed run must never restore a grade later revoked by
-                # a teacher, even after a newer run has written the same answer.
-                if batch_ids and ExamBatchGradeWrite.objects.filter(
-                    answer=answer_obj, session_id=batch_ids[0], run_id=batch_ids[1],
-                ).exists():
-                    results.append({'exam_answer_id': answer_id, 'status': 'skipped'})
-                    continue
-                if only_if_ungraded and answer_obj.score is not None:
-                    results.append({'exam_answer_id': answer_id, 'status': 'skipped'})
-                    continue
-
-                serializer = ExamAnswerGradeSerializer(data=entry, context={'question': answer_obj.question})
-                if not serializer.is_valid():
-                    results.append({'exam_answer_id': answer_id, 'status': 'error', 'detail': serializer.errors})
-                    continue
-                validated_score = serializer.validated_data['score']
-                validated_feedback = (
-                    serializer.validated_data['feedback'] if 'feedback' in entry else answer_obj.feedback
-                )
-
-                before = grade_values(answer_obj)
-                answer_obj.score = validated_score
-                answer_obj.feedback = validated_feedback
-                answer_obj.graded_by = request.user
-                answer_obj.graded_at = now
-                answer_obj.is_correct = validated_score > 0
-                save_grade(contest, answer_obj, before)
-                if batch_ids:
-                    ExamBatchGradeWrite.objects.create(
-                        answer=answer_obj,
-                        session_id=batch_ids[0], run_id=batch_ids[1],
-                        grader=request.user, score=validated_score,
-                        feedback=validated_feedback, graded_at=now,
-                    )
-
-            affected_question_ids.add(answer_obj.question_id)
-            results.append({'exam_answer_id': answer_id, 'status': 'ok', 'score': float(validated_score)})
-
-        # Invalidate caches
-        for qid in affected_question_ids:
-            self._invalidate_dashboard_cache(contest.id, qid)
-
-        return Response({'results': results, 'graded_count': sum(1 for r in results if r['status'] == 'ok')})
+        return Response(batch_grade_answers(
+            contest, request.user, grades, question_id=request.data.get('question_id'),
+            only_if_ungraded=only_if_ungraded, batch_ids=batch_ids,
+        ))
 
     @action(detail=False, methods=['get'], url_path='batch-writes')
     def batch_writes(self, request, contest_pk=None):
@@ -801,6 +499,6 @@ class ExamAnswerViewSet(ExamGradingUnitMixin, viewsets.GenericViewSet):
             answer_obj.graded_at = None
             answer_obj.is_correct = None
             save_grade(contest, answer_obj, before)
-        self._invalidate_dashboard_cache(contest.id, answer_obj.question_id)
+        invalidate_question_detail(contest.id, answer_obj.question_id)
 
         return Response(ExamAnswerDetailSerializer(answer_obj).data)

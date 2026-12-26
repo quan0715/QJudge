@@ -62,6 +62,7 @@ export function useGradingData(options: UseGradingDataOptions = {}) {
   const [answers, setAnswers] = useState<GradingAnswerRow[]>([]);
   const [questions, setQuestions] = useState<ExamQuestion[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   // Build participant map
   const participantMap = useMemo(() => {
@@ -148,6 +149,7 @@ export function useGradingData(options: UseGradingDataOptions = {}) {
       const sortedQuestions = questions.slice().sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
       const rows = buildGradingRows(allAnswers, questions, participantMapRef.current);
       if (mountedRef.current && scopeRef.current === scope && sequence === loadSequence.current) {
+        setError(null);
         setQuestions(sortedQuestions);
         setAnswers(rows);
       }
@@ -175,6 +177,7 @@ export function useGradingData(options: UseGradingDataOptions = {}) {
     const scope = scopeRef.current;
     const current = () => mountedRef.current && scopeRef.current === scope;
     if (!isPaperExam) {
+      setError(null);
       await loadRows(false, forceFetch);
       if (current()) setLoading(false);
       return;
@@ -186,7 +189,7 @@ export function useGradingData(options: UseGradingDataOptions = {}) {
       await loadingRows;
     } catch (err) {
       if (current() && sequence === loadSequence.current) {
-        console.error("Failed to fetch grading data:", err);
+        setError(err instanceof Error ? err.message : String(err));
         setAnswers([]);
         setQuestions([]);
       }
@@ -201,18 +204,18 @@ export function useGradingData(options: UseGradingDataOptions = {}) {
     void fetchData();
   }, [fetchData, participantDep]);
 
-  // ── Derived: unique question info (source of truth = question list; fallback = answers) ──
-  const questionInfoMap = useMemo(() => {
-    const labels = buildPaperQuestionLabels(questions);
-    type QuestionInfo = Omit<QuestionProgress, "gradedCount" | "totalAnswers" | "progressPercent" | "isObjective">;
-    const map = new Map<string, QuestionInfo>();
+  const answersByQuestion = useMemo(() => groupAnswers(answers, "questionId"), [answers]);
+  const answersByStudent = useMemo(() => groupAnswers(answers, "studentId"), [answers]);
 
-    // Always include all questions, even if no answer exists.
-    for (let idx = 0; idx < questions.length; idx += 1) {
-      const q = questions[idx];
-      map.set(q.id, {
+  // ── Derived: per-question progress ──
+  const questionProgress = useMemo<QuestionProgress[]>(() => {
+    const labels = buildPaperQuestionLabels(questions);
+    return questions.map((q) => {
+      const answers = answersByQuestion.get(q.id) ?? [];
+      const gradedCount = answers.filter(a => a.score !== null).length;
+      return {
         questionId: q.id,
-        questionIndex: (q.order ?? idx) + 1,
+        questionIndex: q.order + 1,
         questionLabel: labels.get(q.id)?.label,
         questionType: q.questionType,
         prompt: q.prompt ?? "",
@@ -221,48 +224,13 @@ export function useGradingData(options: UseGradingDataOptions = {}) {
         effectiveMaxScore: q.effectiveMaxScore,
         scorePolicy: q.scorePolicy ?? "normal",
         scorePolicyConfig: q.scorePolicyConfig,
-      });
-    }
-
-    // Backfill orphan answer rows defensively if a question was deleted outside the editor contract.
-    for (const a of answers) {
-      if (map.has(a.questionId)) continue;
-      map.set(a.questionId, {
-        questionId: a.questionId,
-        questionIndex: a.questionIndex,
-        questionLabel: a.questionLabel,
-        questionType: a.questionType,
-        prompt: a.questionPrompt,
-        maxScore: a.maxScore,
-      });
-    }
-    return map;
-  }, [questions, answers]);
-
-  const answersByQuestion = useMemo(() => groupAnswers(answers, "questionId"), [answers]);
-  const answersByStudent = useMemo(() => groupAnswers(answers, "studentId"), [answers]);
-
-  // ── Derived: per-question progress ──
-  const questionProgress = useMemo<QuestionProgress[]>(() => {
-    return Array.from(questionInfoMap.values())
-      .sort((a, b) => a.questionIndex - b.questionIndex)
-      .map((q) => {
-        const qAnswers = answersByQuestion.get(q.questionId) ?? [];
-        const gradedCount = qAnswers.filter((a) => a.score !== null).length;
-        const totalAnswers = qAnswers.length;
-        const objective = !isSubjectiveType(q.questionType);
-        return {
-          ...q,
-          totalAnswers,
-          gradedCount,
-          progressPercent:
-            totalAnswers > 0
-              ? Math.round((gradedCount / totalAnswers) * 100)
-              : 0,
-          isObjective: objective,
-        };
-      });
-  }, [questionInfoMap, answersByQuestion]);
+        totalAnswers: answers.length,
+        gradedCount,
+        progressPercent: answers.length ? Math.round(gradedCount * 100 / answers.length) : 0,
+        isObjective: !isSubjectiveType(q.questionType),
+      };
+    });
+  }, [questions, answersByQuestion]);
 
   // ── Students who started the exam (unstarted registrations such as TAs or absentees are left out) ──
   const students = useMemo(() => {
@@ -333,5 +301,6 @@ export function useGradingData(options: UseGradingDataOptions = {}) {
     /** Background refresh: returns the latest rows and never shows the loading screen. */
     reloadAnswers,
     loading,
+    error,
   };
 }
