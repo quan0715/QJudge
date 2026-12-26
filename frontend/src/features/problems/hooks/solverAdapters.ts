@@ -1,8 +1,11 @@
+import { isSubmissionInProgress } from "@/core/config/status.config";
+import type { TestRunResult as TestRunResponse } from "@/core/ports/problem.repository";
+import type { SubmissionDetail } from "@/core/entities/submission.entity";
 import type { SubmissionResult, TestRunResult } from "@/core/types/solver.types";
 
-export const transformTestRunToResult = (data: any): TestRunResult => {
+export const transformTestRunToResult = (data: TestRunResponse): TestRunResult => {
   const results = data.results || [];
-  const cases = results.map((r: any, idx: number) => ({
+  const cases = results.map((r, idx) => ({
     id: r.case_id?.toString() || `case_${idx}`,
     passed: r.status === "AC",
     status: r.status,
@@ -16,8 +19,8 @@ export const transformTestRunToResult = (data: any): TestRunResult => {
     isHidden: Boolean(r.is_hidden),
   }));
 
-  const passed = cases.filter((r: any) => r.status === "AC").length;
-  const infoCount = cases.filter((r: any) => r.status === "info").length;
+  const passed = cases.filter((r) => r.passed).length;
+  const infoCount = cases.filter((r) => r.status === "info").length;
   const failed = results.length - passed - infoCount;
 
   return {
@@ -29,10 +32,10 @@ export const transformTestRunToResult = (data: any): TestRunResult => {
   };
 };
 
-export const transformSubmissionToResult = (data: any): SubmissionResult => {
+export const transformSubmissionToResult = (data: SubmissionDetail): SubmissionResult => {
   const results = data.results || [];
   const totalTestCases = data.totalTestCases ?? results.length;
-  const cases = results.map((r: any, idx: number) => ({
+  const cases = results.map((r, idx) => ({
     id: r.id?.toString() || `case_${idx}`,
     passed: r.status === "AC",
     status: r.status,
@@ -44,14 +47,11 @@ export const transformSubmissionToResult = (data: any): SubmissionResult => {
     memoryUsage: r.memoryUsage,
     isHidden: r.isHidden,
   }));
-  const passed = cases.filter((r: any) => r.passed).length;
-
-  const isPending = data.status === "pending" || data.status === "judging";
-  const uiStatus = isPending ? "Pending" : data.status;
+  const passed = cases.filter((r) => r.passed).length;
 
   return {
     type: "submit",
-    status: uiStatus,
+    status: isSubmissionInProgress(data.status) ? "Pending" : data.status,
     passed,
     total: totalTestCases,
     score: data.score,

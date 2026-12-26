@@ -1,3 +1,4 @@
+import { isSubmissionInProgress } from "@/core/config/status.config";
 import type { ContestProblemSummary } from "@/core/entities/contest.entity";
 import type { ContestRuntimeNavigatorState } from "../contexts/contestRuntimeNavigatorStore";
 import { isOpenAnswerDocument } from "@/shared/ui/editor/openAnswerDocument/openAnswerDocument";
@@ -19,7 +20,7 @@ export function codingAnswerState(
   const judge = navigator.judgeStatuses?.[item.problemId];
   const verdict = navigator.judgeVerdicts?.[item.problemId] ?? item.userStatus;
   const accepted = navigator.answeredIds.has(item.id) || item.userStatus === "AC" || judge === "accepted" || verdict === "AC";
-  const judging = judge === "judging" || (!judge && (verdict === "pending" || verdict === "judging"));
+  const judging = judge === "judging" || (!judge && isSubmissionInProgress(verdict));
   const rejected = judge === "rejected" || (!!verdict && verdict !== "NS" && verdict !== "AC" && !judging);
   const state = judging ? "judging" : accepted ? "answered" : rejected ? "rejected" : "notSubmitted";
   return { state, accepted, judging, rejected, verdict: rejected && verdict !== "NS" ? verdict : undefined } as const;
