@@ -243,7 +243,13 @@
     },
     "tour": {
       "writing": "＋ 또는 문단 시작에서 / 로 문단, 코드, 수식을 삽입하세요. 화살표로 실행 취소 및 다시 실행이 가능합니다. 코드에서 Tab으로 들여쓰고 마지막 줄에서 ↓ 키로 문단으로 돌아가세요.",
-      "paperRail": "검토할 문제를 표시하거나 이전 및 다음 문제로 이동하고 시험 안내를 확인할 수 있습니다."
+      "paperRail": "검토할 문제를 표시하거나 이전 및 다음 문제로 이동하고 시험 안내를 확인할 수 있습니다.",
+      "clock": "남은 시간과 제출 마감 시각을 확인하세요",
+      "hand-in": "제출 전에 미응답 문항과 표시한 문항을 확인할 수 있습니다",
+      "paper": "여기에서 문제를 읽고 답안을 작성하세요",
+      "questions": "문제 번호를 선택하면 해당 문제로 이동합니다",
+      "rail": "시험 안내와 순위표를 확인하고 프로그래밍 언어와 편집기를 설정하세요",
+      "tools": "다크 모드와 언어를 변경하거나 이 안내를 다시 볼 수 있습니다"
     },
     "coding": {
       "output": "출력",
@@ -324,7 +330,12 @@
       "sending": "전송 중",
       "runHint": "직접 입력하여 실행",
       "submitProblem": "{{label}}번 문제 제출 · 채점에 반영",
-      "testProblem": "{{label}}번 문제 테스트 · 채점에 미반영"
+      "testProblem": "{{label}}번 문제 테스트 · 채점에 미반영",
+      "again": "다시 제출하시겠습니까?",
+      "confirm": "제출 확인",
+      "judging": "채점 중",
+      "pending": "이전에 제출한 코드를 채점 중입니다",
+      "status": "결과"
     },
     "overview": {
       "info": {
@@ -335,9 +346,89 @@
         "paper": "필기시험",
         "hours": "시간",
         "duration": "소요 시간",
-        "title": "시험 정보"
+        "title": "시험 정보",
+        "admission": "수험표",
+        "admissionQr": "수험표 QR 코드",
+        "checkIn": "입실 확인",
+        "checkedIn": "입실 확인 완료",
+        "date": "날짜",
+        "fullscreen": "전체 화면으로 응시",
+        "monitoring": "시험 감독",
+        "no": "아니요",
+        "notCheckedIn": "입실 미확인",
+        "rejoin": "재입실 가능",
+        "yes": "예"
+      },
+      "downloadProof": "제출 확인서 다운로드",
+      "downloadReport": "성적 보고서 다운로드",
+      "questions": {
+        "accepted": "통과",
+        "answered": "답변 완료",
+        "attempted": "통과하지 못함",
+        "full": "만점",
+        "partial": "부분 점수",
+        "unanswered": "미응답",
+        "zero": "득점 없음"
+      },
+      "receipt": {
+        "answered": "답변 완료",
+        "answers": "답안 작성 현황",
+        "checkIn": "입실 확인",
+        "checkOut": "퇴실 확인",
+        "done": "완료",
+        "handIn": "답안 제출",
+        "spent": "답안 작성 시간",
+        "start": "답안 작성 시작"
+      },
+      "results": {
+        "average": "반 평균",
+        "distribution": "반 전체 점수 분포",
+        "full": "만점 문항 수",
+        "gap": "평균과의 차이",
+        "median": "중앙값",
+        "perQuestion": "문항별 점수",
+        "solved": "통과한 문제 수",
+        "total": "총점",
+        "you": "나"
+      },
+      "sections": {
+        "announcements": "공지 사항",
+        "receipt": "답안 제출 기록",
+        "submissions": "제출 기록"
       }
-    }
+    },
+    "back": "수업으로 돌아가기",
+    "darkMode": "다크 모드로 전환",
+    "editorSettings": "편집기 설정",
+    "examSettings": "시험 설정",
+    "fontSize": "글자 크기",
+    "help": "화면 사용 안내",
+    "info": "안내",
+    "language": "언어",
+    "lightMode": "라이트 모드로 전환",
+    "page": {
+      "bar": "시험 화면",
+      "classAverage": "반 평균",
+      "examNotes": "시험 안내",
+      "openReport": "성적 보고서 보기",
+      "questionCompare": "문항별 점수와 반 평균",
+      "questionShares": "문항별 점수 분포",
+      "score": "성적",
+      "sections": "섹션",
+      "startsIn": "시험 시작까지",
+      "timeLeft": "남은 시간",
+      "tipYou": "내 점수",
+      "yourScore": "내 성적",
+      "yourTotal": "내 총점"
+    },
+    "programmingLanguage": "프로그래밍 언어",
+    "qr": "내 QR 코드",
+    "replay": "사용 안내 다시 보기",
+    "resizeOutput": "테스트 영역 높이 조절",
+    "resizeStatement": "문제 영역 너비 조절",
+    "settings": "설정",
+    "startsAt": "{{time}} 시험 시작",
+    "tabSize": "들여쓰기"
   },
   "seating": {
     "exclusions": "좌석 배정 제외 명단 관리",
@@ -453,8 +544,6 @@
     "horizon": " · 최종 종료 {{time}}",
     "opens": "응시 시작",
     "lastStart": "시작 마감",
-    "title": "비동기 시험",
-    "window": "응시 가능 기간",
     "latest": "시작 마감 시간",
     "pickDate": "날짜 선택",
     "invalid": "마감 시간은 응시 시작 시간보다 늦어야 합니다.",
@@ -465,7 +554,6 @@
     "limit": "개인별 응시 시간",
     "unit": "분",
     "limitHint": "시험 시작부터 시간을 측정하며 시간이 끝나면 자동 제출됩니다.",
-    "example": "{{start}}에 시작하면 {{finish}}에 자동 제출됩니다.",
     "minutes": "개인별 응시 시간(분)",
     "collecting": "시간이 종료되었습니다. 제출을 확인하고 있습니다.",
     "precheck": "시작 마감 {{time}} · 제한 시간 {{minutes}}분",
@@ -476,7 +564,22 @@
     "preStartDeadline": "{{time}}까지 응시를 시작하세요",
     "timeLimit": "제한 시간 {{minutes}}분",
     "autoSubmit": "자동 제출 시간",
-    "remaining": "남은 응시 시간 {{time}}"
+    "remaining": "남은 응시 시간 {{time}}",
+    "applyTiming": "변경 확인",
+    "changeFailed": "시험 일정을 변경하지 못했습니다. 시험 상태를 다시 확인해 주세요.",
+    "conflict": "다른 사용자가 시험 일정을 변경했습니다. 최신 설정을 불러온 후 다시 확인해 주세요.",
+    "entryClosed": "입실 마감",
+    "entryEnds": "입실 마감까지 {{left}}",
+    "fixedEnd": "모든 학생의 답안이 {{time}}에 일괄 제출됩니다.",
+    "flexibleEnd": "학생은 {{time}} 전에 시험을 시작해야 합니다. 시작 시점부터 주어진 시간을 모두 사용할 수 있습니다.",
+    "lastFinish": "최종 제출 시각 {{time}}",
+    "open": "진행 중",
+    "reload": "최신 일정 불러오기",
+    "retryChange": "변경하지 못했습니다. 다시 시도해 주세요.",
+    "startBefore": "{{time}} 전에 답안을 작성하기 시작해야 합니다.",
+    "timingLocked": "이미 답안을 작성하기 시작한 학생이 있어 시험 시간 방식을 변경할 수 없습니다.",
+    "toFixed": "고정 시간제로 변경",
+    "toFlexible": "자율 시작제로 변경"
   },
   "examWorkspace": {
     "spotlight": {
@@ -1167,7 +1270,20 @@
       "resultsTable": "성적표",
       "settings": "시험 설정",
       "submissions": "제출 목록",
-      "gradeWorkbench": "채점 작업대"
+      "gradeWorkbench": "채점 작업대",
+      "backToClassroom": "교실로 돌아가기",
+      "quickAction": {
+        "compose": "문제 편집",
+        "continueGrading": "채점 계속하기 ({{count}}건)",
+        "events": "이상 이벤트 확인",
+        "exportScores": "파일 내보내기",
+        "gradeOverview": "채점 현황",
+        "handleAppeals": "이의 신청 처리 ({{count}}건)",
+        "liveProctor": "실시간 감독 화면 열기",
+        "publish": "공개 설정",
+        "publishResults": "성적 확인 및 공개",
+        "viewResults": "성적 보고서 보기"
+      }
     }
   },
   "access": {
@@ -3402,6 +3518,15 @@
       "ariaLabel": "대회 정보 전환",
       "records": "답안 기록",
       "rules": "규칙 안내"
+    },
+    "appeal": {
+      "create": "이의 신청",
+      "view": "이의 신청 보기"
+    },
+    "scorePolicy": {
+      "excluded": "채점 제외",
+      "fullMarks": "전원 만점 부여",
+      "redistribute": "배점 재분배"
     }
   },
   "studentStatus": {
@@ -3709,21 +3834,6 @@
   "workspace": {
     "loading": "시험 불러오는 중",
     "retry": "다시 시도",
-    "header": {
-      "back": "강의로 돌아가기",
-      "expandList": "문제 목록 펼치기",
-      "collapseList": "문제 목록 접기",
-      "fallbackTitle": "시험",
-      "previewMode": "시험 미리 풀기",
-      "previewNotSaved": "답안이 저장되지 않음"
-    },
-    "rail": {
-      "overview": "개요",
-      "questions": "문제",
-      "announcements": "공지",
-      "review": "답안 내용",
-      "standings": "순위표"
-    },
     "questionList": {
       "title": "문제",
       "count": "{{count}}문제",
@@ -3777,59 +3887,21 @@
       "timeProgress": "시험 시간 진행률",
       "itemProgress": "{{done}} / {{total}} 문항"
     },
-    "announcements": {
-      "title": "공지",
-      "description": "시험 중 공지는 여기에 표시됩니다.",
-      "loading": "공지 불러오는 중",
-      "failed": "공지를 불러오지 못했습니다",
-      "empty": "공지가 없습니다"
-    },
-    "review": {
-      "title": "답안 내용",
-      "codingSummary": "{{total}}문제 중 {{answered}}문제 정답. 문제를 펼치면 제출 기록과 결과를 볼 수 있습니다.",
-      "paperSummary": "{{total}}문제 중 {{answered}}문제 답변. 서버 저장 여부를 뜻하지 않습니다.",
-      "emptyTitle": "아직 답안 작성 전입니다",
-      "emptyDescription": "답안 작성을 시작하면 문제별 상태가 표시됩니다.",
-      "questionTitle": "{{label}}번",
-      "points": "점",
-      "submissionCount": "제출 {{count}}회",
-      "resume": "계속 풀기",
-      "resumeLabel": "계속 풀기: {{title}}",
-      "noSubmissions": "제출 기록이 없습니다. 테스트나 제출 후 결과가 표시됩니다.",
-      "recordsDescription": "답안 기록, 점수, 채점 피드백이 여기에 표시됩니다.",
-      "published": "성적 공개",
-      "unpublished": "성적 미공개"
-    },
     "standings": {
       "detail": "점수 {{score}} / {{max}} · 제출 {{attempts}}회",
       "title": "순위표",
-      "description": "점수, 통과 문제 수, 페널티 시간 순으로 정렬합니다.",
-      "refresh": "새로고침",
-      "refreshing": "새로고침 중",
-      "loading": "순위표 불러오는 중",
       "failed": "순위표를 불러오지 못했습니다",
       "empty": "순위 데이터가 없습니다",
-      "emptyDescription": "정답이 나오면 여기에 표시됩니다.",
       "rank": "순위",
       "student": "학생",
       "solved": "정답",
       "score": "점수"
     },
     "tour": {
-      "helpLabel": "Help: 사용 안내",
       "next": "다음",
       "previous": "이전",
       "done": "완료",
-      "close": "안내 닫기",
-      "overview": "시험 정보와 규칙을 확인할 수 있습니다. 시험 상태에 따라 시작, 이어서 풀기, 시험 제출 등의 작업도 개요에 표시됩니다.",
-      "questions": "여기에서 답안 작성 화면과 문제 목록을 엽니다. 안내를 닫은 후 풀고 싶은 문제를 선택하세요.",
-      "listTitle": "문제 목록",
-      "list": "이 버튼으로 문제 목록을 펼치거나 접습니다. 목록에서 문제를 전환하고 각 문제의 상태를 확인할 수 있으며, 접으면 답안 작성 공간이 넓어집니다.",
-      "answerTitle": "답안 작성 영역",
-      "codingAnswer": "문제를 읽고 편집기에서 코드를 작성하세요. 테스트 후 코드를 제출하고 채점 결과를 확인하세요. 테스트 실행만으로는 답안이 제출되지 않습니다.",
-      "paperAnswer": "문제를 읽고 유형에 따라 답을 선택하거나 입력하세요. 문제를 전환하기 전에 저장 상태를 확인하고, 시험 제출 전에 답안 내용을 검토하세요.",
-      "review": "각 문제의 답안 상태와 확인 가능한 답안 기록을 볼 수 있습니다. 시험을 제출하기 전에 빠진 답안이 없는지 확인하세요.",
-      "standings": "순위표가 공개된 경우 여기에서 순위와 점수를 확인할 수 있습니다. 표시되는 정보는 대회 설정에 따라 다릅니다."
+      "close": "안내 닫기"
     }
   },
   "gradeAppeal": {
@@ -3885,7 +3957,9 @@
     "refreshList": "이의 신청 목록 새로 고침",
     "empty": "아직 성적 이의 신청이 없습니다.",
     "lastMessage": "최근 메시지",
-    "view": "이의 신청 보기"
+    "view": "이의 신청 보기",
+    "markClosed": "이의 신청 처리 완료",
+    "markOpen": "이의 신청 중"
   },
   "action": {
     "loading": "연결 중…",

@@ -24,7 +24,7 @@ import {
 import Markdown from "react-markdown";
 import gfm from "remark-gfm";
 import math from "remark-math";
-import { loadMermaid } from "@/shared/ui/markdown/loadMermaid";
+import { loadMermaid } from "../../../shared/ui/markdown/loadMermaid";
 import katex from "rehype-katex";
 import highlight from "rehype-highlight";
 import slug from "rehype-slug";

@@ -193,7 +193,8 @@
     "published": "게시됨",
     "draft": "초안",
     "unpublished": "미게시",
-    "submittedProgress": "{{submitted}} / {{total}} 제출"
+    "submittedProgress": "{{submitted}} / {{total}} 제출",
+    "judging": "채점 중"
   },
   "classroomPage": {
     "tabs": {
