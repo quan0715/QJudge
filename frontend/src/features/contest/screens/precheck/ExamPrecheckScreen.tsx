@@ -152,7 +152,7 @@ const ExamPrecheckScreen: React.FC<ExamPrecheckScreenProps> = ({ preview = false
     if (preview) {
       return getExamPreviewSolvePath(effectiveClassroomId, contestId);
     }
-    return getContestTypeModule(contest?.contestType).student.getAnsweringEntryPath(
+    return getContestTypeModule(contest?.contestType).getAnsweringEntryPath(
       contestId,
       // Route param wins over the payload so a contest fetched without
       // boundClassroomId still resolves inside the classroom we came from.

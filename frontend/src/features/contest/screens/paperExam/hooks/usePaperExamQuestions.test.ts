@@ -23,7 +23,7 @@ const wrapper = ({ children }: { children: ReactNode }) =>
 describe("usePaperExamQuestions", () => {
   it("keeps edits and cleared answers when a slow response arrives", async () => {
     let release!: (answers: Awaited<ReturnType<typeof getMyExamAnswers>>) => void;
-    vi.mocked(getExamPaper).mockResolvedValue({questions: [], groups: [], sections: []});
+    vi.mocked(getExamPaper).mockResolvedValue({ questions: [], groups: [], sections: [], blocks: [] });
     vi.mocked(getMyExamAnswers).mockReturnValue(new Promise(resolve => { release = resolve; }));
     const { result } = renderHook(() => usePaperExamQuestions("exam"), { wrapper });
     await waitFor(() => expect(result.current.loadingQuestions).toBe(false));
@@ -38,6 +38,7 @@ describe("usePaperExamQuestions", () => {
 
   it("loads the composite paper while keeping navigation items flat", async () => {
     const paper: ExamPaper = {
+      blocks: [],
       groups: [
         {
           id: "group-1",
@@ -79,7 +80,7 @@ describe("usePaperExamQuestions", () => {
 
     await waitFor(() => expect(result.current.loadingQuestions).toBe(false));
 
-    expect(getExamPaper).toHaveBeenCalledWith("contest-1");
+    expect(getExamPaper).toHaveBeenCalledWith("contest-1", expect.any(AbortSignal));
     expect(result.current.groups).toEqual(paper.groups);
     expect(result.current.items).toEqual([
       {
@@ -107,6 +108,7 @@ describe("usePaperExamQuestions", () => {
       resolveSecond = resolve;
     });
     const createPaper = (contestId: string, questionId: string): ExamPaper => ({
+      blocks: [],
       groups: [],
       questions: [
         {
@@ -160,7 +162,12 @@ describe("usePaperExamQuestions", () => {
       },
     );
 
+    const signal = vi.mocked(getExamPaper).mock.calls.at(-1)?.[1];
+    act(() => result.current.setAnswers({ q1: "first exam" }));
     rerender({ contestId: "contest-2" });
+    expect(signal?.aborted).toBe(true);
+    expect(result.current.answers).toEqual({});
+    expect(result.current.loadingQuestions).toBe(true);
 
     await act(async () => {
       resolveSecond(createPaper("contest-2", "q2"));
@@ -189,6 +196,7 @@ describe("usePaperExamQuestions", () => {
     };
 
     vi.mocked(getExamPaper).mockResolvedValue({
+      blocks: [],
       groups: [],
       questions: [],
       sections: [],

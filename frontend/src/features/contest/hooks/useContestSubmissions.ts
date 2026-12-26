@@ -1,4 +1,4 @@
-import { SUBMISSION_POLL_INTERVAL_MS } from "@/core/config/status.config";
+import { isSubmissionInProgress, SUBMISSION_POLL_INTERVAL_MS } from "@/core/config/status.config";
 import { useQuery } from "@tanstack/react-query";
 import { useSubmissionApi } from "@/features/submissions/useSubmissionApi";
 import type { Submission } from "@/core/entities/submission.entity";
@@ -75,7 +75,7 @@ export const useContestSubmissions = ({
     refetchOnMount: refetchOnOpen ? "always" : true,
     // Keep polling while a listed submission is still waiting for the judge.
     refetchInterval: (query) =>
-      query.state.data?.results?.some((row) => ["pending", "judging"].includes(String((row as { status?: string }).status)))
+      query.state.data?.results?.some((row) => isSubmissionInProgress(row.status))
         ? SUBMISSION_POLL_INTERVAL_MS
         : false,
   });

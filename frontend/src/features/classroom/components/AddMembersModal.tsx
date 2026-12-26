@@ -1,5 +1,6 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { parseCsvIdentifiers, previewMemberImport } from "../domain/memberImport";
 import { addMembers } from "@/infrastructure/api/repositories/classroom.repository";
 import { useToast } from "@/shared/contexts/ToastContext";
 import {
@@ -38,28 +39,9 @@ export const AddMembersModal: React.FC<AddMembersModalProps> = ({
   const { t } = useTranslation("classroom");
   const { t: tc } = useTranslation("common");
   const { showToast } = useToast();
-  const normalizeToken = (value: string) =>
-    value.replace(/^\ufeff/, "").trim().replace(/^["']+|["']+$/g, "");
-
-  const isEmail = (value: string) =>
-    /^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(value);
-
-  const isIdentifier = (value: string) =>
-    isEmail(value) || /^[^\s,;\t]+$/u.test(value);
-
-  const normalizeIdentifierKey = (value: string) => {
-    const normalized = normalizeToken(value);
-    return normalized.toLowerCase();
-  };
-
   const [role, setRole] = useState<"student" | "ta" | "teacher">("student");
   const [text, setText] = useState("");
   const [csvName, setCsvName] = useState("");
-  const [preview, setPreview] = useState<{
-    valid: string[];
-    duplicated: string[];
-    invalid: string[];
-  } | null>(null);
   const [result, setResult] = useState<{
     added: string[];
     already_exists: string[];
@@ -67,55 +49,9 @@ export const AddMembersModal: React.FC<AddMembersModalProps> = ({
   } | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const fileRead = useRef(0);
 
-  const parseManualTokens = (rawText: string) =>
-    rawText
-      .split(/[\n,;\t]+/)
-      .flatMap((line) => {
-        const normalizedLine = line.trim();
-        if (!normalizedLine) return [];
-        if (!normalizedLine.includes(",")) {
-          return [normalizedLine];
-        }
-        return normalizedLine.split(",");
-      })
-      .map(normalizeToken)
-      .filter(Boolean);
-
-  const parseCsvIdentifiers = (rawText: string) => {
-    const lines = rawText.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
-    const headerKeywords = new Set(["username", "user_name", "account", "email", "mail", "帳號", "信箱", "電子郵件"]);
-    const identifiers: string[] = [];
-
-    lines.forEach((line, index) => {
-      const cells = line.split(/[,\t;]/).map(normalizeToken).filter(Boolean);
-      if (cells.length === 0) return;
-      const loweredCells = cells.map((cell) => cell.toLowerCase());
-      const headerIndex = loweredCells.findIndex((cell) => headerKeywords.has(cell));
-
-      if (index === 0 && headerIndex >= 0) {
-        return;
-      }
-
-      if (headerIndex >= 0) {
-        return;
-      }
-
-      if (
-        lines.length === 1 &&
-        cells.length > 1 &&
-        cells.every(isIdentifier)
-      ) {
-        identifiers.push(...cells);
-        return;
-      }
-
-      const preferred = cells.find(isEmail) ?? cells[0];
-      if (preferred) identifiers.push(preferred);
-    });
-
-    return identifiers;
-  };
+  const preview = useMemo(() => previewMemberImport(text), [text]);
 
   const summaryRows = useMemo(() => {
     if (result) {
@@ -159,52 +95,21 @@ export const AddMembersModal: React.FC<AddMembersModalProps> = ({
     ];
   }, [preview, result, t]);
 
-  const buildPreview = (source: string[]) => {
-    const seen = new Set<string>();
-    const valid: string[] = [];
-    const duplicated: string[] = [];
-    const invalid: string[] = [];
-
-    source.forEach((username) => {
-      if (!isIdentifier(username)) {
-        invalid.push(username);
-        return;
-      }
-      const key = normalizeIdentifierKey(username);
-      if (seen.has(key)) {
-        duplicated.push(username);
-        return;
-      }
-      seen.add(key);
-      valid.push(username);
-    });
-
-    setPreview({ valid, duplicated, invalid });
-  };
-
-  useEffect(() => {
-    const tokens = parseManualTokens(text);
-    if (tokens.length === 0) {
-      setPreview(null);
-      setResult(null);
-      return;
-    }
-    buildPreview(tokens);
-    setResult(null);
-  }, [text]);
-
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
+    event.target.value = "";
+    const current = ++fileRead.current;
     const content = await file.text();
+    if (current !== fileRead.current) return;
     const identifiers = parseCsvIdentifiers(content);
     setCsvName(file.name);
+    if (identifiers.length) setResult(null);
     setText((prev) => {
       const imported = identifiers.join("\n");
       if (!imported) return prev;
       return prev ? `${prev}\n${imported}` : imported;
     });
-    event.target.value = "";
   };
 
   const handleSubmit = async () => {
@@ -238,10 +143,10 @@ export const AddMembersModal: React.FC<AddMembersModalProps> = ({
   };
 
   const handleClose = () => {
+    fileRead.current++;
     setRole("student");
     setText("");
     setResult(null);
-    setPreview(null);
     setCsvName("");
     onClose();
   };

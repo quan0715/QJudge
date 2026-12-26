@@ -1,3 +1,5 @@
+import { readJsonBody, isJsonObject } from "./utils/jsonBody.client";
+
 /**
  * Standard API envelope types and fetch helper.
  *
@@ -52,19 +54,6 @@ export class EnvelopeError extends Error {
   }
 }
 
-const readJsonBody = async (response: Response): Promise<unknown> => {
-  const text = await response.text();
-  if (!text) return null;
-  try {
-    return JSON.parse(text) as unknown;
-  } catch {
-    return null;
-  }
-};
-
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  value !== null && typeof value === "object" && !Array.isArray(value);
-
 const malformed = (status: number, message: string) => new EnvelopeError(status, [
   { code: "envelope_malformed", message, field: null, details: {} },
 ]);
@@ -82,14 +71,14 @@ export const fetchEnvelope = async <TData, TMeta extends BaseMeta = BaseMeta>(
   const response = await request;
   const body = await readJsonBody(response);
 
-  if (!isObject(body) || !isObject(body.meta)) {
+  if (!isJsonObject(body) || !isJsonObject(body.meta)) {
     throw malformed(response.status, fallbackMessage);
   }
   if (!response.ok) {
     if (Object.keys(body).some((key) => key !== "errors" && key !== "meta") || !Array.isArray(body.errors) || body.errors.length === 0 ||
-        !body.errors.every((item: unknown) => isObject(item) &&
+        !body.errors.every((item: unknown) => isJsonObject(item) &&
           typeof item.code === "string" && typeof item.message === "string" &&
-          (item.field === null || typeof item.field === "string") && isObject(item.details))) {
+          (item.field === null || typeof item.field === "string") && isJsonObject(item.details))) {
       throw malformed(response.status, fallbackMessage);
     }
     throw new EnvelopeError(response.status, body.errors as ApiErrorItem[], body.meta);

@@ -175,6 +175,27 @@ class ActionLinkIssueView(SchemaAPIView):
         return Response({'purpose': 'classroom_join', 'token': action_token, 'action_link_url': action_link_url, 'target': {'type': 'classroom', 'id': str(classroom.uuid), 'name': classroom.name}}, status=status.HTTP_200_OK)
 
 
+def _resolve_action_link(request, token, *, teacher, classroom):
+    """Resolve in the same order for both views. Only authenticated handlers can redeem."""
+    token = (token or "").strip()
+    if not token:
+        return _error_response(
+            request, "TOKEN_REQUIRED", "Missing action link token.", status.HTTP_400_BAD_REQUEST,
+        )
+
+    invite = EmailAuthService.get_teacher_activation_invite_by_token(token)
+    if invite is not None:
+        return teacher(request, invite)
+
+    room = _find_classroom_by_token(token)
+    if room is not None:
+        return classroom(request, room)
+
+    return _error_response(
+        request, "ACTION_LINK_NOT_FOUND", "Action link not found.", status.HTTP_404_NOT_FOUND,
+    )
+
+
 class ActionLinkInspectView(SchemaAPIView):
     """Inspect an action link without redeeming it."""
 
@@ -182,28 +203,10 @@ class ActionLinkInspectView(SchemaAPIView):
     serializer_class = ActionLinkInspectSerializer
 
     def get(self, request, token: str):
-        token = (token or "").strip()
-        if not token:
-            return _error_response(
-                request,
-                "TOKEN_REQUIRED",
-                "Missing action link token.",
-                status.HTTP_400_BAD_REQUEST,
-            )
-
-        invite = EmailAuthService.get_teacher_activation_invite_by_token(token)
-        if invite is not None:
-            return Response(_teacher_action_link_payload(invite, request))
-
-        classroom = _find_classroom_by_token(token)
-        if classroom is not None:
-            return Response(_classroom_action_link_payload(classroom, request))
-
-        return _error_response(
-                request,
-            "ACTION_LINK_NOT_FOUND",
-            "Action link not found.",
-            status.HTTP_404_NOT_FOUND,
+        return _resolve_action_link(
+            request, token,
+            teacher=lambda req, invite: Response(_teacher_action_link_payload(invite, req)),
+            classroom=lambda req, room: Response(_classroom_action_link_payload(room, req)),
         )
 
 
@@ -214,28 +217,10 @@ class ActionLinkRedeemView(SchemaAPIView):
     serializer_class = ActionLinkRedeemSerializer
 
     def post(self, request, token: str):
-        token = (token or "").strip()
-        if not token:
-            return _error_response(
-                request,
-                "TOKEN_REQUIRED",
-                "Missing action link token.",
-                status.HTTP_400_BAD_REQUEST,
-            )
-
-        invite = EmailAuthService.get_teacher_activation_invite_by_token(token)
-        if invite is not None:
-            return self._redeem_teacher_activation(request, invite)
-
-        classroom = _find_classroom_by_token(token)
-        if classroom is not None:
-            return self._redeem_classroom_join(request, classroom)
-
-        return _error_response(
-                request,
-            "ACTION_LINK_NOT_FOUND",
-            "Action link not found.",
-            status.HTTP_404_NOT_FOUND,
+        return _resolve_action_link(
+            request, token,
+            teacher=self._redeem_teacher_activation,
+            classroom=self._redeem_classroom_join,
         )
 
     def _redeem_teacher_activation(self, request, invite):

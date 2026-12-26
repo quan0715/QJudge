@@ -19,14 +19,17 @@ export function mapTestResultDto(dto: TestCaseResultDto): TestResult {
     status: dto.status as SubmissionStatus,
     execTime: dto.exec_time || 0,
     memoryUsage: dto.memory_usage || 0,
-    errorMessage: dto.error_message,
+    errorMessage: dto.error_message ?? undefined,
     input: dto.input,
     output: dto.output,
     expectedOutput: dto.expected_output,
   };
 }
 
-export function mapSubmissionDto(dto: SubmissionDto | any): Submission {
+// List, create and detail projections can omit different fields.
+type SubmissionInput<T extends SubmissionDto> = Pick<T, "id"> & Partial<T>;
+
+export function mapSubmissionDto(dto: SubmissionInput<SubmissionDto>): Submission {
   // List rows carry flat ids; detail and create responses carry `problem` and `contest`.
   const problemId =
     typeof dto.problem === "object"
@@ -53,13 +56,13 @@ export function mapSubmissionDto(dto: SubmissionDto | any): Submission {
   };
 }
 
-export function mapSubmissionDetailDto(dto: SubmissionDetailDto): SubmissionDetail {
+export function mapSubmissionDetailDto(dto: SubmissionInput<SubmissionDetailDto>): SubmissionDetail {
   const submission = mapSubmissionDto(dto);
 
   return {
     ...submission,
     code: dto.code || "",
-    errorMessage: dto.error_message,
+    errorMessage: dto.error_message ?? undefined,
     totalTestCases: dto.total_test_cases,
 
     user:

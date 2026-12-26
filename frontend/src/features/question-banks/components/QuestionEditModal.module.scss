@@ -1,0 +1,19 @@
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.body {
+  min-width: 0;
+  height: min(44rem, 82dvh);
+}
+
+.canvas {
+  container-type: inline-size;
+  max-width: 56rem;
+  margin-inline: auto;
+  --editor-inset: 0px;
+}

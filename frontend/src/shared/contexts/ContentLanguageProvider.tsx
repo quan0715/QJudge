@@ -1,24 +1,6 @@
-import {
-  createContext,
-  useContext,
-  useState,
-  useCallback,
-  useMemo,
-  type ReactNode,
-} from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import type { SupportedLanguage } from "@/i18n";
-
-export type ContentLanguage = SupportedLanguage;
-
-interface ContentLanguageContextType {
-  contentLanguage: ContentLanguage;
-  setContentLanguage: (lang: ContentLanguage) => void;
-}
-
-const ContentLanguageContext = createContext<
-  ContentLanguageContextType | undefined
->(undefined);
+import { ContentLanguageContext, type ContentLanguage } from "./ContentLanguageContext";
 
 export const ContentLanguageProvider = ({
   children,
@@ -47,14 +29,4 @@ export const ContentLanguageProvider = ({
       {children}
     </ContentLanguageContext.Provider>
   );
-};
-
-export const useContentLanguage = () => {
-  const context = useContext(ContentLanguageContext);
-  if (!context) {
-    throw new Error(
-      "useContentLanguage must be used within ContentLanguageProvider"
-    );
-  }
-  return context;
 };

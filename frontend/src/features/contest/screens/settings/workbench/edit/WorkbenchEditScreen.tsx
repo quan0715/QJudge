@@ -56,7 +56,7 @@ import { ConfirmModal, useConfirmModal } from "@/shared/ui/modal";
 import { PublishCheckBar } from "./PublishCheckBar";
 import { PublishCheckDrawer } from "./PublishCheckDrawer";
 import { WorkbenchEditRail } from "./WorkbenchEditRail";
-import { ContestTranslationsProvider } from "@/features/contest/components/translations/ContestTranslations";
+import { ContestTranslationsProvider } from "@/features/contest/components/translations/ContestTranslationsProvider";
 import { WorkbenchGroupEditor } from "./WorkbenchGroupEditor";
 import { WorkbenchQuestionEditor } from "./WorkbenchQuestionEditor";
 import type { AddMenuChoice } from "./WorkbenchQuestionTypeMenu";

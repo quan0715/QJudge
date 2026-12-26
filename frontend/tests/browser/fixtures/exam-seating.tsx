@@ -8,7 +8,7 @@ import {createRoot} from "react-dom/client";
 import {QueryClient, QueryClientProvider} from "@tanstack/react-query";
 import {MemoryRouter, Route, Routes, Link, useSearchParams} from "react-router-dom";
 import {Theme} from "@carbon/react";
-import { ContentLanguageProvider } from "@/shared/contexts/ContentLanguageContext";
+import { ContentLanguageProvider } from "@/shared/contexts/ContentLanguageProvider";
 import { ThemeProvider } from "@/shared/ui/theme/ThemeContext";
 import {ContestAdminProvider, ContestProvider} from "@/features/contest/contexts";
 import AttendanceProjectionScreen from "@/features/contest/screens/admin/attendance/AttendanceProjectionScreen";

@@ -25,12 +25,7 @@ from rest_framework.views import exception_handler
 from rest_framework.response import Response
 from rest_framework import status
 
-from apps.core.api.envelope import contract_validation_error_response
-
-
-def _get_request_id(context):
-    request = context.get("request")
-    return getattr(request, "request_id", None) if request else None
+from apps.core.api.envelope import contract_validation_error_response, envelope_error
 
 
 def _should_use_envelope_errors(context):
@@ -97,78 +92,61 @@ def custom_exception_handler(exc, context):
     ``{success, error}`` format.
     """
     response = exception_handler(exc, context)
-    request_id = _get_request_id(context)
+    request = context.get("request")
+    request_id = getattr(request, "request_id", None)
     now = timezone.now().isoformat()
     envelope_mode = _should_use_envelope_errors(context)
 
-    if response is None and isinstance(exc, OperationalError):
-        message = str(exc)
-        if "too many clients" in message.lower():
-            if envelope_mode:
-                response = Response(
-                    {
-                        "errors": [{
-                            "code": "db_overloaded",
-                            "message": "Database is temporarily overloaded. Please retry.",
-                            "field": None,
-                            "details": {},
-                        }],
-                        "meta": {"request_id": request_id, "timestamp": now},
-                    },
-                    status=status.HTTP_503_SERVICE_UNAVAILABLE,
-                )
-            else:
-                response = Response(
-                    {
-                        "success": False,
-                        "error": {
-                            "code": "DB_OVERLOADED",
-                            "message": "Database is temporarily overloaded. Please retry.",
-                            "request_id": request_id,
-                            "timestamp": now,
-                        },
-                    },
-                    status=status.HTTP_503_SERVICE_UNAVAILABLE,
-                )
-            response["Retry-After"] = "2"
-            response["X-QJudge-Retryable"] = "true"
-            return response
-
-    if response is not None:
+    if response is None:
+        if not isinstance(exc, OperationalError) or "too many clients" not in str(exc).lower():
+            return None
+        message = "Database is temporarily overloaded. Please retry."
+        meta = {"request_id": request_id, "timestamp": now}
         if envelope_mode:
-            # DRF normalizes these in its handler, but does not replace our exc.
-            if isinstance(exc, Http404):
-                exc = NotFound()
-            elif isinstance(exc, DjangoPermissionDenied):
-                exc = PermissionDenied()
-            if getattr(context.get("request"), "api_contract_enabled", False) and isinstance(getattr(exc, "detail", None), dict):
-                response.data = contract_validation_error_response(
-                    context.get("request"), str(exc), exc.detail,
-                ).data
-                return response
-            response.data = _build_envelope_error_payload(
-                exc, request_id=request_id, now=now,
+            response = envelope_error("db_overloaded", message, status=status.HTTP_503_SERVICE_UNAVAILABLE, meta=meta)
+        else:
+            response = Response(
+                {"success": False, "error": {"code": "DB_OVERLOADED", "message": message, **meta}},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
+        response["Retry-After"] = "2"
+        response["X-QJudge-Retryable"] = "true"
+        return response
+
+    if envelope_mode:
+        # DRF normalizes these in its handler, but does not replace our exc.
+        if isinstance(exc, Http404):
+            exc = NotFound()
+        elif isinstance(exc, DjangoPermissionDenied):
+            exc = PermissionDenied()
+        if getattr(request, "api_contract_enabled", False) and isinstance(getattr(exc, "detail", None), dict):
+            response.data = contract_validation_error_response(
+                request, str(exc), exc.detail,
+            ).data
             return response
+        response.data = _build_envelope_error_payload(
+            exc, request_id=request_id, now=now,
+        )
+        return response
 
-        error_code = getattr(exc, 'default_code', 'UNKNOWN_ERROR').upper()
+    error_code = getattr(exc, 'default_code', 'UNKNOWN_ERROR').upper()
 
-        custom_response_data = {
-            'success': False,
-            'error': {
-                'code': error_code,
-                'message': str(exc),
-                'request_id': request_id,
-                'timestamp': now,
-            }
+    custom_response_data = {
+        'success': False,
+        'error': {
+            'code': error_code,
+            'message': str(exc),
+            'request_id': request_id,
+            'timestamp': now,
         }
+    }
 
-        if hasattr(exc, 'detail'):
-            if isinstance(exc.detail, dict):
-                custom_response_data['error']['details'] = exc.detail
-            elif isinstance(exc.detail, list):
-                custom_response_data['error']['details'] = {'errors': exc.detail}
+    if hasattr(exc, 'detail'):
+        if isinstance(exc.detail, dict):
+            custom_response_data['error']['details'] = exc.detail
+        elif isinstance(exc.detail, list):
+            custom_response_data['error']['details'] = {'errors': exc.detail}
 
-        response.data = custom_response_data
+    response.data = custom_response_data
 
     return response

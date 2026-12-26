@@ -34,7 +34,7 @@ describe("useParticipantDashboard", () => {
   it("loads the selected user's dashboard", async () => {
     const { result } = renderHook(() => useParticipantDashboard("c1", "7"));
     await waitFor(() => expect(result.current.data).toEqual(dashboardFor("7")));
-    expect(mocks.getParticipantDashboard).toHaveBeenCalledWith("c1", "7");
+    expect(mocks.getParticipantDashboard).toHaveBeenCalledWith("c1", "7", expect.any(AbortSignal));
   });
 
   it("clears data from the previous user when the user changes", async () => {
@@ -76,7 +76,7 @@ describe("useParticipantDashboard", () => {
     await waitFor(() => expect(result.current.data).toEqual(dashboardFor("8")));
     mocks.getParticipantDashboard.mockClear();
     await act(() => staleRefresh());
-    expect(mocks.getParticipantDashboard).not.toHaveBeenCalledWith("c1", "7");
+    expect(mocks.getParticipantDashboard).not.toHaveBeenCalledWith("c1", "7", expect.any(AbortSignal));
     expect(result.current.data).toEqual(dashboardFor("8"));
   });
 
@@ -125,4 +125,38 @@ describe("useParticipantDashboard", () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(120000); });
     expect(mocks.getParticipantDashboard).toHaveBeenCalledTimes(1);
   });
+});
+
+it("aborts a deselected dashboard and ignores the first A after A → B → A", async () => {
+  let finish!: (value: unknown) => void;
+  mocks.getParticipantDashboard.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+  const { result, rerender, unmount } = renderHook((id: string | null) => useParticipantDashboard("c1", id), {
+    initialProps: "7" as string | null,
+  });
+  const first = mocks.getParticipantDashboard.mock.calls[0][2];
+  const staleRefresh = result.current.refresh;
+  rerender("8");
+  expect(first.aborted).toBe(true);
+  rerender("7");
+  await waitFor(() => expect(result.current.data).toEqual(dashboardFor("7")));
+  await act(async () => {
+    finish({ ...dashboardFor("7"), stale: true });
+    await staleRefresh();
+  });
+  expect(mocks.getParticipantDashboard).toHaveBeenCalledTimes(3);
+  expect(result.current.data).toEqual(dashboardFor("7"));
+  const latest = mocks.getParticipantDashboard.mock.calls[2][2];
+  rerender(null);
+  expect(latest.aborted).toBe(true);
+  expect(result.current.data).toBeNull();
+  unmount();
+});
+
+it("does not show the same student's previous contest on a new contest request", async () => {
+  const { result, rerender } = renderHook((id: string) => useParticipantDashboard(id, "7"), { initialProps: "c1" });
+  await waitFor(() => expect(result.current.data).toEqual(dashboardFor("7")));
+  mocks.getParticipantDashboard.mockRejectedValueOnce(new Error("offline"));
+  rerender("c2");
+  await waitFor(() => expect(result.current.error).toBe("offline"));
+  expect(result.current.data).toBeNull();
 });

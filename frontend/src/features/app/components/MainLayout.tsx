@@ -1,10 +1,14 @@
-import type { ReactNode } from "react";
+import { lazy, type ReactNode } from "react";
 import { Outlet, useLocation, useOutletContext } from "react-router-dom";
-import { WorkspaceShell } from "@/features/chatbot/components/workspace/WorkspaceShell";
-import { StudentExamWorkspace } from "@/features/contest/components/workspace/StudentExamWorkspace";
+import { RouteLoadingBoundary } from "@/shared/ui/RouteLoadingBoundary";
 import styles from "./MainLayout.module.scss";
 
-const MainLayout = ({ children }: { children?: ReactNode }) => {
+const WorkspaceShell = lazy(() => import("@/features/chatbot/components/workspace/WorkspaceShell")
+  .then(({ WorkspaceShell }) => ({ default: WorkspaceShell })));
+const StudentExamWorkspace = lazy(() => import("@/features/contest/components/workspace/StudentExamWorkspace")
+  .then(({ StudentExamWorkspace }) => ({ default: StudentExamWorkspace })));
+
+const LayoutContent = ({ children }: { children?: ReactNode }) => {
   const location = useLocation();
   const outletContext = useOutletContext<unknown>();
   const content = children ?? <Outlet context={outletContext} />;
@@ -33,4 +37,6 @@ const MainLayout = ({ children }: { children?: ReactNode }) => {
   );
 };
 
-export default MainLayout;
+export default function MainLayout({ children }: { children?: ReactNode }) {
+  return <RouteLoadingBoundary><LayoutContent>{children}</LayoutContent></RouteLoadingBoundary>;
+}

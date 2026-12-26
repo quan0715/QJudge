@@ -1,7 +1,7 @@
 import { ExamTimeRing, ExamAction } from "./ExamControls";
 import { candidateEnd } from "../../domain/individualTiming";
 import type { ReactNode } from "react";
-import { useNowMs } from "./useNowMs";
+import { useNowMs } from "../../hooks/useNowMs";
 import { useTranslation } from "react-i18next";
 import { useAppShellSidebar, useAppShellDrawer } from "@/shared/ui/kit";
 import type { ContestDetail } from "@/core/entities/contest.entity";

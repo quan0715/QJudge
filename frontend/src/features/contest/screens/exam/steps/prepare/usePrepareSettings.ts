@@ -3,9 +3,8 @@ import ContestAdminContext from "../../../../contexts/ContestAdminContext";
 import { useContext, useCallback, useState, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
-import type { AttendancePhotoPolicy, ContestDetail } from "@/core/entities/contest.entity";
+import type { AttendancePhotoPolicy, ContestDetail, ContestUpdateRequest } from "@/core/entities/contest.entity";
 import { useFieldAutoSave } from "@/shared/hooks/useFieldAutoSave";
-import type { ContestUpdatePayload } from "@/core/ports/contest.repository";
 import { getContestSettingsBackPath } from "@/features/contest/domain/contestAdminPaths";
 import {
   fromLocalDateTimeInput,
@@ -98,7 +97,7 @@ export function usePrepareSettings(contest: ContestDetail | null | undefined) {
   }
   const [conflict, setConflict] = useState(false);
   const conflictText = t("individual.conflict", "時段已由其他人修改。請載入最新設定後重新確認。");
-  const writeSchedule = async (payload: ContestUpdatePayload) => {
+  const writeSchedule = async (payload: ContestUpdateRequest) => {
     const snapshot = revision.current;
     try {
       const result = await updateContest(contestId, {
@@ -118,9 +117,9 @@ export function usePrepareSettings(contest: ContestDetail | null | undefined) {
   const autoSave = useFieldAutoSave({
     target: contestId,
     write: (field, value) => field === "schedule"
-      ? writeSchedule(value as ContestUpdatePayload)
+      ? writeSchedule(value as ContestUpdateRequest)
       : field === "attendanceMode"
-        ? updateContest(contestId, value as ContestUpdatePayload)
+        ? updateContest(contestId, value as ContestUpdateRequest)
         : updateContest(contestId, { [field]: value }),
     debounceMs: 900,
     onSaveSuccess: (field) => {

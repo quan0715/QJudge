@@ -17,13 +17,12 @@ export default defineConfig({
     // Run serially: integration suites mutate global fetch/localStorage.
     pool: "forks",
     fileParallelism: false,
-    minWorkers: 1,
     maxWorkers: 1,
   },
   resolve: {
     alias: [
-      { find: "@/tests", replacement: path.resolve(__dirname, "./tests") },
-      { find: "@", replacement: path.resolve(__dirname, "./src") },
+      { find: "@/tests", replacement: path.resolve(import.meta.dirname, "./tests") },
+      { find: "@", replacement: path.resolve(import.meta.dirname, "./src") },
     ],
   },
 });

@@ -1,9 +1,22 @@
 import "fake-indexeddb/auto";
 import { Blob as NodeBlob } from "node:buffer";
 import { afterEach, expect, it, vi } from "vitest";
+import type { IntegrityUploadScope } from "@/core/entities/examIntegrity.entity";
+import type { toWireBatch } from "@/infrastructure/mappers/examIntegrity.mapper";
 import { ResidentIntegritySession } from "./residentIntegritySession";
 import { IndexedDbIntegrityOutbox } from "@/infrastructure/browser/integrity/indexedDbIntegrityOutbox";
 import { OpfsEvidenceStore } from "@/infrastructure/browser/integrity/opfsEvidenceStore";
+
+type Checkpoint = {
+  upload_scope?: IntegrityUploadScope;
+  final_seq?: number;
+  observations?: ReturnType<typeof toWireBatch> | null;
+  evidence?: { manifests: unknown[]; completions: unknown[]; unavailable: unknown[] };
+};
+
+function fence(payload: object) {
+  return "evidence_fence" in payload ? payload.evidence_fence : undefined;
+}
 
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
@@ -12,16 +25,16 @@ it("uploads events during evidence recovery without a premature fence and enable
   vi.spyOn(OpfsEvidenceStore, "open").mockReturnValue(new Promise(resolve => { resolveStore = resolve; }));
   const store = { reconcile: vi.fn(async () => {}), listDescriptors: vi.fn(async () => []),
     pendingDescriptorSummaries: vi.fn(async () => []), markReported: vi.fn(async () => {}), close: vi.fn(async () => {}) };
-  const bodies: Record<string, any>[] = [];
+  const bodies: Checkpoint[] = [];
   vi.stubGlobal("fetch", vi.fn(async (_url, init) => {
-    const body = JSON.parse(init.body); bodies.push(body);
+    const body: Checkpoint = JSON.parse(init.body); bodies.push(body);
     return new Response(JSON.stringify({ acked_through_seq: body.observations?.last_seq ?? 0,
       processed_through_seq: 0, pending_commands: [], release_evidence_before_ms: 0 }), { status: 200 });
   }));
   const scope = { run_id: crypto.randomUUID(), participant_id: 44, device_id: "device-a", attempt_id: crypto.randomUUID() };
   const session = new ResidentIntegritySession({ contestId: "1", scope, nextSequence: 1,
     run: { id: scope.run_id, participantId: 44, sessionState: "active", health: "healthy",
-      registrySnapshot: { version: "v1", definitions: {} }, policySnapshot: {} },
+      registrySnapshot: { version: "v1", definitions: {} }, policySnapshot: {}, webcamRequired: false },
     onGap: vi.fn(), onProgress: vi.fn(), snapshotProvider: () => ({ pageVisible: true, online: true,
       fullscreen: false, screenCapture: "disabled", webcamCapture: "disabled", activeSourceDescriptors: [] }) });
   try {
@@ -30,13 +43,16 @@ it("uploads events during evidence recovery without a premature fence and enable
     await session.flush();
     const beforeRecovery = bodies.flatMap(body => body.observations?.records ?? []);
     expect(beforeRecovery.some(record => record.event_type === "focus_lost")).toBe(true);
-    expect(beforeRecovery.every(record => record.payload.evidence_fence === undefined)).toBe(true);
+    expect(beforeRecovery.every(record => fence(record.payload) === undefined)).toBe(true);
     const beforeCount = bodies.length;
     resolveStore(store as unknown as OpfsEvidenceStore);
     await vi.waitFor(() => expect(store.listDescriptors).toHaveBeenCalled());
     await session.flush();
     const afterRecovery = bodies.slice(beforeCount).flatMap(body => body.observations?.records ?? []);
-    expect(afterRecovery.some(record => record.payload.evidence_fence?.through_seq === record.seq)).toBe(true);
+    expect(afterRecovery.some(record => {
+      const value = fence(record.payload);
+      return typeof value === "object" && value !== null && "through_seq" in value && value.through_seq === record.seq;
+    })).toBe(true);
   } finally {
     resolveStore(store as unknown as OpfsEvidenceStore);
     await session.close();
@@ -128,13 +144,13 @@ it("orders admitted signals before drain while the final recorder callback and s
   let releaseStorage!: () => void;
   const storageGate = new Promise<void>(resolve => { releaseStorage = resolve; });
   const putChunk = OpfsEvidenceStore.prototype.putChunk;
-  vi.spyOn(OpfsEvidenceStore.prototype, "putChunk").mockImplementation(async function(input) {
+  vi.spyOn(OpfsEvidenceStore.prototype, "putChunk").mockImplementation(async function(this: OpfsEvidenceStore, input) {
     await storageGate; return putChunk.call(this, input);
   });
   const scope = { run_id: crypto.randomUUID(), participant_id: 44, device_id: "device-a", attempt_id: crypto.randomUUID() };
-  const bodies: any[] = [];
+  const bodies: Checkpoint[] = [];
   vi.stubGlobal("fetch", vi.fn(async (_url, init) => {
-    const body = JSON.parse(init.body); bodies.push(body);
+    const body: Checkpoint = JSON.parse(init.body); bodies.push(body);
     return new Response(JSON.stringify({ acked_through_seq: body.observations?.last_seq ?? 3,
       processed_through_seq: 0, pending_commands: [], release_evidence_before_ms: 0, upload_status: "pending" }), { status: 200 });
   }));
@@ -145,7 +161,7 @@ it("orders admitted signals before drain while the final recorder callback and s
       fullscreen: false, screenCapture: "disabled", webcamCapture: "disabled", activeSourceDescriptors: [] }) });
   await session.start();
   await vi.waitFor(() => expect(bodies).toHaveLength(1));
-  expect(bodies[0].observations.records[0].payload.evidence_fence).toBeUndefined();
+  expect(fence(bodies[0].observations!.records[0].payload)).toBeUndefined();
   session.setSources({ screen_share: { active: true, getVideoTracks: () => [{ applyConstraints: async () => {}, addEventListener: () => {}, getSettings: () => ({}) }] } as unknown as MediaStream });
   await vi.waitFor(() => expect(started).toHaveLength(1));
   await session.emitter.emit({ eventType: "focus_lost", clientOccurredAtMs: 100, payload: {} });
@@ -177,7 +193,7 @@ it("cancels stuck evidence PUTs through submit drain and expiry cleanup without 
     markReported: async () => {}, protect: vi.fn(), getBlob: vi.fn(async () => blob), markRequested: vi.fn(),
     markUnavailable: vi.fn(), markVerified: vi.fn(), deleteDescriptor: vi.fn(), releaseProtection: vi.fn(), close: vi.fn() };
   vi.spyOn(OpfsEvidenceStore, "open").mockResolvedValue(store as unknown as OpfsEvidenceStore);
-  const requests: Record<string, any>[] = [];
+  const requests: Checkpoint[] = [];
   const puts: AbortSignal[] = [];
   let first = true;
   const command = { command_id: "retain", incident_id: "incident", event_id: "44", sources: ["screen_share"], start_at_ms: 100, end_at_ms: 200 };
@@ -186,7 +202,7 @@ it("cancels stuck evidence PUTs through submit drain and expiry cleanup without 
       puts.push(init.signal);
       return new Promise<Response>((_resolve, reject) => init.signal.addEventListener("abort", () => reject(new Error("aborted PUT")), { once: true }));
     }
-    const body = JSON.parse(init.body); requests.push(body);
+    const body: Checkpoint = JSON.parse(init.body); requests.push(body);
     if (body.evidence?.manifests.length) return new Response(JSON.stringify({ uploads: [{ chunk_id: "chunk", chunk_seq: 1, source: "screen_share",
       object_key: "integrity/recording/1.webm", status: "requested", put_url: "https://upload.test", required_headers: {} }], completions: [] }), { status: 200 });
     const commands = first || body.final_seq !== undefined ? [command] : [];
@@ -217,7 +233,7 @@ it("cancels stuck evidence PUTs through submit drain and expiry cleanup without 
   expect(store.deleteDescriptor).not.toHaveBeenCalled();
   expect(store.markUnavailable).not.toHaveBeenCalled();
   expect(store.markVerified).not.toHaveBeenCalled();
-  expect(requests.filter((request) => request.evidence).every((request) => request.evidence.completions.length === 0)).toBe(true);
+  expect(requests.every(request => !request.evidence || request.evidence.completions.length === 0)).toBe(true);
 });
 
 it.each(["network", "append", "open", "capacity", "recorder"])("reports local loss separately from retryable %s failure without rejecting answer signals", async (failure) => {
@@ -271,10 +287,10 @@ it("retries a gapped original batch through the real repository and scopes late 
   vi.spyOn(OpfsEvidenceStore, "open").mockResolvedValue({ reconcile: async () => {},
     listDescriptors: async () => [], pendingDescriptorSummaries: async () => [], close: async () => {},
   } as unknown as OpfsEvidenceStore);
-  const bodies: Record<string, any>[] = [];
+  const bodies: Checkpoint[] = [];
   let received = 0;
   vi.stubGlobal("fetch", vi.fn(async (_url, init) => {
-    const body = JSON.parse(init.body); bodies.push(body);
+    const body: Checkpoint = JSON.parse(init.body); bodies.push(body);
     if (body.evidence?.unavailable?.length) return new Response(JSON.stringify({ uploads: [], completions: [] }), { status: 200 });
     received += 1;
     return new Response(JSON.stringify({ acked_through_seq: received === 1 ? 0 : 19,
@@ -302,9 +318,9 @@ it("keeps the same durable owner through capture to drain and declares final aft
   const scope = { run_id: crypto.randomUUID(), participant_id: 44, device_id: "device-a", attempt_id: crypto.randomUUID() };
   const open = vi.spyOn(IndexedDbIntegrityOutbox, "open");
   vi.spyOn(OpfsEvidenceStore, "open").mockRejectedValue(new Error("storage unavailable"));
-  const bodies: Record<string, unknown>[] = [];
+  const bodies: Checkpoint[] = [];
   vi.stubGlobal("fetch", vi.fn(async (_url, init) => {
-    const body = JSON.parse(init.body); bodies.push(body);
+    const body: Checkpoint = JSON.parse(init.body); bodies.push(body);
     return new Response(JSON.stringify({ acked_through_seq: 100,
       processed_through_seq: 100, pending_commands: [], release_evidence_before_ms: 0,
       upload_status: body.final_seq === undefined ? "pending" : "complete" }), { status: 200 });
@@ -328,7 +344,7 @@ it("keeps the same durable owner through capture to drain and declares final aft
   expect(bodies.every((body) => JSON.stringify(body.upload_scope) === JSON.stringify(scope))).toBe(true);
   const marker = bodies.find((body) => body.final_seq !== undefined);
   expect(marker?.final_seq).toBeGreaterThanOrEqual(7);
-  const snapshotsAfterMarker = bodies.slice(bodies.indexOf(marker!)).flatMap((body) => (body.observations as {records?: {event_type: string}[]})?.records ?? []);
+  const snapshotsAfterMarker = bodies.slice(bodies.indexOf(marker!)).flatMap((body) => body.observations?.records ?? []);
   expect(snapshotsAfterMarker).toHaveLength(0);
   await session.close();
 });

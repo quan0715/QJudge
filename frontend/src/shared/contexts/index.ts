@@ -1,5 +1,6 @@
 // Shared Contexts
 export * from "./ApiErrorContext";
-export * from "./ContentLanguageContext";
+export { useContentLanguage, type ContentLanguage } from "./ContentLanguageContext";
+export { ContentLanguageProvider } from "./ContentLanguageProvider";
 export * from "./ToastContext";
 export * from "./PageContextProvider";

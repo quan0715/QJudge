@@ -18,10 +18,12 @@ export interface TestRunPayload {
 }
 
 interface TestRunResultItem {
+  case_id?: number | string;
+  is_hidden?: boolean;
   status: string;
   input: string;
   output: string;
-  expected_output?: string;
+  expected_output?: string | null;
   exec_time?: number;
   memory_usage?: number;
   error_message?: string;

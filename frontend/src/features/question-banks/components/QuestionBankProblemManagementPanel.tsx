@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Modal, Tile } from "@carbon/react";
-import { Spinner } from "@/shared/ui/kit";
+import { ListRow } from "@popcornt/ui";
+import { Spinner, Dialog, DialogBar, DialogTitle, DialogClose, DialogBody } from "@/shared/ui/kit";
 import type { ExamQuestionType } from "@/core/entities/contest.entity";
 import type { BankQuestion, QuestionBank } from "@/core/entities/question-bank.entity";
 import { createQuestion } from "@/infrastructure/api/repositories/questionBank.repository";
@@ -117,9 +117,7 @@ const QuestionBankProblemManagementPanel = ({
     <>
       <div className={styles.galleryRoot}>
         {filteredQuestions.length === 0 ? (
-          <Tile>
             <p className={styles.emptyText}>{t("message.noData", "暫無資料")}</p>
-          </Tile>
         ) : (
           <div className={styles.galleryGrid}>
             {filteredQuestions.map((question) => (
@@ -156,37 +154,26 @@ const ExamTypePickerModal = ({
   const { t } = useTranslation("common");
   const questionKindLabel = useQuestionTypeLabel();
   return (
-    <Modal
-      open={open}
-      onRequestClose={onClose}
-      modalHeading={t("examEditor.selectQuestionType", "選擇題目類型")}
-      passiveModal
-      size="sm"
-    >
-      <div className={styles.typePickerGrid}>
+    <Dialog open={open} onClose={onClose} size="sm">
+      <DialogBar>
+        <DialogTitle>{t("examEditor.selectQuestionType", "選擇題目類型")}</DialogTitle>
+        <DialogClose label={t("button.close", "關閉")} />
+      </DialogBar>
+      <DialogBody>
         {QUESTION_TYPE_ORDER.map((questionType) => {
           const Icon = QUESTION_KIND_ICON[questionType];
           return (
-            <button
+            <ListRow
               key={questionType}
-              type="button"
-              className={styles.typePickerCard}
-              onClick={() => onSelect(questionType)}
-            >
-              <Icon size={24} />
-              <div className={styles.typePickerInfo}>
-                <span className={styles.typePickerLabel}>
-                  {questionKindLabel(questionType)}
-                </span>
-                <span className={styles.typePickerDesc}>
-                  {t(`questionType.description.${questionType}`, "")}
-                </span>
-              </div>
-            </button>
+              leading={<Icon size={20} />}
+              title={questionKindLabel(questionType)}
+              meta={t(`questionType.description.${questionType}`, "")}
+              onOpen={() => onSelect(questionType)}
+            />
           );
         })}
-      </div>
-    </Modal>
+      </DialogBody>
+    </Dialog>
   );
 };
 

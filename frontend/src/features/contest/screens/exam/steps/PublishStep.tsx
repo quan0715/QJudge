@@ -1,21 +1,18 @@
+import { useNowMs } from "../../../hooks/useNowMs";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import type { ExamPaper } from "@/core/entities/contest.entity";
 import { getExamPaper } from "@/infrastructure/api/repositories";
-import type { AdminPanelProps } from "../../../modules/types";
+import type { ExamStepProps } from "../../../modules/types";
 import { PrepareHeader } from "./prepare/PrepareHeader";
 import { PrepareOverview } from "./prepare/PrepareOverview";
 import { parsePrepareTab, type PrepareTabKey } from "./prepare/prepareModel";
 import { usePrepareSettings } from "./prepare/usePrepareSettings";
 
 /** The prepare phase: loads the paper, then shows the exam as three tabs, the open one kept in the address. */
-export default function PublishStep({ contest }: AdminPanelProps) {
+export default function PublishStep({ contest }: ExamStepProps) {
   // Short flexible exams may close entry and finish within a single minute.
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), contest?.individualDurationMinutes ? 1000 : 60_000);
-    return () => window.clearInterval(timer);
-  }, [contest?.individualDurationMinutes]);
+  const now = useNowMs(contest?.individualDurationMinutes ? 1000 : 60_000);
   // One settings state for the header and the blocks.
   const settings = usePrepareSettings(contest);
   const [paperState, setPaperState] = useState<{ contestId: string; paper: ExamPaper } | null>(null);

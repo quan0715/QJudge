@@ -47,14 +47,6 @@ class ContestProblemDTO:
     score_policy: str = "normal"  # normal | excluded | full_marks
 
     @property
-    def score(self) -> int:
-        """
-        Backward-compatible alias.
-        Export/report logic should prefer `max_score`.
-        """
-        return self.max_score
-
-    @property
     def is_excluded(self) -> bool:
         return self.score_policy == "excluded"
 

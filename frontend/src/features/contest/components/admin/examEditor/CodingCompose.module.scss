@@ -53,3 +53,14 @@
   font-weight: 500;
   color: var(--qj-text);
 }
+
+.difficulty {
+  flex: none;
+  white-space: nowrap;
+}
+
+@container (max-width: 24rem) {
+  .difficulty {
+    display: none;
+  }
+}

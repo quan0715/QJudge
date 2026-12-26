@@ -34,21 +34,18 @@ const config: StorybookConfig = {
       'storybook-trailing-slash-redirect',
       'storybook-absolute-paths-proxy',
     ];
-    if (Array.isArray(config.plugins)) {
-      config.plugins = (config.plugins as PluginOption[]).filter((p) => {
-        if (p && typeof p === 'object' && 'name' in p) {
-          return !frontendPluginNames.includes((p as any).name);
-        }
-        return true;
-      });
-    }
+    const plugins: PluginOption[] = (config.plugins ?? []).filter((plugin) => {
+      if (!plugin || typeof plugin !== "object" || !("name" in plugin)) return true;
+      return !frontendPluginNames.includes(plugin.name);
+    });
+    config.plugins = plugins;
 
     // Rewrite clean virtual module URLs to Vite's internal __x00__ format.
     // Cloudflare Tunnel blocks URLs containing __x00__ (null byte encoding),
     // so the frontend proxy rewrites them to /_sb_vmod/ paths instead.
-    (config.plugins as any[]).push({
+    plugins.push({
       name: 'storybook-clean-virtual-urls',
-      configureServer(server: any) {
+      configureServer(server) {
         server.middlewares.use((req: IncomingMessage, _res: ServerResponse, next: () => void) => {
           if (req.url?.startsWith('/_sb_vmod/')) {
             req.url = req.url.replace('/_sb_vmod/', '/@id/\0virtual:/@storybook/');

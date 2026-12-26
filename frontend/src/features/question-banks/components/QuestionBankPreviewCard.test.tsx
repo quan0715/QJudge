@@ -64,7 +64,8 @@ describe("QuestionBankPreviewCard", () => {
       />
     );
 
-    fireEvent.click(screen.getByRole("heading", { name: examQuestion.prompt }));
+    expect(screen.getByRole("heading", { name: examQuestion.prompt })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: examQuestion.prompt, pressed: true }));
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 });

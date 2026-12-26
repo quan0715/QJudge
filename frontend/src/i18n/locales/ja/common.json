@@ -444,6 +444,7 @@
     "personalInfo": "個人情報"
   },
   "questionBank": {
+    "discardBody": "未保存の変更を破棄してエディターを閉じますか？",
     "addQuestion": "問題を追加",
     "allTypes": "全ての題型",
     "bankCreated": "問題集が作成されました",

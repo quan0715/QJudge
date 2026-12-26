@@ -1,4 +1,4 @@
-import { mimiDocs } from "@popcornt/mimi/vite";
+import { eduDocs } from "./docs-plugin.ts";
 import { defineConfig, loadEnv, type ProxyOptions } from 'vite'
 import react from '@vitejs/plugin-react'
 import http from 'http'
@@ -70,7 +70,7 @@ export default defineConfig(({ mode }) => {
           })
         },
       },
-      mimiDocs({ contentDir: path.resolve(__dirname, "public/docs") }),
+      eduDocs(path.resolve(import.meta.dirname, "public/docs")),
       react(),
       {
         name: 'storybook-trailing-slash-redirect',
@@ -132,7 +132,7 @@ export default defineConfig(({ mode }) => {
     build: {
       rollupOptions: {
         input: {
-          main: path.resolve(__dirname, 'index.html'),
+          main: path.resolve(import.meta.dirname, 'index.html'),
         },
         output: {
           entryFileNames: 'assets/[name]-[hash].js',
@@ -268,10 +268,10 @@ export default defineConfig(({ mode }) => {
     },
     resolve: {
       alias: {
-        '@copilot/testing': path.resolve(__dirname, './src/shared/copilot/testing/index.ts'),
-        '@copilot': path.resolve(__dirname, './src/shared/copilot/index.ts'),
-        '@': path.resolve(__dirname, './src'),
-        '~': path.resolve(__dirname, './node_modules'),
+        '@copilot/testing': path.resolve(import.meta.dirname, './src/shared/copilot/testing/index.ts'),
+        '@copilot': path.resolve(import.meta.dirname, './src/shared/copilot/index.ts'),
+        '@': path.resolve(import.meta.dirname, './src'),
+        '~': path.resolve(import.meta.dirname, './node_modules'),
 
       },
     },

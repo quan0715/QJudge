@@ -24,11 +24,16 @@ const toFormState = (settings: UserSettings): PreferencesFormState => ({
   ...settings.preferences, ...settings.profile,
 });
 
-// Module-level state to prevent multiple instances from loading simultaneously
-let globalLoadedForUserId: number | null = null;
-let globalPreferencesCache: PreferencesFormState | null = null;
-let globalLoadPromise: Promise<PreferencesFormState | null> | null = null;
-let globalPreferencesMutationEpoch = 0;
+// A pending load belongs to its account even before the first response arrives.
+type PreferenceSession = {
+  userId: number | null;
+  data: PreferencesFormState | null;
+  pending: Promise<PreferencesFormState | null> | null;
+  revision: number;
+};
+const newSession = (userId: number | null): PreferenceSession =>
+  ({ userId, data: null, pending: null, revision: 0 });
+let session = newSession(null);
 const listeners = new Set<() => void>();
 function subscribe(listener: () => void) {
   listeners.add(listener);
@@ -39,10 +44,7 @@ function notifyPreferences() {
 }
 
 export const __resetUserPreferencesCacheForTests = () => {
-  globalLoadedForUserId = null;
-  globalPreferencesCache = null;
-  globalLoadPromise = null;
-  globalPreferencesMutationEpoch = 0;
+  session = newSession(null);
 };
 
 export interface UseUserPreferencesReturn {
@@ -85,8 +87,9 @@ export const useUserPreferences = (): UseUserPreferencesReturn => {
   const { preference, setPreference, theme } = useTheme();
   const { setContentLanguage, contentLanguage } = useContentLanguage();
 
+  const userId = user?.id ?? null;
   const preferences = useSyncExternalStore(subscribe, () =>
-    globalLoadedForUserId === (user?.id ?? null) ? globalPreferencesCache : null,
+    session.userId === userId ? session.data : null,
   );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<Error | null>(null);
@@ -102,21 +105,11 @@ export const useUserPreferences = (): UseUserPreferencesReturn => {
   const effectiveTheme: "light" | "dark" =
     theme === "g100" || theme === "g90" ? "dark" : "light";
 
-  const applyPreferencesToState = useCallback(
-    (nextPreferences: PreferencesFormState) => {
-      notifyPreferences();
-      // The theme belongs to this device, so signing in never changes it.
-      setContentLanguage(nextPreferences.preferred_language as ContentLanguage);
-    },
-    [setContentLanguage]
-  );
-
-  const updateCache = useCallback((patch: Partial<PreferencesFormState>, initialize = false) => {
-    // Consumers mount independently. Merge into the latest shared state before
-    // notifying React so a stale component cannot restore unrelated preferences.
-    if (!globalPreferencesCache && !initialize) return;
-    globalPreferencesCache = {
-      ...(globalPreferencesCache ?? {
+  const updateCache = useCallback((patch: Partial<PreferencesFormState>) => {
+    if (session.userId !== userId) return;
+    session.revision++;
+    session.data = {
+      ...(session.data ?? {
         preferred_language: contentLanguage,
         preferred_theme: preference,
         editor_font_size: 12,
@@ -124,16 +117,13 @@ export const useUserPreferences = (): UseUserPreferencesReturn => {
       }),
       ...patch,
     };
-    if (user) {
-      globalLoadedForUserId = user.id;
-    }
     notifyPreferences();
-  }, [contentLanguage, preference, user]);
+  }, [contentLanguage, preference, userId]);
 
   const syncAuthUserProfile = useCallback(
-    (patch: Partial<UserProfile>) => {
-      if (!user) return;
-      updateCache(patch, true);
+    (owner: PreferenceSession, patch: Partial<UserProfile>) => {
+      if (!user || owner !== session || owner.userId !== user.id) return;
+      updateCache(patch);
       const profile = user.profile ?? { display_name: "", avatar_url: null };
       setUser({ ...user, profile: { ...profile, ...patch } });
       notifyAuthSessionChanged();
@@ -141,83 +131,50 @@ export const useUserPreferences = (): UseUserPreferencesReturn => {
     [updateCache, user, setUser]
   );
 
-  // Load preferences from backend when user is logged in
   const loadPreferences = useCallback(async () => {
-    if (!user) {
-      globalLoadedForUserId = null;
-      globalPreferencesCache = null;
-      globalLoadPromise = null;
-      notifyPreferences();
-      return;
-    }
-
-    // User switched: clear stale cache from previous account.
-    if (globalLoadedForUserId !== null && globalLoadedForUserId !== user.id) {
-      globalLoadedForUserId = null;
-      globalPreferencesCache = null;
-      globalLoadPromise = null;
-    }
-
-    // Fast path: reuse cached preferences for this user.
-    if (globalLoadedForUserId === user.id && globalPreferencesCache) {
+    if (session.userId !== userId) return;
+    const owner = session;
+    setError(null);
+    if (userId === null || owner.data) {
       setLoading(false);
-      setError(null);
       return;
     }
 
     setLoading(true);
-    setError(null);
-    const loadStartedAtEpoch = globalPreferencesMutationEpoch;
-
-    if (!globalLoadPromise) {
-      globalLoadPromise = (async () => {
-        const response = await getUserPreferences();
-        if (response.data) {
-          return toFormState(response.data);
-        }
-        return null;
-      })();
-    }
-
-    const pendingLoad = globalLoadPromise;
-
+    const revision = owner.revision;
+    const pending = owner.pending ??= getUserPreferences().then(({ data }) => data ? toFormState(data) : null);
     try {
-      const loadedPreferences = await pendingLoad;
-      if (loadedPreferences) {
-        // A local preference mutation happened while this request was inflight.
-        // Keep the newer optimistic state instead of overwriting it with stale data.
-        if (loadStartedAtEpoch !== globalPreferencesMutationEpoch) {
-          if (globalPreferencesCache) {
-            applyPreferencesToState(globalPreferencesCache);
-          }
-          return;
-        }
-        globalPreferencesCache = loadedPreferences;
-        globalLoadedForUserId = user.id;
-        applyPreferencesToState(loadedPreferences);
-      }
+      const loaded = await pending;
+      // Ignore a late response after logout, account change or a local mutation.
+      if (session !== owner || owner.revision !== revision || !loaded || owner.data) return;
+      owner.data = loaded;
+      notifyPreferences();
+      // Theme belongs to this device.
+      setContentLanguage(loaded.preferred_language as ContentLanguage);
     } catch (err) {
-      setError(err as Error);
+      if (session !== owner) return;
+      setError(err instanceof Error ? err : new Error("Failed to load preferences"));
       console.error("Failed to load preferences:", err);
     } finally {
-      setLoading(false);
-      if (globalLoadPromise === pendingLoad) {
-        globalLoadPromise = null;
-      }
+      if (session === owner) setLoading(false);
+      if (owner.pending === pending) owner.pending = null;
     }
-  }, [user, applyPreferencesToState]);
+  }, [userId, setContentLanguage]);
 
   // Load preferences on mount or when user changes
   useEffect(() => {
-    loadPreferences();
-  }, [loadPreferences]);
+    if (session.userId !== userId) {
+      session = newSession(userId);
+      notifyPreferences();
+    }
+    void loadPreferences();
+  }, [loadPreferences, userId]);
 
   // Update theme preference
   const updateTheme = useCallback(
     async (newPref: ThemePreference) => {
       // Update ThemeContext (which also persists to localStorage)
-      globalPreferencesMutationEpoch += 1;
-      updateCache({ preferred_theme: newPref }, true);
+      updateCache({ preferred_theme: newPref });
       setPreference(newPref);
 
       if (user) {
@@ -235,9 +192,7 @@ export const useUserPreferences = (): UseUserPreferencesReturn => {
   // Update language preference
   const updateLanguage = useCallback(
     async (lang: string) => {
-      globalPreferencesMutationEpoch += 1;
-
-      updateCache({ preferred_language: lang }, true);
+      updateCache({ preferred_language: lang });
       setContentLanguage(lang as ContentLanguage);
 
       if (user) {
@@ -272,8 +227,7 @@ export const useUserPreferences = (): UseUserPreferencesReturn => {
         localStorage.setItem("editorTabSize", String(settings.tabSize));
       }
 
-      globalPreferencesMutationEpoch += 1;
-      updateCache(updates, true);
+      updateCache(updates);
 
       if (user) {
         try {
@@ -292,8 +246,9 @@ export const useUserPreferences = (): UseUserPreferencesReturn => {
     async (name: string) => {
       if (user) {
         try {
+          const owner = session;
           await updateUserPreferences({ profile: { display_name: name } });
-          syncAuthUserProfile({ display_name: name });
+          syncAuthUserProfile(owner, { display_name: name });
         } catch (err) {
           console.error("Failed to update display name:", err);
           throw err;
@@ -308,8 +263,9 @@ export const useUserPreferences = (): UseUserPreferencesReturn => {
       if (!user) {
         throw new Error("Must be logged in to update avatar");
       }
+      const owner = session;
       await updateUserPreferences({ profile: { avatar_url: url || null } });
-      syncAuthUserProfile({ avatar_url: url });
+      syncAuthUserProfile(owner, { avatar_url: url });
     },
     [user, syncAuthUserProfile]
   );
@@ -319,9 +275,10 @@ export const useUserPreferences = (): UseUserPreferencesReturn => {
       if (!user) {
         throw new Error("Must be logged in to upload avatar");
       }
+      const owner = session;
       const response = await uploadUserAvatarApi(file);
       const url = response.data.avatar_url;
-      syncAuthUserProfile({ avatar_url: url });
+      syncAuthUserProfile(owner, { avatar_url: url });
       return url;
     },
     [user, syncAuthUserProfile]

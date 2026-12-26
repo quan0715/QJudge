@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { Checkmark, Copy } from "@popcornt/ui";
-import { SUBMISSION_POLL_INTERVAL_MS } from "@/core/config/status.config";
+import { isSubmissionInProgress, SUBMISSION_POLL_INTERVAL_MS } from "@/core/config/status.config";
 import type { SubmissionDetail, TestResult } from "@/core/entities/submission.entity";
 import { useSubmissionApi } from "@/features/submissions/useSubmissionApi";
 import { useCopyText } from "@/shared/hooks/useCopyText";
@@ -23,7 +23,6 @@ interface SubmissionDetailModalProps {
   renderProblemTitle?: (submission: SubmissionDetail) => ReactNode;
 }
 
-const waiting = (status?: string) => status === "pending" || status === "judging";
 const useLabels = () => useTranslation("contest", { keyPrefix: "studentWorkspace.coding.history" });
 
 export function SubmissionDetailModal({ submissionId, isOpen, onClose, renderProblemTitle }: SubmissionDetailModalProps) {
@@ -52,7 +51,7 @@ function Detail({ id, renderProblemTitle }: { id: string } & TitleProps) {
     queryFn: () => api.getSubmission(id),
     retry: false,
     gcTime: 0,
-    refetchInterval: query => waiting(query.state.data?.status) ? SUBMISSION_POLL_INTERVAL_MS : false,
+    refetchInterval: query => isSubmissionInProgress(query.state.data?.status) ? SUBMISSION_POLL_INTERVAL_MS : false,
   });
   if (isLoading) return <div className={styles.loading}><SkeletonLine width="45%" /><SkeletonBlock height={320} /></div>;
   if (error || !data) return (
@@ -69,7 +68,7 @@ function Content({ submission, renderProblemTitle }: { submission: SubmissionDet
   const [tab, setTab] = useState<"code" | "results">("code");
   const { isCopied, copy } = useCopyText();
   const copyLabel = isCopied ? t("copied", "已複製") : t("copy", "複製程式碼");
-  const pending = waiting(submission.status);
+  const pending = isSubmissionInProgress(submission.status);
   const metrics = [
     [t("score"), submission.score ?? "—"],
     [t("runtime"), pending || submission.execTime == null ? "—" : submission.execTime + " ms"],
