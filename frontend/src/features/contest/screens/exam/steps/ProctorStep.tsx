@@ -1,3 +1,4 @@
+import { useNowMs } from "../../../hooks/useNowMs";
 import { Renew, Scan } from "@popcornt/ui";
 import { useEffect, useMemo, useState } from "react";
 import { MobilePatrol } from "./proctor/patrol/MobilePatrol";
@@ -58,14 +59,9 @@ export default function ProctorStep({ contestId, contest }: ExamStepProps) {
   const openStudent = (id: string, order: readonly string[]) => showStudent?.(id, order);
   const { classroomId = "" } = useParams();
 
-  const [nowMs, setNowMs] = useState(() => Date.now());
+  const nowMs = useNowMs(NOW_TICK_MS);
   const [rosterFilter, setRosterFilter] = useState<ProctorRosterFilter>("all");
   const [query, setQuery] = useState(() => searchParams.get("q") ?? "");
-
-  useEffect(() => {
-    const intervalId = window.setInterval(() => setNowMs(Date.now()), NOW_TICK_MS);
-    return () => window.clearInterval(intervalId);
-  }, []);
 
   // Migrate legacy ?user=<id> deep links into global StudentDrawer ?student=<id>.
   const legacyUserId = searchParams.get("user");
