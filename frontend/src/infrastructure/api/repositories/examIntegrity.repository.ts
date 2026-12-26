@@ -198,11 +198,7 @@ export const examIntegrityRepository: ExamIntegrityRepository = {
   },
 
   async sendBatch(contestId, batch, signal, uploadScope) {
-    const response = await requestJson<{
-      acked_through_seq: number;
-      pending_commands: Array<Parameters<typeof mapCommand>[0]>;
-      release_evidence_before_ms: number;
-    }>(
+    const response = await requestJson<WireBatchAck>(
       httpClient.requestOnce(apiPath(contestId, "checkpoints"), {
         method: "POST",
         body: JSON.stringify({
