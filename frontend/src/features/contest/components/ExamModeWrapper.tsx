@@ -231,7 +231,7 @@ const ExamModeWrapper: React.FC<ExamModeWrapperProps> = ({
     expectInitialStream:
       precheckPassed &&
       examStatus === "in_progress" &&
-      monitoringPlan.precheck.enableWebcam,
+      monitoringPlan.precheck.requireWebcam,
     autoAcquireOnStart: false,
     onWebcamLost: () => {
       webcam.onStreamLost();

@@ -3017,7 +3017,6 @@
         "pending": "待檢查",
         "checking": "檢測中...",
         "monitorCount": "{{count}} 個螢幕",
-        "optionalSkipped": "攝影機未啟用（可選）",
         "retry": "重新測試",
         "start": "開始環境測試"
       },

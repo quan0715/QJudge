@@ -3018,7 +3018,6 @@
         "pending": "Pending",
         "checking": "Checking...",
         "monitorCount": "{{count}} monitor(s)",
-        "optionalSkipped": "Webcam not enabled (optional)",
         "retry": "Retry Test",
         "start": "Start Test"
       },
