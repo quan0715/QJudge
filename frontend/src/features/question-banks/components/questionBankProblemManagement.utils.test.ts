@@ -6,6 +6,7 @@ import {
   formatDownloadCount,
   getQuestionDisplayTitle,
   getQuestionTypeToken,
+  toExamBankPayload,
 } from "./questionBankProblemManagement.utils";
 
 const bank: QuestionBank = {
@@ -57,6 +58,21 @@ const questions: BankQuestion[] = [
 ];
 
 describe("questionBankProblemManagement.utils", () => {
+  it.each(["single_choice", "multiple_choice", "true_false", "short_answer", "essay"] as const)(
+    "preserves %s in new and legacy bank records and filters by that type",
+    (type) => {
+      const payload = toExamBankPayload({ question_type: type, prompt: "Q", order: 0, score: 1 });
+      expect(payload.metadata).toMatchObject({ question_type: type });
+      const legacy = { ...questions[0], metadata: { exam_question_type: type } };
+      const saved = { ...legacy, metadata: { ...legacy.metadata, question_type: type } };
+      const token = `exam:${type}`;
+      expect(getQuestionTypeToken(legacy)).toBe(token);
+      expect(filterAndSortQuestions([saved, questions[1]], {
+        keyword: "", difficulty: [], tags: [], questionTypes: [token],
+      })).toEqual([saved]);
+    },
+  );
+
   it("filters by keyword + difficulty + tags + types", () => {
     const filtered = filterAndSortQuestions(questions, {
       keyword: "索引",

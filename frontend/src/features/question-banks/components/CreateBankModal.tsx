@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Modal, Stack, TextInput } from "@carbon/react";
-import { Select } from "@/shared/ui/kit";
+import { BankFormDialog } from "./BankFormDialog";
+import { Select, TextInput } from "@/shared/ui/kit";
 import { useTranslation } from "react-i18next";
 import { useToast } from "@/shared/contexts";
 import { create as createQuestionBank } from "@/infrastructure/api/repositories/questionBank.repository";
@@ -44,11 +44,11 @@ export const CreateBankModal = ({ open, onClose, onCreated }: CreateBankModalPro
         title: t("message.success"),
         subtitle: t("questionBank.bankCreated", "題庫已建立"),
       });
-    } catch (err: any) {
+    } catch (err: unknown) {
       showToast({
         kind: "error",
         title: t("message.error"),
-        subtitle: err?.message || t("message.error"),
+        subtitle: err instanceof Error ? err.message : t("message.error"),
       });
     } finally {
       setSubmitting(false);
@@ -56,42 +56,40 @@ export const CreateBankModal = ({ open, onClose, onCreated }: CreateBankModalPro
   };
 
   return (
-    <Modal
+    <BankFormDialog
       open={open}
-      modalHeading={t("questionBank.createBank", "建立題庫")}
-      primaryButtonText={t("button.create")}
-      secondaryButtonText={t("common:button.cancel")}
-      onRequestClose={() => {
+      title={t("questionBank.createBank", "建立題庫")}
+      confirmLabel={t("button.create")}
+      onClose={() => {
         reset();
         onClose();
       }}
-      onRequestSubmit={() => void handleSubmit()}
-      primaryButtonDisabled={!name.trim() || submitting}
+      onSubmit={() => void handleSubmit()}
+      pending={submitting}
+      disabled={!name.trim()}
     >
-      <Stack gap={5}>
-        <TextInput
-          id="create-bank-name"
-          labelText={t("table.title")}
-          value={name}
-          onChange={(e) => setName(e.currentTarget.value)}
-        />
-        <TextInput
-          id="create-bank-description"
-          labelText={t("questionBank.description", "描述")}
-          value={description}
-          onChange={(e) => setDescription(e.currentTarget.value)}
-        />
-        <Select<"coding" | "exam">
-          id="create-bank-category"
-          label={t("questionBank.category", "分類")}
-          value={category}
-          onChange={setCategory}
-          options={[
-            { value: "coding", label: t("questionBank.categoryCoding", "程式題") },
-            { value: "exam", label: t("questionBank.categoryExam", "考卷題") },
-          ]}
-        />
-      </Stack>
-    </Modal>
+      <TextInput
+        id="create-bank-name"
+        label={t("table.title")}
+        value={name}
+        onChange={(e) => setName(e.currentTarget.value)}
+      />
+      <TextInput
+        id="create-bank-description"
+        label={t("questionBank.description", "描述")}
+        value={description}
+        onChange={(e) => setDescription(e.currentTarget.value)}
+      />
+      <Select<"coding" | "exam">
+        id="create-bank-category"
+        label={t("questionBank.category", "分類")}
+        value={category}
+        onChange={setCategory}
+        options={[
+          { value: "coding", label: t("questionBank.categoryCoding", "程式題") },
+          { value: "exam", label: t("questionBank.categoryExam", "考卷題") },
+        ]}
+      />
+    </BankFormDialog>
   );
 };

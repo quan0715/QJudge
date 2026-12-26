@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Modal, Stack } from "@carbon/react";
+import { BankFormDialog } from "./BankFormDialog";
 import { Spinner, Select } from "@/shared/ui/kit";
 import { useTranslation } from "react-i18next";
 import { useToast } from "@/shared/contexts";
@@ -30,6 +30,7 @@ export const SaveToBankModal = ({
   const { showToast } = useToast();
 
   const [banks, setBanks] = useState<QuestionBank[]>([]);
+  const [loadError, setLoadError] = useState(false);
   const [loading, setLoading] = useState(false);
   const [targetBankId, setTargetBankId] = useState("");
   const [saving, setSaving] = useState(false);
@@ -41,6 +42,9 @@ export const SaveToBankModal = ({
     let cancelled = false;
     const fetch = async () => {
       setLoading(true);
+      setLoadError(false);
+      setBanks([]);
+      setTargetBankId("");
       try {
         const mine = await listMine();
         const filtered = mine.filter((b) => b.category === category);
@@ -48,6 +52,8 @@ export const SaveToBankModal = ({
           setBanks(filtered);
           setTargetBankId(filtered[0]?.id || "");
         }
+      } catch {
+        if (!cancelled) setLoadError(true);
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -71,11 +77,11 @@ export const SaveToBankModal = ({
       });
       onSaved?.();
       onClose();
-    } catch (err: any) {
+    } catch (err: unknown) {
       showToast({
         kind: "error",
         title: t("message.error"),
-        subtitle: err?.message || t("message.error"),
+        subtitle: err instanceof Error ? err.message : t("message.error"),
       });
     } finally {
       setSaving(false);
@@ -83,21 +89,23 @@ export const SaveToBankModal = ({
   };
 
   return (
-    <Modal
+    <BankFormDialog
       open={open}
-      data-testid="save-to-bank-modal"
-      modalHeading={t("questionBank.saveToBank.title", "收錄到題庫")}
-      primaryButtonText={saving ? t("message.loading", "載入中") : t("button.confirm", "確認")}
-      secondaryButtonText={t("common:button.cancel")}
-      onRequestClose={onClose}
-      onRequestSubmit={() => void handleSave()}
-      primaryButtonDisabled={!targetBankId || saving}
+      testId="save-to-bank-modal"
+      title={t("questionBank.saveToBank.title", "收錄到題庫")}
+      confirmLabel={saving ? t("message.loading", "載入中") : t("button.confirm", "確認")}
+      onClose={onClose}
+      onSubmit={() => void handleSave()}
+      pending={saving}
+      disabled={loading || !targetBankId}
       size="sm"
     >
-      {loading ? (
+      {loadError ? (
+        <p role="alert">{t("message.error")}</p>
+      ) : loading ? (
         <Spinner label={t("message.loading", "載入題庫")} size="lg" />
       ) : (
-        <Stack gap={4}>
+        <>
           <p>{t("questionBank.saveToBank.desc", "將「{{title}}」收錄到題庫：").replace("{{title}}", sourceTitle)}</p>
           <Select
             id="save-to-bank-target"
@@ -110,8 +118,8 @@ export const SaveToBankModal = ({
                 : [{ value: "", label: t("questionBank.noBank", "尚無題庫") }]
             }
           />
-        </Stack>
+        </>
       )}
-    </Modal>
+    </BankFormDialog>
   );
 };

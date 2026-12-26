@@ -444,6 +444,7 @@
     "personalInfo": "Personal Information"
   },
   "questionBank": {
+    "discardBody": "Discard unsaved changes and close the editor?",
     "addQuestion": "Add Question",
     "allTypes": "All Types",
     "bankCreated": "Question bank created",

@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { AutoSaveField } from "@/features/problems/components/edit/common";
 import { QuestionTitleInput } from "@/features/contest/components/questionWorkbench/QuestionTitleInput";
@@ -5,6 +6,7 @@ import styles from "./CodingCompose.module.scss";
 
 /** The coding problem's title, autosaved from the editor header. */
 const CodingTitleField: React.FC = () => {
+  const edited = useRef(false);
   const { t } = useTranslation("contest");
   return (
     <AutoSaveField name="title" className={styles.titleField}>
@@ -16,12 +18,14 @@ const CodingTitleField: React.FC = () => {
           error={typeof error === "string" ? error : undefined}
           value={String(field.value ?? "")}
           onChange={(value) => {
+            edited.current = true;
             field.onChange(value);
             onAutoSaveChange(value);
           }}
           onBlur={() => {
             field.onBlur();
-            onAutoSaveBlur();
+            if (edited.current) onAutoSaveBlur();
+            edited.current = false;
           }}
         />
       )}

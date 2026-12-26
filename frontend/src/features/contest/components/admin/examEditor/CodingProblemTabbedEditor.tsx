@@ -1,3 +1,4 @@
+import styles from "./CodingCompose.module.scss";
 import { DomainEditor } from "@/features/contest/components/assessmentDomains/DomainEditor";
 import React from "react";
 import { useFormContext, useWatch } from "react-hook-form";
@@ -21,14 +22,11 @@ import type { ToolbarSaveStatus } from "./hooks/useToolbarSaveStatus";
 import { isContestProblemLinkedToBank } from "./codingContestProblemBank";
 import { CODING_PROBLEM_DIFFICULTY_TAG } from "./codingProblemDifficultyDisplay";
 
-interface CodingProblemTabbedEditorProps {
+interface EditorBaseProps {
   contestId?: string;
-  contestProblemId: string;
   orderLabel: string;
   score?: number;
   difficulty?: string;
-  contestBinding: Pick<ContestProblemSummary, "sourceBank" | "sourceMode">;
-  problemId: string;
   prevLabel?: string;
   nextLabel?: string;
   onNavigate?: (direction: "prev" | "next") => void;
@@ -39,6 +37,22 @@ interface CodingProblemTabbedEditorProps {
   /** Saves the question list made (moves, scores), shown with the problem's own saves. */
   listSaveStatus?: ToolbarSaveStatus;
 }
+
+type CodingProblemTabbedEditorProps = EditorBaseProps & (
+  | {
+      bank: { preview: React.ReactNode; close: React.ReactNode };
+      problemId?: never;
+      contestProblemId?: never;
+      contestBinding?: never;
+      onScoreChange?: never;
+    }
+  | {
+      bank?: never;
+      problemId: string;
+      contestProblemId: string;
+      contestBinding: Pick<ContestProblemSummary, "sourceBank" | "sourceMode">;
+    }
+);
 
 const DIFFICULTY_TONE: Record<string, "success" | "accent" | "danger" | "neutral"> = {
   easy: "success",
@@ -59,6 +73,7 @@ const CodingProblemTabbedEditor: React.FC<CodingProblemTabbedEditorProps> = ({
   score,
   difficulty,
   contestBinding,
+  bank,
   problemId,
   prevLabel,
   nextLabel,
@@ -78,7 +93,7 @@ const CodingProblemTabbedEditor: React.FC<CodingProblemTabbedEditorProps> = ({
 
   const diffMeta = difficulty ? CODING_PROBLEM_DIFFICULTY_TAG[difficulty] : undefined;
   const diffTone = difficulty ? (DIFFICULTY_TONE[difficulty] ?? "neutral") : "neutral";
-  const inBank = isContestProblemLinkedToBank(contestBinding);
+  const inBank = contestBinding && isContestProblemLinkedToBank(contestBinding);
   const titleShown =
     (typeof titleLive === "string" && titleLive.trim()) ||
     t("examEditor.codingProblemUntitled", "未定標題的程式題");
@@ -90,8 +105,8 @@ const CodingProblemTabbedEditor: React.FC<CodingProblemTabbedEditorProps> = ({
         title={<CodingTitleField />}
         badges={
           <>
-            {diffMeta && <Tag tone={diffTone}>{diffMeta.label}</Tag>}
-            {contestBinding.sourceBank && <Tag tone="neutral">{contestBinding.sourceBank.name}</Tag>}
+            {diffMeta && <span className={styles.difficulty}><Tag tone={diffTone}>{diffMeta.label}</Tag></span>}
+            {contestBinding?.sourceBank && <Tag tone="neutral">{contestBinding.sourceBank.name}</Tag>}
           </>
         }
         status={
@@ -99,7 +114,8 @@ const CodingProblemTabbedEditor: React.FC<CodingProblemTabbedEditorProps> = ({
             status={mergeSaveStatus(autoSave.globalStatus, listSaveStatus)}
           />
         }
-        onSaveToBank={contestBinding.sourceBank ? undefined : () => setSaveToBankOpen(true)}
+        trailingAction={bank?.close}
+        onSaveToBank={!problemId || bank || contestBinding?.sourceBank ? undefined : () => setSaveToBankOpen(true)}
         saveToBankDisabledReason={
           inBank ? t("examEditor.saveToBankAlreadyInBank", "此題已收錄至題庫") : undefined
         }
@@ -116,32 +132,33 @@ const CodingProblemTabbedEditor: React.FC<CodingProblemTabbedEditorProps> = ({
           ) : undefined
         }
         tabs={[
-          ...(contestId ? [{ id: "domains" as const, content: <DomainEditor key={contestProblemId} contestId={contestId} questionId={contestProblemId} /> }] : []),
+          ...(contestId && contestProblemId ? [{ id: "domains" as const, content: <DomainEditor key={contestProblemId} contestId={contestId} questionId={contestProblemId} /> }] : []),
           { id: "content", content: <CodingContentTab /> },
-          ...(translations ? [{ id: "translation" as const, content: <QuestionTranslationTab key={contestProblemId} questionId={contestProblemId} /> }] : []),
-          { id: "grading", content: <TestCasesSection /> },
+          ...(translations && contestProblemId ? [{ id: "translation" as const, content: <QuestionTranslationTab key={contestProblemId} questionId={contestProblemId} /> }] : []),
+          { id: "grading", label: bank ? t("common:questionBank.testCases", "測試資料") : undefined, content: <TestCasesSection /> },
           {
             id: "settings",
             content: (
               <>
-                <BasicInfoSection hideContentFields />
+                <BasicInfoSection hideContentFields showTags={!bank} />
                 <LanguageConfigSection />
               </>
             ),
           },
+          ...(bank ? [{ id: "preview" as const, content: bank.preview }] : []),
         ]}
         prevLabel={prevLabel}
         nextLabel={nextLabel}
         onNavigate={onNavigate}
       />
-      <SaveToBankModal
+      {problemId && !bank && <SaveToBankModal
         open={saveToBankOpen}
         onClose={() => setSaveToBankOpen(false)}
         sourceType="problem"
         sourceId={problemId}
         sourceTitle={titleShown}
         onSaved={onSaveToBankSuccess}
-      />
+      />}
     </>
   );
 };
