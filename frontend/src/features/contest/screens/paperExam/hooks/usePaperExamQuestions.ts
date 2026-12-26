@@ -1,3 +1,4 @@
+import { useContestPolling } from "../../../hooks/useContestPolling";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { getExamPaper } from "@/infrastructure/api/repositories/examPaper.repository";
@@ -24,6 +25,21 @@ export function usePaperExamQuestions(contestId: string | undefined, rehearsal =
   const [answers, setAnswers] = useState<Record<string, unknown>>({});
   const { showToast } = useToast();
 
+  // Only a different attempt context discards the local draft. A paper refresh never does.
+  const [owner, setOwner] = useState({ contestId, rehearsal });
+  if (owner.contestId !== contestId || owner.rehearsal !== rehearsal) {
+    setOwner({ contestId, rehearsal });
+    setAnswers({});
+    setSavedVersions(null);
+    setAnswerLoadFailed(false);
+    if (owner.contestId !== contestId) {
+      setExamQuestions([]);
+      setGroups([]);
+      setSections([]);
+      setLoadingQuestions(Boolean(contestId));
+    }
+  }
+
   useEffect(() => {
     tRef.current = t;
   }, [t]);
@@ -42,34 +58,23 @@ export function usePaperExamQuestions(contestId: string | undefined, rehearsal =
     return ids;
   }, [answers, examQuestions]);
 
-  // Fetch exam questions
+  const refreshPaper = useRef<(() => Promise<void>) | null>(null);
   useEffect(() => {
-    let isCurrent = true;
-
-    if (!contestId) {
-      return () => {
-        isCurrent = false;
-      };
-    }
-
-    queueMicrotask(() => {
-      if (isCurrent) setLoadingQuestions(true);
-    });
+    if (!contestId) return;
+    const controller = new AbortController();
+    const { signal } = controller;
     let busy = false;
     async function loadPaper(id: string, initial: boolean) {
-      if (busy) return;
+      if (busy || signal.aborted) return;
       busy = true;
       try {
-        const paper = await getExamPaper(id);
-        if (!isCurrent) return;
+        const paper = await getExamPaper(id, signal);
+        if (signal.aborted) return;
         setExamQuestions(paper.questions);
         setGroups(paper.groups);
         setSections(paper.sections);
       } catch {
-        if (isCurrent && initial) {
-          setExamQuestions([]);
-          setGroups([]);
-          setSections([]);
+        if (initial && !signal.aborted) {
           showToast({
             kind: "error",
             title: tRef.current("answering.error.loadQuestionsFailed"),
@@ -78,21 +83,21 @@ export function usePaperExamQuestions(contestId: string | undefined, rehearsal =
         }
       } finally {
         busy = false;
-        if (isCurrent && initial) setLoadingQuestions(false);
+        if (initial && !signal.aborted) setLoadingQuestions(false);
       }
     }
+    refreshPaper.current = () => loadPaper(contestId, false);
     void loadPaper(contestId, true);
-    const refresh = () => {
-      if (!document.hidden) void loadPaper(contestId, false);
-    };
-    const timer = window.setInterval(refresh, 30_000);
-    document.addEventListener("visibilitychange", refresh);
     return () => {
-      isCurrent = false;
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", refresh);
+      refreshPaper.current = null;
+      controller.abort();
     };
   }, [contestId, showToast]);
+
+  useContestPolling(async () => refreshPaper.current?.(), {
+    intervalMs: contestId ? 30_000 : undefined,
+    refreshOnVisible: true,
+  });
 
   // Load existing answers on mount
   useEffect(() => {
