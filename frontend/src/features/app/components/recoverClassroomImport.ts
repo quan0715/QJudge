@@ -19,7 +19,7 @@ export async function recoverClassroomImport(error: Error, reload = () => locati
     });
     if (!response.ok || !response.headers.get("content-type")?.includes("text/html")) return;
     const next = entry(new DOMParser().parseFromString(await response.text(), "text/html"));
-    if (!next || next === current || location.href !== original || recent()) return;
+    if (!next || next === current || !navigator.onLine || location.href !== original || recent()) return;
     sessionStorage.setItem(key, String(Date.now()));
     reload();
   } catch {

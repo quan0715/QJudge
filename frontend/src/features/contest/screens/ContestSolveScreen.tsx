@@ -1,19 +1,17 @@
-import type { ComponentType } from "react";
+import { lazy, type ComponentType } from "react";
 import { useParams } from "react-router-dom";
 import type { ContestType } from "@/core/entities/contest.entity";
 import { useContest } from "@/features/contest/contexts/ContestContext";
-import ContestProblemScreen from "./ContestProblemScreen";
-import PaperExamAnsweringScreen from "./paperExam/PaperExamAnsweringScreen";
+import { RouteLoadingBoundary } from "@/shared/ui/RouteLoadingBoundary";
 
-// This route is already lazy. Keep both screens out of the entry-path and export helpers.
 const screens: Record<ContestType, ComponentType> = {
-  coding: ContestProblemScreen,
-  paper_exam: PaperExamAnsweringScreen,
+  coding: lazy(() => import("./ContestProblemScreen")),
+  paper_exam: lazy(() => import("./paperExam/PaperExamAnsweringScreen")),
 };
 
 export default function ContestSolveScreen() {
   const { contestId } = useParams();
   const { contest } = useContest();
-  const SolveScreen = screens[contest?.contestType ?? "coding"] ?? ContestProblemScreen;
-  return contestId ? <SolveScreen /> : null;
+  const SolveScreen = screens[contest?.contestType ?? "coding"];
+  return contestId ? <RouteLoadingBoundary><SolveScreen /></RouteLoadingBoundary> : null;
 }

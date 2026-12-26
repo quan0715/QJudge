@@ -10,6 +10,7 @@ import {
 } from "react";
 import ReactMarkdown from "react-markdown";
 import type { Options as ReactMarkdownOptions } from "react-markdown";
+import { loadMermaid } from "./loadMermaid";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import rehypeHighlight from "rehype-highlight";
@@ -153,26 +154,6 @@ const extractTextContent = (children: React.ReactNode): string => {
     }
   }
   return "";
-};
-
-type MermaidApi = (typeof import("mermaid"))["default"];
-
-let mermaidLoader: Promise<MermaidApi> | null = null;
-
-const loadMermaid = () => {
-  if (!mermaidLoader) {
-    mermaidLoader = import("mermaid").then((module) => {
-      const mermaidApi = module.default;
-      mermaidApi.initialize({
-        startOnLoad: false,
-        securityLevel: "strict",
-        theme: "neutral",
-      });
-      return mermaidApi;
-    });
-  }
-
-  return mermaidLoader;
 };
 
 const MermaidBlock: React.FC<{ chart: string }> = ({ chart }) => {

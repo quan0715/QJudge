@@ -24,6 +24,7 @@ import {
 import Markdown from "react-markdown";
 import gfm from "remark-gfm";
 import math from "remark-math";
+import { loadMermaid } from "@/shared/ui/markdown/loadMermaid";
 import katex from "rehype-katex";
 import highlight from "rehype-highlight";
 import slug from "rehype-slug";
@@ -52,10 +53,9 @@ function Diagram({ source }: { source: string }) {
   useEffect(() => {
     let live = true;
     const el = node.current;
-    void import("mermaid")
-      .then(async ({ default: mermaid }) => {
+    void loadMermaid()
+      .then(async mermaid => {
         if (!live || !el) return;
-        mermaid.initialize({ startOnLoad: false, securityLevel: "strict" });
         const { svg } = await mermaid.render(
           "qj" + crypto.randomUUID(),
           source,

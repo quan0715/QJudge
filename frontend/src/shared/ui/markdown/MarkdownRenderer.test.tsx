@@ -68,3 +68,11 @@ it("names the Markdown table and hides copying by default", () => {
   expect(screen.getByRole("table", { name: "資料表格" })).toHaveTextContent("Python");
   expect(screen.queryByRole("button", { name: "複製程式碼" })).toBeNull();
 });
+
+it("typesets inline and block math with the application KaTeX renderer", () => {
+  const { container } = render(
+    <MarkdownRenderer enableMath>{"$x^2$\n\n$$\ny=3\n$$"}</MarkdownRenderer>,
+  );
+  expect(container.querySelectorAll(".katex")).toHaveLength(2);
+  expect(container.querySelectorAll(".katex-display")).toHaveLength(1);
+});
