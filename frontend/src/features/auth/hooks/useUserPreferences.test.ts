@@ -531,3 +531,56 @@ describe("useUserPreferences", () => {
     expect(updatePreferences).toHaveBeenCalledWith({ preferences: { preferred_language: "ja" } });
   });
 });
+
+describe("account boundaries", () => {
+  const signIn = (id: number) => {
+    const setUser = vi.fn();
+    vi.mocked(useAuth).mockReturnValue({
+      user: { id, username: "test", email: "test@example.org", role: "student" },
+      loading: false, setUser, checkUser: vi.fn(), logout: vi.fn(),
+    });
+    return setUser;
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    __resetUserPreferencesCacheForTests();
+    vi.mocked(useContentLanguage).mockReturnValue({ contentLanguage: "zh-TW", setContentLanguage: vi.fn() });
+  });
+
+  it("does not reuse the first account's pending load for the second account", async () => {
+    signIn(1);
+    let finish!: (value: Awaited<ReturnType<typeof getPreferences>>) => void;
+    vi.mocked(getPreferences).mockReturnValueOnce(new Promise(resolve => { finish = resolve; }))
+      .mockResolvedValueOnce({ meta: {}, data: asSettings({ ...mockPreferences, display_name: "B" }) });
+    const { result, rerender } = renderHook(useUserPreferences);
+    const oldRefresh = result.current.refresh;
+    signIn(2);
+    rerender();
+    await waitFor(() => expect(result.current.displayName).toBe("B"));
+    await act(async () => {
+      await oldRefresh();
+      finish({ meta: {}, data: asSettings({ ...mockPreferences, display_name: "A", preferred_language: "ja" }) });
+    });
+    expect(result.current.displayName).toBe("B");
+    expect(getPreferences).toHaveBeenCalledTimes(2);
+    expect(useContentLanguage().setContentLanguage).not.toHaveBeenCalledWith("ja");
+  });
+
+  it("does not restore a previous account after a late profile save", async () => {
+    const oldSetUser = signIn(1);
+    const response = { meta: {}, data: asSettings(mockPreferences) };
+    vi.mocked(getPreferences).mockResolvedValue(response);
+    let finish!: (value: Awaited<ReturnType<typeof updatePreferences>>) => void;
+    vi.mocked(updatePreferences).mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
+    const { result, rerender } = renderHook(useUserPreferences);
+    await waitFor(() => expect(result.current.preferences).not.toBeNull());
+    const saving = result.current.updateDisplayName("Old");
+    signIn(2);
+    rerender();
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    await act(async () => { finish(response); await saving; });
+    expect(oldSetUser).not.toHaveBeenCalled();
+    expect(result.current.displayName).toBe("");
+  });
+});
