@@ -87,7 +87,7 @@ export function OverviewReportDialog({
   );
 }
 
-export function reportLabel(t: (key: string, fallback: string) => string, published: boolean) {
+function reportLabel(t: (key: string, fallback: string) => string, published: boolean) {
   return published
     ? t("studentWorkspace.overview.downloadReport", "下載成績報告")
     : t("studentWorkspace.overview.downloadProof", "下載交卷證明");

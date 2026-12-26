@@ -49,11 +49,9 @@ export const asIntegritySignalDispatch = (
   return detail?.signal ? detail : null;
 };
 
-const IntegrityRuntimeContext = createContext<IntegritySignalEmitter>(
+export const IntegrityRuntimeContext = createContext<IntegritySignalEmitter>(
   inactiveEmitter,
 );
-
-export const IntegrityRuntimeProvider = IntegrityRuntimeContext.Provider;
 
 export const useIntegritySignalEmitter = (): IntegritySignalEmitter =>
   useContext(IntegrityRuntimeContext);

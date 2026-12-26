@@ -48,7 +48,7 @@ function Session(props: Props & { userId: string | null }) {
   useEffect(() => {
     if (accepted) onAccepted?.(problem.id);
   }, [accepted, onAccepted, problem.id]);
-  const error = solver.error || solver.executionState.error || result?.error;
+  const error = solver.executionState.error || result?.error;
   useEffect(() => {
     if (error) showToast({ kind: "error", title: error });
   }, [error, showToast]);

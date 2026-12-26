@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ContestDetail, ContestParticipant } from "@/core/entities/contest.entity";
 import { ExamWorkspaceSlots } from "../ExamWorkspaceSlots";
-import { ThemeProvider } from "@/shared/ui/theme/ThemeContext";
+import { ThemeProvider } from "@/shared/ui/theme/ThemeProvider";
 import ProctorStep from "./ProctorStep";
 
 vi.mock("react-i18next", () => ({

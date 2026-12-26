@@ -10,7 +10,7 @@ import {
   TeacherWorkspaceActions,
 } from "@/features/app/components/workspace/TeacherWorkspaceChrome";
 import { getClassroom } from "@/infrastructure/api/repositories/classroom.repository";
-import { usePublishPageContext } from "@/shared/contexts/PageContextProvider";
+import { usePublishPageContext } from "@/shared/contexts/PageContext";
 import {
   FlushToolbar,
   Tabs,

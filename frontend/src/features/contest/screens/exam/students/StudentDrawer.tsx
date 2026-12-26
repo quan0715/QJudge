@@ -28,7 +28,8 @@ import { useContestAdmin } from "../../../contexts";
 import { useParticipantDashboard } from "../../../hooks/useParticipantDashboard";
 import { EventTimeline } from "../events/EventTimeline";
 import { ProctorActions } from "./ProctorActions";
-import { StudentAnswers, questionAnchor } from "./StudentAnswers";
+import { StudentAnswers } from "./StudentAnswers";
+import { questionAnchor } from "./studentQuestionAnchor";
 import { CASE_STATUS, caseItems, studentNeighbours, type AnswerFilter, type CaseItem, type CaseTone } from "./studentsModel";
 import styles from "./StudentDrawer.module.scss";
 

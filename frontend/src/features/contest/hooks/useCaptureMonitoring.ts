@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef } from "react";
+import { useInterruption } from "./useInterruption";
 import type { IntegritySignalEmitter } from "@/features/contest/anticheat/integrity/IntegrityRuntimeContext";
 
 type CaptureMonitoringConfig = {
@@ -16,7 +17,11 @@ export function useCaptureMonitoring({
   source, enabled, examSubmitted, moduleRole, emitter,
   monitoringDisabled = false, streamActive = false,
 }: CaptureMonitoringConfig) {
-  const [interrupted, setInterrupted] = useState(false);
+  const monitoringOff = source === "screen_share" ? monitoringDisabled : !enabled;
+  const active = !examSubmitted && !monitoringOff;
+  const recovered = source === "webcam" && streamActive;
+  const [interrupted, setInterrupted] = useInterruption(active && !recovered);
+  const awaitingRecovery = useRef(false);
   const latest = useRef({ emitter, moduleRole });
   useEffect(() => { latest.current = { emitter, moduleRole }; }, [emitter, moduleRole]);
 
@@ -29,22 +34,24 @@ export function useCaptureMonitoring({
   }, [source]);
   const onStreamLost = useCallback(() => {
     if (!enabled || examSubmitted) return;
+    awaitingRecovery.current = true;
     setInterrupted(true);
     emit("interrupted", "stream_ended");
-  }, [emit, enabled, examSubmitted]);
+  }, [emit, enabled, examSubmitted, setInterrupted]);
   const onStreamRestored = useCallback((reason?: "user_reauthorized" | "stream_recovered") => {
+    awaitingRecovery.current = false;
     setInterrupted(false);
     emit("restored", reason ?? (source === "screen_share" ? "user_reshared" : "stream_recovered"));
-  }, [emit, source]);
+  }, [emit, source, setInterrupted]);
 
-  // Webcam can recover automatically; screen sharing requires explicit re-sharing.
+  // Only a live webcam recovers automatically. Screen sharing needs user action.
   useEffect(() => {
-    if (source === "webcam" && interrupted && streamActive) onStreamRestored("stream_recovered");
-  }, [source, interrupted, streamActive, onStreamRestored]);
-  const monitoringOff = source === "screen_share" ? monitoringDisabled : !enabled;
-  useEffect(() => {
-    if (examSubmitted || monitoringOff) setInterrupted(false);
-  }, [examSubmitted, monitoringOff]);
+    if (!active) awaitingRecovery.current = false;
+    if (recovered && awaitingRecovery.current) {
+      awaitingRecovery.current = false;
+      emit("restored", "stream_recovered");
+    }
+  }, [active, recovered, emit]);
 
   return { interrupted, onStreamLost, onStreamRestored };
 }

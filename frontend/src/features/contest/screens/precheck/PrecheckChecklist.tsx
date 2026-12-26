@@ -9,23 +9,27 @@ import styles from "./ExamPrecheck.module.scss";
 
 // The handoff owns the tracks. A preview must never consume or stop them.
 export function CapturePreview({ source, label }: { source: "screen" | "webcam"; label: string }) {
-  const [stream, setStream] = useState<MediaStream | null>(null);
-  const video = useRef<HTMLVideoElement>(null);
-  useEffect(() => {
+  return <StreamPreview key={source} source={source} label={label} />;
+}
+
+function StreamPreview({ source, label }: { source: "screen" | "webcam"; label: string }) {
+  const [stream, setStream] = useState(() => {
     const capture = source === "screen" ? peekPrecheckScreenShareHandoff() : peekPrecheckWebcamHandoff();
-    if (!capture || !isStreamLive(capture)) return;
-    const track = capture.getVideoTracks()[0];
-    const ended = () => setStream(null);
-    setStream(capture);
-    track.addEventListener("ended", ended);
-    return () => track.removeEventListener("ended", ended);
-  }, [source]);
+    return capture && isStreamLive(capture) ? capture : null;
+  });
+  const video = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
     const player = video.current;
     if (!player || !stream) return;
     player.srcObject = stream;
-    return () => { player.srcObject = null; };
+    const track = stream.getVideoTracks()[0];
+    const ended = () => setStream(null);
+    track.addEventListener("ended", ended);
+    return () => {
+      track.removeEventListener("ended", ended);
+      player.srcObject = null;
+    };
   }, [stream]);
 
   return stream ? (

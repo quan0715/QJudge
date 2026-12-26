@@ -2,7 +2,7 @@ import { lazy } from "react";
 import { Route } from "react-router-dom";
 import { RouteLoadingBoundary } from "@/shared/ui/RouteLoadingBoundary";
 import RuntimeRouteWrapper from "./components/layout/RuntimeRouteWrapper";
-import { ContestProvider } from "./contexts/ContestContext";
+import { ContestProvider } from "./contexts/ContestProvider";
 
 const ExamPreviewLayout = lazy(() => import("@/features/app/components/workspace/ExamPreviewLayout"));
 const ContestDashboardScreen = lazy(() => import("./screens/ContestDashboardScreen"));

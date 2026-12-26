@@ -10,7 +10,7 @@ import { WorkspaceShell } from "@/features/chatbot/components/workspace/Workspac
 import { CreateClassroomModal } from "@/features/classroom/components/CreateClassroomModal";
 import { sortClassroomsByRole } from "@/features/classroom/domain/classroomLanding";
 import { createClassroom, getClassrooms } from "@/infrastructure/api/repositories/classroom.repository";
-import { usePublishPageContext } from "@/shared/contexts/PageContextProvider";
+import { usePublishPageContext } from "@/shared/contexts/PageContext";
 import { EntityMark } from "@/shared/ui/avatar";
 import { AppShellMenuButton, AppShellSidePanel, FlushToolbar, Switcher, ToolbarBrand, ToolbarDivider, ToolbarSpacer } from "@/shared/ui/kit";
 import { useWorkspace } from "@/features/app/contexts/WorkspaceContext";

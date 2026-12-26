@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { FormProvider, useForm } from "react-hook-form";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ProblemEditProvider } from "@/features/problems/contexts/ProblemEditContext";
+import { ProblemEditProvider } from "@/features/problems/contexts/ProblemEditProvider";
 import {
   DEFAULT_PROBLEM_FORM_VALUES,
   type ProblemFormSchema,

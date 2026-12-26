@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { ToastProvider, useToast } from "./ToastContext";
+import { ToastProvider } from "@popcornt/ui";
+import { useToast } from "./ToastContext";
 
 const Trigger = ({ onAction }: { onAction: () => void }) => {
   const { showToast } = useToast();

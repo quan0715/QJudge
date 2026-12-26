@@ -1,42 +1,8 @@
-/**
- * Artifact side-panel state scoped to a single chat session.
- *
- * Responsibilities:
- * - Track which artifact (if any) is currently selected for preview.
- * - Track panel open/closed state (desktop split / mobile bottom sheet).
- * - Own the list of artifacts for the current session + a refresh hook.
- */
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
-
-import {
-  listArtifacts,
-  type ArtifactRecord,
-} from "@/infrastructure/api/repositories/artifact.repository";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { listArtifacts, type ArtifactRecord } from "@/infrastructure/api/repositories/artifact.repository";
 import { useCopilotRun, useCopilotSessions } from "@copilot";
 import { selectFinishedArtifactToolIds } from "../adapters/qJudgeCopilotMessageData";
-
-interface ArtifactPanelContextValue {
-  isOpen: boolean;
-  open: (artifactId?: string) => void;
-  close: () => void;
-  activeArtifactId: string | null;
-
-  artifacts: ArtifactRecord[];
-  isLoading: boolean;
-  error: string | null;
-  refresh: () => Promise<void>;
-}
-
-const ArtifactPanelContext = createContext<ArtifactPanelContextValue | null>(null);
+import { type ArtifactPanelContextValue, ArtifactPanelContext } from "./ArtifactPanelContext";
 
 interface ArtifactPanelProviderProps {
   children: ReactNode;
@@ -186,17 +152,4 @@ export function ArtifactPanelProvider({
       {children}
     </ArtifactPanelContext.Provider>
   );
-}
-
-export function useArtifactPanel(): ArtifactPanelContextValue {
-  const ctx = useContext(ArtifactPanelContext);
-  if (!ctx) {
-    throw new Error("useArtifactPanel must be used inside ArtifactPanelProvider");
-  }
-  return ctx;
-}
-
-/** Safe variant that returns null when no provider is mounted (e.g. sidebar mode). */
-export function useOptionalArtifactPanel(): ArtifactPanelContextValue | null {
-  return useContext(ArtifactPanelContext);
 }

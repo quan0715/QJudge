@@ -28,14 +28,13 @@ export function useExamRuntimeState(contestId?: string) {
   const acceptedRevision = useRef(-1);
   const generation = useRef(0);
   const request = useRef<AbortController | null>(null);
-  const refresh = useCallback(async () => {
-    if (!contestId || activeOwner.current !== owner) return;
+  const refresh = useCallback((): Promise<void> => {
+    if (!contestId || activeOwner.current !== owner) return Promise.resolve();
     const current = ++generation.current;
     request.current?.abort();
     const controller = new AbortController();
     request.current = controller;
-    try {
-      const next = await getRuntimeState(contestId, controller.signal);
+    return getRuntimeState(contestId, controller.signal).then((next) => {
       if (current !== generation.current || controller.signal.aborted) return;
       const serverNow = Date.parse(next.server_now);
       if (!Number.isFinite(serverNow) || !Number.isSafeInteger(next.schedule_revision) ||
@@ -44,7 +43,7 @@ export function useExamRuntimeState(contestId?: string) {
       if (next.schedule_revision < acceptedRevision.current) return;
       acceptedRevision.current = next.schedule_revision;
       setSnapshot({ owner, state: { ...next, serverOffsetMs: serverNow - receivedAt }, confirmedStatus: null });
-    } catch { /* Monitoring/schedule connectivity never changes answer permissions. */ }
+    }).catch(() => { /* Connectivity never changes answer permissions. */ });
   }, [contestId, owner]);
   useEffect(() => {
     acceptedRevision.current = -1;

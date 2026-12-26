@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 export type FieldSaveStatus = "idle" | "saving" | "saved" | "error";
 export type GlobalSaveStatus = FieldSaveStatus;
@@ -28,25 +28,45 @@ export interface FieldAutoSaveReturn {
 }
 type PendingSave = { value: unknown; write: FieldAutoSaveOptions["write"] };
 
+class SaveQueue {
+  readonly pending = new Map<string, PendingSave>();
+  readonly timers = new Map<string, ReturnType<typeof setTimeout>>();
+  active = true;
+  chain = Promise.resolve();
+
+  readonly target: string;
+
+  constructor(target: string) {
+    this.target = target;
+  }
+
+  enqueue(write: () => Promise<void>) {
+    this.chain = this.chain.then(write);
+    return this.chain;
+  }
+
+  setActive(active: boolean) {
+    this.active = active;
+  }
+}
+
 export function useFieldAutoSave(options: FieldAutoSaveOptions): FieldAutoSaveReturn {
   const { target, debounceMs = 1500 } = options;
   const callbacks = useRef(options);
-  callbacks.current = options;
+  useLayoutEffect(() => { callbacks.current = options; }, [options]);
   const [fieldStates, setFieldStates] = useState<Record<string, FieldSaveState>>({});
-  const queue = useMemo(() => ({
-    target,
-    active: true,
-    pending: new Map<string, PendingSave>(),
-    timers: new Map<string, ReturnType<typeof setTimeout>>(),
-    chain: Promise.resolve(),
-  }), [target]);
+  const [queue, setQueue] = useState(() => new SaveQueue(target));
+  if (queue.target !== target) {
+    setQueue(new SaveQueue(target));
+    setFieldStates({});
+  }
 
   const update = useCallback((field: string, state: FieldSaveState) => {
     if (queue.active) setFieldStates(previous => ({ ...previous, [field]: state }));
   }, [queue]);
 
   const flush = useCallback((field: string): Promise<void> => {
-    const chain = queue.chain.then(async () => {
+    return queue.enqueue(async () => {
       const pending = queue.pending.get(field);
       if (!pending) return;
       try {
@@ -64,15 +84,12 @@ export function useFieldAutoSave(options: FieldAutoSaveOptions): FieldAutoSaveRe
         }
       }
     });
-    queue.chain = chain;
-    return chain;
   }, [queue, update]);
 
   useEffect(() => {
-    queue.active = true;
-    setFieldStates({});
+    queue.setActive(true);
     return () => {
-      queue.active = false;
+      queue.setActive(false);
       for (const [field, timer] of queue.timers) {
         clearTimeout(timer);
         void flush(field);

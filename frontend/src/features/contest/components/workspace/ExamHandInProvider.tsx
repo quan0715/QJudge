@@ -1,38 +1,10 @@
-import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Dialog, DialogAction, DialogBar, DialogBody, DialogCancel, DialogFooter, DialogTitle } from "@/shared/ui/kit";
 import { useToast } from "@/shared/contexts/ToastContext";
 import styles from "./ExamHandIn.module.scss";
-
-export interface ExamHandInItem { id: string; label: string; marked?: boolean; state: "answered" | "unanswered" | "notSubmitted" | "judging" | "rejected" }
-export interface ExamHandInHandler {
-  items: () => ExamHandInItem[];
-  jumpTo: (id: string) => void;
-  submit: () => Promise<boolean>;
-  receiptPath: string;
-}
-
-const HandInContext = createContext({ available: false, open: () => {}, submitting: false });
-const RegisterContext = createContext<((handler: ExamHandInHandler | null) => void) | null>(null);
-export const useExamHandIn = () => useContext(HandInContext);
-
-export function useRegisterExamHandIn(handler: ExamHandInHandler | null) {
-  const register = useContext(RegisterContext);
-  const current = useRef(handler);
-  useLayoutEffect(() => { current.current = handler; });
-  const active = !!handler;
-  useLayoutEffect(() => {
-    if (!active || !register) return;
-    register({
-      items: () => current.current?.items() ?? [],
-      jumpTo: id => current.current?.jumpTo(id),
-      submit: () => current.current?.submit() ?? Promise.resolve(false),
-      get receiptPath() { return current.current!.receiptPath; },
-    });
-    return () => register(null);
-  }, [active, register]);
-}
+import { type ExamHandInHandler, HandInContext, RegisterContext } from "./ExamHandIn";
 
 export function ExamHandInProvider({ fallback, children }: { fallback: ExamHandInHandler | null; children: ReactNode }) {
   const [registered, register] = useState<ExamHandInHandler | null>(null);

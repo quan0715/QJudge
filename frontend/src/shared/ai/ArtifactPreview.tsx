@@ -159,16 +159,17 @@ function CsvTable({ header, body }: CsvTableProps) {
 }
 
 export function ArtifactPreview({ artifact }: ArtifactPreviewProps) {
+  return <ArtifactContent key={artifact.artifact_id} artifact={artifact} />;
+}
+
+function ArtifactContent({ artifact }: ArtifactPreviewProps) {
   const { t } = useTranslation("chatbot");
   const [content, setContent] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setError(null);
-    setContent(null);
     fetchArtifactContent(artifact.artifact_id)
       .then(({ content: body }) => {
         if (cancelled) return;

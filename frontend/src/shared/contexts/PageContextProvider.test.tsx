@@ -2,11 +2,8 @@ import { render } from "@testing-library/react";
 import { useEffect } from "react";
 import { describe, expect, it } from "vitest";
 import type { PageContextSegment } from "@/core/types/chatbot.types";
-import {
-  PageContextProvider,
-  usePageContextSegments,
-  usePublishPageContext,
-} from "./PageContextProvider";
+import { PageContextProvider } from "./PageContextProvider";
+import { usePageContextSegments, usePublishPageContext } from "./PageContext";
 
 const classroom: PageContextSegment = {
   type: "classroom",

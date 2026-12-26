@@ -136,20 +136,18 @@ const ExamPrecheckScreen: React.FC<ExamPrecheckScreenProps> = ({ preview = false
     envChecks, envTestRunning, nextCheck, sharingPassed, cameraPassed,
     resetEnvironment, runEnvironmentChecks, failCheck,
   } = usePrecheckEnvironment({
-    contestId, preview, preparing, requirements: monitoringPlan.precheck,
+    contestId, captureKey, preview, preparing, requirements: monitoringPlan.precheck,
     active: currentStep === "environment" && monitoringPlan.allowed,
   });
   const envAllPass = !nextCheck;
   const activeId = nextCheck ? environmentRowId(nextCheck.id) : "fullscreen";
 
-  // A change of candidate or required sources invalidates the previous grant.
-  useEffect(() => {
-    if (acceptedCapture === null || captureAgreed) return;
+  // The environment hook releases previous handoffs when the candidate or sources change.
+  if (acceptedCapture !== null && !captureAgreed) {
     setAcceptedCapture(null);
     setAcceptedRules(null);
-    resetEnvironment();
     setStartGuardError(null);
-  }, [acceptedCapture, captureAgreed, resetEnvironment]);
+  }
 
   // Keep precheck-gate in sync with server status.
   useEffect(() => {
@@ -166,14 +164,21 @@ const ExamPrecheckScreen: React.FC<ExamPrecheckScreenProps> = ({ preview = false
     navigate(getPostPrecheckRoute(), { replace: true });
   }, [contest, contestId, getPostPrecheckRoute, navigate, preview]);
 
-  const entryInitialized = useRef<string | null>(null);
+  const [entryId, setEntryId] = useState<string>();
   const checks = contest ? eligibilityChecks(t, contest, preview) : [];
   const eligible = !!contest && checks.every(item => item.status === "pass");
-  useEffect(() => {
-    if (!contest || entryInitialized.current === contest.id) return;
-    entryInitialized.current = contest.id;
-    if (resuming && eligible) setCurrentStep("environment");
-  }, [contest, resuming, eligible]);
+  if (contest && entryId !== contest.id) {
+    setEntryId(contest.id);
+    setCurrentStep(resuming && eligible ? "environment" : "identity");
+  } else if (!preparing && currentStep !== "identity") {
+    if (!eligible || (!resuming && !captureAgreed)) {
+      setCurrentStep("identity");
+    } else if (currentStep !== "rules" && !resuming && !agreed) {
+      setCurrentStep("rules");
+    } else if (currentStep === "confirm" && (!envAllPass || !monitoringPlan.allowed)) {
+      setCurrentStep("environment");
+    }
+  }
 
   const needsAttendance = checks.some(item => item.id === "attendance" && item.status === "fail");
   useContestPolling(async () => { await refreshContest(); }, { intervalMs: needsAttendance ? 3000 : undefined });
@@ -225,17 +230,6 @@ const ExamPrecheckScreen: React.FC<ExamPrecheckScreenProps> = ({ preview = false
     if (!preview) markExamPrecheckPassed(contestId);
     navigate(getPostPrecheckRoute(), { replace: preview });
   };
-
-  useEffect(() => {
-    if (preparing || currentStep === "identity") return;
-    if (!eligible || (!resuming && !captureAgreed)) {
-      setCurrentStep("identity");
-    } else if (currentStep !== "rules" && !resuming && !agreed) {
-      setCurrentStep("rules");
-    } else if (currentStep === "confirm" && (!envAllPass || !monitoringPlan.allowed)) {
-      setCurrentStep("environment");
-    }
-  }, [currentStep, preparing, resuming, captureAgreed, agreed, eligible, envAllPass, monitoringPlan.allowed]);
 
   if (preparing) {
     return <ExamStartSequence title={contest?.name ?? ""} coding={contest?.contestType === "coding"}

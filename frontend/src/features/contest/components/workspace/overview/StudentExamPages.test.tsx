@@ -711,7 +711,7 @@ describe("StudentExamReport", () => {
 
 describe("promptTitle", () => {
   it("takes the first line of text, without markup or code", async () => {
-    const { promptTitle } = await import("./ReportQuestions");
+    const { promptTitle } = await import("./promptTitle");
     expect(promptTitle("## **Consider** the `code`:\n\n```cpp\nint x;\n```")).toBe("Consider the code:");
     expect(promptTitle("```cpp\nint x;\n```\nWhat does it print?")).toBe("What does it print?");
     expect(promptTitle("![fig](a.png)\nExplain")).toBe("fig");

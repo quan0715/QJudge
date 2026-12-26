@@ -2,8 +2,6 @@ import { useCallback, useMemo } from "react";
 import i18n from "i18next";
 import { useToast as useUiToast, type ToastTone } from "@popcornt/ui";
 
-export { ToastProvider } from "@popcornt/ui";
-
 type ToastKind =
   | "error"
   | "info"

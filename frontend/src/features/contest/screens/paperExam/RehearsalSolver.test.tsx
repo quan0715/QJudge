@@ -1,7 +1,8 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ExamHandInProvider, useExamHandIn } from "../../components/workspace/ExamHandIn";
+import { useExamHandIn } from "../../components/workspace/ExamHandIn";
+import { ExamHandInProvider } from "../../components/workspace/ExamHandInProvider";
 const toast = { showToast: vi.fn() };
 vi.mock("@/shared/contexts/ToastContext", () => ({ useToast: () => toast }));
 vi.mock("@/features/auth/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: 1 } }) }));

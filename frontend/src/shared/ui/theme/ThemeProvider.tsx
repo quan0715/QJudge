@@ -1,17 +1,7 @@
-import { createContext, useContext, useState, useLayoutEffect, useEffect, useCallback } from "react";
+import { useState, useLayoutEffect, useEffect, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import { Theme, usePrefix } from "@carbon/react";
-
-type ThemeType = "white" | "g100" | "g90" | "g10";
-type ThemePreference = "light" | "dark" | "system";
-
-interface ThemeContextType {
-  theme: ThemeType;
-  preference: ThemePreference;
-  setPreference: (pref: ThemePreference) => void;
-}
-
-const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
+import { type ThemeType, type ThemePreference, ThemeContext } from "./ThemeContext";
 
 const THEME_PREFERENCE_KEY = "themePreference";
 
@@ -30,10 +20,13 @@ const getSystemTheme = (): ThemeType => {
   return "g100";
 };
 
-const preferenceToTheme = (pref: ThemePreference): ThemeType => {
-  if (pref === "system") return getSystemTheme();
-  return pref === "dark" ? "g100" : "white";
-};
+function subscribeSystemTheme(onChange: () => void) {
+  const query = window.matchMedia?.("(prefers-color-scheme: dark)");
+  query?.addEventListener("change", onChange);
+  return () => query?.removeEventListener("change", onChange);
+}
+
+const noSubscription = () => () => {};
 
 const getInitialPreference = (): ThemePreference => {
   try {
@@ -50,8 +43,11 @@ const getInitialPreference = (): ThemePreference => {
 const THEMES: ThemeType[] = ["white", "g10", "g90", "g100"];
 
 export const ThemeProvider = ({ children }: { children: ReactNode }) => {
-  const [preference, setPreferenceState] = useState<ThemePreference>(getInitialPreference);
-  const [theme, setThemeState] = useState<ThemeType>(() => preferenceToTheme(preference));
+  const [preference, setPreference] = useState<ThemePreference>(getInitialPreference);
+  const systemTheme = useSyncExternalStore(
+    preference === "system" ? subscribeSystemTheme : noSubscription, getSystemTheme, getSystemTheme,
+  );
+  const theme = preference === "system" ? systemTheme : preference === "dark" ? "g100" : "white";
   const prefix = usePrefix();
 
   useEffect(() => {
@@ -62,21 +58,6 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => {
     } catch {
       // Keep the choice in memory when the browser denies writes.
     }
-  }, [preference]);
-
-  // Single system theme listener — only active when preference === "system"
-  useEffect(() => {
-    if (preference !== "system") return;
-
-    // Apply current system theme immediately
-    setThemeState(getSystemTheme());
-
-    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
-    const handleChange = (e: MediaQueryListEvent) => {
-      setThemeState(e.matches ? "g100" : "white");
-    };
-    mediaQuery.addEventListener("change", handleChange);
-    return () => mediaQuery.removeEventListener("change", handleChange);
   }, [preference]);
 
   // Sync the shared theme + root background + theme-color (iOS Safari / Android Chrome).
@@ -93,14 +74,6 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => {
     if (meta) meta.setAttribute("content", bg);
   }, [prefix, theme]);
 
-  const setPreference = useCallback((pref: ThemePreference) => {
-    setPreferenceState(pref);
-    if (pref !== "system") {
-      setThemeState(pref === "dark" ? "g100" : "white");
-    }
-    // system case is handled by the useEffect above
-  }, []);
-
   return (
     <ThemeContext.Provider value={{ theme, preference, setPreference }}>
       <Theme theme={theme}>
@@ -109,12 +82,4 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => {
       </Theme>
     </ThemeContext.Provider>
   );
-};
-
-export const useTheme = () => {
-  const context = useContext(ThemeContext);
-  if (context === undefined) {
-    throw new Error("useTheme must be used within a ThemeProvider");
-  }
-  return context;
 };
