@@ -1,3 +1,4 @@
+import { PasswordRecoveryForm } from "../components/PasswordRecoveryForm";
 import { useState } from "react";
 import { Button, TextInput } from "@popcornt/ui";
 import { Spinner, Notice } from "@/shared/ui/kit";
@@ -53,7 +54,12 @@ const ForgotPasswordScreen = () => {
           description={t("auth.passwordReset.genericMessage")}
         />
       ) : (
-        <form className="edu-stack" onSubmit={submit}>
+        <PasswordRecoveryForm
+          onSubmit={submit}
+          loading={loading}
+          error={error}
+          submitLabel={t("auth.passwordReset.send")}
+        >
           <TextInput
             size="lg"
             id="reset-identifier"
@@ -64,23 +70,7 @@ const ForgotPasswordScreen = () => {
             required
             maxLength={254}
           />
-          {error && (
-            <p className="edu-error" role="alert">
-              {error}
-            </p>
-          )}
-          <Button
-            kind="primary"
-            fullWidth
-            size="lg"
-            type="submit"
-            disabled={loading}
-          >
-            {loading
-              ? t("auth.passwordReset.loading")
-              : t("auth.passwordReset.send")}
-          </Button>
-        </form>
+        </PasswordRecoveryForm>
       )}
       <div className="edu-footer">
         <Link className="edu-link" to="/login">

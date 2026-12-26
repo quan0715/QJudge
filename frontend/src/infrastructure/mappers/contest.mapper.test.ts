@@ -5,6 +5,7 @@ import {
   mapContestDetailDto,
   mapContestParticipantDto,
   mapContestUpdateRequestToDto,
+  mapScoreboardDto,
   mapExamPaperDto,
   mapExamQuestionDto,
 } from "./contest.mapper";
@@ -24,7 +25,7 @@ describe("contest mapper", () => {
       has_exam_attempts: true,
       permissions: {},
       problems: [],
-    } as any);
+    });
 
     expect(result.hasExamAttempts).toBe(true);
     expect(result).not.toHaveProperty("questionEditLocked");
@@ -43,7 +44,7 @@ describe("contest mapper", () => {
           score: 100,
         },
       ],
-    } as any);
+    });
 
     expect(result.problems[0]).toMatchObject({ maxScore: 100 });
     expect(result.problems[0]).not.toHaveProperty("score");
@@ -93,7 +94,7 @@ describe("contest mapper", () => {
           webcam_required: true,
           permissions: {},
           problems: [],
-        } as any).webcamRequired,
+        }).webcamRequired,
       ).toBe(true);
       expect(mapContestUpdateRequestToDto({ webcamRequired: true })).toEqual({
         webcam_required: true,
@@ -204,4 +205,39 @@ it("distinguishes whole class, empty selection and an unrelated patch", () => {
     expect(mapContestUpdateRequestToDto({ assignedStudentIds: ids })).toEqual({ assigned_student_ids: ids });
   }
   expect(mapContestUpdateRequestToDto({ name: "Quiz" })).toEqual({ name: "Quiz" });
+});
+
+describe("contest transport contracts", () => {
+  it("preserves explicit clears, false flags, zero revisions and empty audiences", () => {
+    const patch = mapContestUpdateRequestToDto({
+      name: undefined,
+      expectedAssignedStudentIds: [],
+      assignedStudentIds: null,
+      individualDurationMinutes: null,
+      expectedScheduleRevision: 0,
+      resultsPublished: false,
+      rules: "",
+    });
+    expect(patch).toStrictEqual({
+      expected_assigned_student_ids: [],
+      assigned_student_ids: null,
+      individual_duration_minutes: null,
+      expected_schedule_revision: 0,
+      results_published: false,
+      rules: "",
+    });
+  });
+
+  it.each(["rows", "standings"] as const)("maps %s and preserves anonymous cells", (key) => {
+    const cell = { status: null, tries: 1, time: null, pending: true, score: 0 };
+    const row = { anonymous_name: "A02", solved_count: 1, problems: { "7": cell } };
+    const scoreboard = mapScoreboardDto({
+      [key]: [row],
+      problems: [{ problem_id: 7, label: "A", order: 1, score: 10 }],
+    });
+    expect(scoreboard.problems[0]).toMatchObject({ id: "7", problemId: "7" });
+    expect(scoreboard.rows[0]).toMatchObject({
+      displayName: "A02", solvedCount: 1, problems: { "7": cell },
+    });
+  });
 });

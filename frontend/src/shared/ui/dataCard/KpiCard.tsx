@@ -72,9 +72,8 @@ const renderIconNode = (
   size = 20
 ) => {
   if (!icon) return null;
-  const asAny = icon as any;
   const isForwardRef =
-    typeof asAny === "object" && asAny !== null && "$$typeof" in asAny && "render" in asAny;
+    typeof icon === "object" && "$$typeof" in icon && "render" in icon;
   if (typeof icon === "function" || isForwardRef) {
     const Icon = icon as React.ComponentType<{ size?: number }>;
     return <Icon size={size} />;

@@ -1,3 +1,4 @@
+import { isSubmissionInProgress } from "@/core/config/status.config";
 import { memo, useLayoutEffect, useRef, type Ref } from "react";
 import { Avatar, avatarCharacters } from "@popcornt/ui";
 import { useTranslation } from "react-i18next";
@@ -41,7 +42,7 @@ function StudentStandingsTable({ data, currentUserId, projection, scrollRef, tea
 
   const label = (key: string, fallback: string) => t(`workspace.standings.${key}`, fallback);
   const cellContent = (cell: ScoreboardProblemCell | undefined, max: number, studentId: string, problemId: string) => {
-    const pending = cell?.pending || cell?.status === "pending" || cell?.status === "judging";
+    const pending = cell?.pending || isSubmissionInProgress(cell?.status);
     if (!cell || (!pending && (!cell.status || cell.status === "NS"))) {
       return <span className={styles.cell} aria-label={t("workspace.status.notSubmitted", "未提交")}>—</span>;
     }

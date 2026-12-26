@@ -13,7 +13,7 @@ import {
 import { exportContestResults } from "@/infrastructure/api/repositories/contestExports.repository";
 import type { ContestDetail } from "@/core/entities/contest.entity";
 import { getContestTypeModule } from "@/features/contest/modules/registry";
-import type { ContestExportTarget } from "@/features/contest/modules/types";
+import type { ContestExportTarget as ExportTarget } from "@/features/contest/modules/types";
 import {
   QUESTION_LANGUAGES,
   QUESTION_LANGUAGE_NAMES,
@@ -25,7 +25,6 @@ import s from "./ContestExportDialog.module.scss";
 /*  Types                                                              */
 /* ------------------------------------------------------------------ */
 
-type ExportTarget = ContestExportTarget;
 
 interface ContestExportDialogProps {
   open: boolean;
@@ -106,8 +105,7 @@ export default function ContestExportDialog({
   contestId,
 }: ContestExportDialogProps) {
   const { t } = useTranslation("contest");
-  const contestModule = getContestTypeModule(contest.contestType);
-  const availableTargets = contestModule.admin.getExportTargets(contest);
+  const { exportTargets: availableTargets } = getContestTypeModule(contest.contestType);
 
   // --- Shared state ---
   const [target, setTarget] = useState<ExportTarget | null>(null);

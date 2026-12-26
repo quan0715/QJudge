@@ -1,15 +1,13 @@
 import { CheckmarkFilled } from "@popcornt/ui";
 import { useTranslation } from "react-i18next";
 
-import type { AttendancePhotoRequirement } from "../lib/photoRequirements";
+import { AttendanceThumbnails, type AttendancePhotos } from "./AttendanceThumbnails";
 import styles from "./StepContent.module.scss";
 
-type Props = {
+type Props = AttendancePhotos & {
   purposeLabel: string;
   contestTitle?: string;
   scannedAtLabel: string;
-  requirements: AttendancePhotoRequirement[];
-  photoUrls: Partial<Record<string, string>>;
 };
 
 export function DoneContent({
@@ -56,22 +54,11 @@ export function DoneContent({
             <strong>{t("attendance.done.uploaded", "已上傳")}</strong>
           </div>
         </section>
-        <section className={styles.thumbnails} aria-label={t("attendance.done.photosLabel", "佐證照片")}>
-          {requirements.map((requirement) => {
-            const url = photoUrls[requirement.id];
-            return url ? (
-              <figure key={requirement.id}>
-                <img
-                  src={url}
-                  alt={t("attendance.confirm.photoPreviewAlt", "{{label}}預覽", {
-                    label: requirement.label,
-                  })}
-                />
-                <figcaption>{requirement.label}</figcaption>
-              </figure>
-            ) : null;
-          })}
-        </section>
+        <AttendanceThumbnails
+          label={t("attendance.done.photosLabel", "佐證照片")}
+          requirements={requirements}
+          photoUrls={photoUrls}
+        />
       </div>
     </div>
   );

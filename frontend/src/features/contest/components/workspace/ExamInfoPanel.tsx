@@ -12,7 +12,7 @@ import { CodingGuide } from "./CodingGuide";
 import { ExamConditions } from "./overview/ExamConditions";
 import { OverviewAnnouncements } from "./overview/OverviewAnnouncements";
 import { useExamDetails } from "./overview/useExamDetails";
-import { useNowMs } from "./useNowMs";
+import { useNowMs } from "../../hooks/useNowMs";
 import styles from "./ExamInfoPanel.module.scss";
 
 export function ExamInfoPanel({ contest, onStartTour }: { contest: ContestDetail; onStartTour?: () => void }) {

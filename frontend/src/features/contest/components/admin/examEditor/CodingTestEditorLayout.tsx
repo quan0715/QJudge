@@ -21,7 +21,7 @@ import { useToast } from "@/shared/contexts";
 import { usePublishPageContext } from "@/shared/contexts/PageContextProvider";
 import { useDomainFilter } from "@/features/contest/components/assessmentDomains/useDomainFilter";
 import { QuestionListRail, type QuestionListMove } from "@/features/contest/components/questionList/QuestionListRail";
-import { ContestTranslationsProvider } from "@/features/contest/components/translations/ContestTranslations";
+import { ContestTranslationsProvider } from "@/features/contest/components/translations/ContestTranslationsProvider";
 import { TranslateExamTool, useTranslationRowStatus } from "@/features/contest/components/translations/TranslateExamTool";
 import { QuestionAddMenu } from "@/features/contest/components/questionWorkbench/QuestionAddMenu";
 import { buildQuestionDeleteConfirm } from "@/features/contest/components/questionWorkbench/questionDeleteConfirm";

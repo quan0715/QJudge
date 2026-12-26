@@ -1,5 +1,5 @@
+import { PasswordRecoveryForm } from "../components/PasswordRecoveryForm";
 import { useState } from "react";
-import { Button } from "@popcornt/ui";
 import { PasswordField } from "../components/PasswordField";
 import { Notice } from "@/shared/ui/kit";
 import { Link, useLocation } from "react-router-dom";
@@ -71,7 +71,12 @@ const ResetPasswordForm = ({ uid, token }: { uid: string; token: string }) => {
           {t("auth.passwordReset.invalidLink")}
         </p>
       ) : (
-        <form className="edu-stack" onSubmit={submit}>
+        <PasswordRecoveryForm
+          onSubmit={submit}
+          loading={loading}
+          error={error}
+          submitLabel={t("auth.passwordReset.reset")}
+        >
           <PasswordField
             id="reset-password"
             label={t("auth.passwordReset.password")}
@@ -90,23 +95,7 @@ const ResetPasswordForm = ({ uid, token }: { uid: string; token: string }) => {
             required
             maxLength={128}
           />
-          {error && (
-            <p className="edu-error" role="alert">
-              {error}
-            </p>
-          )}
-          <Button
-            kind="primary"
-            fullWidth
-            size="lg"
-            type="submit"
-            disabled={loading}
-          >
-            {loading
-              ? t("auth.passwordReset.loading")
-              : t("auth.passwordReset.reset")}
-          </Button>
-        </form>
+        </PasswordRecoveryForm>
       )}
       <div className="edu-footer edu-stack">
         {!done && (

@@ -110,7 +110,7 @@ export const useContestExamActions = ({
       onError(messages.startError);
       return;
     }
-    const answeringEntryPath = module.student.getAnsweringEntryPath(contest.id, { ...contest, boundClassroomId: classroomId });
+    const answeringEntryPath = module.getAnsweringEntryPath(contest.id, { ...contest, boundClassroomId: classroomId });
     const precheckPath = getClassroomContestPrecheckPath(classroomId, contest.id);
 
     const welcomePath = getExamWelcomePath(classroomId, contestId);

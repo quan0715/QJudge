@@ -4,7 +4,7 @@ import "@/i18n";
 import "@/styles/globals.scss";
 import "@/shared/ui/kit/tokens.scss";
 import { ThemeProvider } from "@/shared/ui/theme/ThemeContext";
-import { ContentLanguageProvider } from "@/shared/contexts/ContentLanguageContext";
+import { ContentLanguageProvider } from "@/shared/contexts/ContentLanguageProvider";
 import { ExamStartSequence } from "@/features/contest/screens/precheck/ExamStartSequence";
 import { ExamTourOffer } from "@/features/contest/components/workspace/ExamTourOffer";
 import { startExamTour } from "@/features/contest/components/workspace/examTour";

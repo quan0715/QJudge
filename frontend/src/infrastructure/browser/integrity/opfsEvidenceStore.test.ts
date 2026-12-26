@@ -8,11 +8,11 @@ class MemoryDirectory implements OpfsDirectory {
   readonly files = new Map<string, Blob>();
   readonly writeOrder: string[] = [];
 
-  async getDirectoryHandle(name: string): Promise<OpfsDirectory> {
+  async getDirectoryHandle(_name: string): Promise<OpfsDirectory> {
     return this;
   }
 
-  async getFileHandle(name: string, options?: { create?: boolean }) {
+  async getFileHandle(name: string) {
     return {
       getFile: async () => {
         const file = this.files.get(name);
@@ -24,8 +24,8 @@ class MemoryDirectory implements OpfsDirectory {
           this.writeOrder.push("write");
           this.files.set(name, value);
         },
-        flush: async () => this.writeOrder.push("flush"),
-        close: async () => this.writeOrder.push("close"),
+        flush: async () => { this.writeOrder.push("flush"); },
+        close: async () => { this.writeOrder.push("close"); },
       }),
     };
   }

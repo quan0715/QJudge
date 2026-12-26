@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   getContestTranslations,
@@ -6,31 +6,12 @@ import {
   startContestTranslations,
   type ContestTranslationBatch,
   type ContestTranslationChange,
-  type ContestTranslationQuestion,
   type ContestTranslationState,
 } from "@/infrastructure/api/repositories";
 import { useToast } from "@/shared/contexts";
+import { useContestPolling } from "../../hooks/useContestPolling";
+import { ContestTranslationsContext, type ContestTranslations } from "./ContestTranslations";
 import { inProgress } from "./translationState";
-
-export interface ContestTranslations {
-  instructions?: boolean;
-  state: ContestTranslationState | null;
-  byQuestion: Map<string, ContestTranslationQuestion>;
-  busy: boolean;
-  start(batch: ContestTranslationBatch): Promise<boolean>;
-  /**
-   * Saves fields typed by hand with the source text each was written from; the server refuses a field whose
-   * source has changed since. Saves run one after another, each against the newest revision.
-   */
-  saveFields(questionId: string, language: string, fields: Record<string, string>, sources: Record<string, string>): Promise<boolean>;
-  save(change: ContestTranslationChange): Promise<boolean>;
-  refresh(): Promise<void>;
-}
-
-const Context = createContext<ContestTranslations | null>(null);
-
-/** Null outside a contest editor, so shared editors render without translation tools. */
-export const useContestTranslations = () => useContext(Context);
 
 const ACTIVE_POLL_MS = 1000;
 // Source edits make translations stale on the server; re-read now and then while the editor is open.
@@ -40,13 +21,20 @@ const errorStatus = (error: unknown) =>
   typeof error === "object" && error && "status" in error ? Number((error as { status: unknown }).status) : 0;
 
 /** Loads one contest's translations for its editor and keeps them current while jobs run. */
-export function ContestTranslationsProvider({ contestId, children, instructions = false }: { contestId: string; children: ReactNode; instructions?: boolean }) {
+type Props = { contestId: string; children: ReactNode; instructions?: boolean };
+
+export function ContestTranslationsProvider(props: Props) {
+  return <TranslationSession key={JSON.stringify([props.contestId, !!props.instructions])} {...props} />;
+}
+
+function TranslationSession({ contestId, children, instructions = false }: Props) {
   const scope = instructions ? "instructions" : "questions";
   const { t } = useTranslation("contest");
   const { showToast } = useToast();
   const [state, setState] = useState<ContestTranslationState | null>(null);
   const [busy, setBusy] = useState(false);
-  const request = useRef(0);
+  const read = useRef<AbortController | null>(null);
+  const mounted = useRef(false);
   const batch = useRef<Set<string> | null>(null);
   const latest = useRef<ContestTranslationState | null>(null);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
@@ -68,51 +56,64 @@ export function ContestTranslationsProvider({ contestId, children, instructions 
   }, [instructions, showToast, t]);
 
   const refresh = useCallback(async () => {
-    if (!contestId) return;
-    const id = ++request.current;
+    if (!contestId || !mounted.current) return;
+    read.current?.abort();
+    const controller = new AbortController();
+    read.current = controller;
     try {
-      const next = await getContestTranslations(contestId, undefined, scope);
-      if (id === request.current) apply(next);
+      const next = await getContestTranslations(contestId, controller.signal, scope);
+      if (!controller.signal.aborted) apply(next);
     } catch {
-      if (id === request.current && !state) showToast({ kind: "error", title: t("translations.loadFailed") });
+      if (!controller.signal.aborted && !latest.current) {
+        showToast({ kind: "error", title: t("translations.loadFailed") });
+      }
+    } finally {
+      if (read.current === controller) read.current = null;
     }
-    // `state` only decides whether a first load failed; do not re-create refresh for every poll.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [contestId, apply, showToast, t, scope]);
 
-  const active = Boolean(state?.questions.some((q) => q.versions.some(inProgress)));
   useEffect(() => {
+    mounted.current = true;
     void refresh();
+    return () => {
+      mounted.current = false;
+      read.current?.abort();
+    };
   }, [refresh]);
-  useEffect(() => {
-    const timer = setInterval(() => void refresh(), active ? ACTIVE_POLL_MS : IDLE_POLL_MS);
-    return () => clearInterval(timer);
-  }, [active, refresh]);
+
+  const active = state?.questions.some((q) => q.versions.some(inProgress));
+  useContestPolling(async () => {
+    // A slow read must still finish when jobs are polled every second.
+    if (!read.current) await refresh();
+  }, { intervalMs: active ? ACTIVE_POLL_MS : IDLE_POLL_MS, background: true });
 
   const start = useCallback(async (next: ContestTranslationBatch) => {
     setBusy(true);
     try {
       const result = await startContestTranslations(contestId, next, scope);
-      request.current++;
+      if (!mounted.current) return true;
+      read.current?.abort();
       batch.current = new Set(result.questions.flatMap((q) =>
         q.versions.filter(inProgress).map((v) => `${q.id}:${v.language}`)));
       apply(result);
       return true;
     } catch {
-      showToast({ kind: "error", title: t("translations.saveFailed") });
+      if (mounted.current) showToast({ kind: "error", title: t("translations.saveFailed") });
       return false;
     } finally {
-      setBusy(false);
+      if (mounted.current) setBusy(false);
     }
   }, [apply, contestId, showToast, t, scope]);
 
   const save = useCallback(async (change: ContestTranslationChange) => {
     try {
       const result = await saveContestTranslation(contestId, change, scope);
-      request.current++;
+      if (!mounted.current) return true;
+      read.current?.abort();
       apply(result);
       return true;
     } catch (error) {
+      if (!mounted.current) return false;
       const conflict = errorStatus(error) === 409;
       showToast({ kind: conflict ? "warning" : "error", title: t(conflict ? "translations.conflict" : "translations.saveFailed") });
       if (conflict) await refresh();
@@ -144,5 +145,5 @@ export function ContestTranslationsProvider({ contestId, children, instructions 
     refresh,
   }), [instructions, state, busy, start, saveFields, save, refresh]);
 
-  return <Context.Provider value={value}>{children}</Context.Provider>;
+  return <ContestTranslationsContext.Provider value={value}>{children}</ContestTranslationsContext.Provider>;
 }

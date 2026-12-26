@@ -1,7 +1,5 @@
 import {
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -18,21 +16,7 @@ import type {
   EventFeedItem,
 } from "@/core/entities/contest.entity";
 
-interface ContestAdminContextType {
-  participants: ContestParticipant[];
-  participantsLoaded: boolean;
-  participantsStale: boolean;
-  eventFeed: EventFeedItem[];
-  /** True only during the first automatic load; false once data has arrived at least once. */
-  initialLoading: boolean;
-  isRefreshing: boolean;
-  refreshParticipants: () => Promise<void>;
-  refreshAdminData: () => Promise<void>;
-}
-
-const ContestAdminContext = createContext<ContestAdminContextType | undefined>(
-  undefined
-);
+import ContestAdminContext from "./ContestAdminContext";
 
 /**
  * Skip state updates when polling returns a list that's structurally
@@ -102,6 +86,15 @@ const AdminDataProvider = ({
   autoLoad = true,
   loadEvents = false,
 }: ContestAdminProviderProps) => {
+  const lifetime = useRef<AbortController | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    lifetime.current = controller;
+    return () => {
+      lifetime.current = null;
+      controller.abort();
+    };
+  }, []);
   const rosterRequests = useRef({ issued: 0, settled: 0 });
   const [participantsStale, setParticipantsStale] = useState(false);
   const [participantsLoaded, setParticipantsLoaded] = useState(false);
@@ -111,12 +104,13 @@ const AdminDataProvider = ({
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   const refreshParticipants = useCallback(async () => {
-    if (!contestId) return;
+    const signal = lifetime.current?.signal;
+    if (!contestId || !signal) return;
 
     const request = ++rosterRequests.current.issued;
     try {
-      const participantsData = await getContestParticipants(contestId);
-      if (request < rosterRequests.current.settled) return;
+      const participantsData = await getContestParticipants(contestId, signal);
+      if (signal.aborted || request < rosterRequests.current.settled) return;
       rosterRequests.current.settled = request;
       setParticipantsStale(false);
       setParticipantsLoaded(true);
@@ -124,7 +118,7 @@ const AdminDataProvider = ({
         sameParticipantSnapshot(prev, participantsData) ? prev : participantsData,
       );
     } catch (err) {
-      if (request < rosterRequests.current.settled) return;
+      if (signal.aborted || request < rosterRequests.current.settled) return;
       rosterRequests.current.settled = request;
       setParticipantsStale(true);
       console.error("Failed to fetch contest participants:", err);
@@ -132,30 +126,36 @@ const AdminDataProvider = ({
   }, [contestId]);
 
   const refreshExamEvents = useCallback(async () => {
-    if (!contestId) return;
+    const signal = lifetime.current?.signal;
+    if (!contestId || !signal) return;
 
     try {
-      setEventFeed(await getExamEventFeed(contestId));
+      const events = await getExamEventFeed(contestId, signal);
+      if (!signal.aborted) setEventFeed(events);
     } catch (err) {
-      console.error("Failed to fetch contest exam events:", err);
+      if (!signal.aborted) console.error("Failed to fetch contest exam events:", err);
     }
   }, [contestId]);
 
   const refreshAdminData = useCallback(async () => {
-    if (!contestId) return;
+    const signal = lifetime.current?.signal;
+    if (!contestId || !signal) return;
 
     setIsRefreshing(true);
     try {
       // Only refresh the journal when the current panel consumes it.
       await Promise.all([refreshParticipants(), ...(loadEvents ? [refreshExamEvents()] : [])]);
     } finally {
-      setIsRefreshing(false);
+      if (!signal.aborted) setIsRefreshing(false);
     }
   }, [contestId, loadEvents, refreshExamEvents, refreshParticipants]);
 
   useEffect(() => {
     if (!autoLoad || !contestId) return;
-    void refreshParticipants().finally(() => setInitialLoading(false));
+    const signal = lifetime.current?.signal;
+    void refreshParticipants().finally(() => {
+      if (!signal?.aborted) setInitialLoading(false);
+    });
   }, [autoLoad, contestId, refreshParticipants]);
 
   useEffect(() => {
@@ -191,15 +191,3 @@ const AdminDataProvider = ({
     </ContestAdminContext.Provider>
   );
 };
-
-export const useContestAdmin = (): ContestAdminContextType => {
-  const context = useContext(ContestAdminContext);
-  if (context === undefined) {
-    throw new Error(
-      "useContestAdmin must be used within a ContestAdminProvider"
-    );
-  }
-  return context;
-};
-
-export default ContestAdminContext;

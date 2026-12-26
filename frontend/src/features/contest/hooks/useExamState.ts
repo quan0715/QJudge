@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ExamModeState, ExamStatusType } from "@/core/entities/contest.entity";
 import { isFullscreen } from "@/infrastructure/browser/fullscreen";
 import { syncAnticheatPhaseWithExamStatus } from "@/features/contest/anticheat/orchestrator";
@@ -21,31 +21,29 @@ export function useExamState({
   isBypassed,
   requestFullscreen,
 }: UseExamStateProps) {
-  const [examState, setExamState] = useState<ExamModeState>({
-    isActive: false,
-    isLocked: false,
+  const examState = useMemo<ExamModeState>(() => ({
+    isActive: examStatus === "in_progress" && !!isExamMonitored && !isBypassed,
+    isLocked: examStatus === "locked",
+    lockReason,
     violationCount: 0,
-  });
-  const [showUnlockNotification, setShowUnlockNotification] = useState(false);
-  const previousStatusRef = useRef(examStatus);
+  }), [examStatus, isExamMonitored, isBypassed, lockReason]);
+  const [transition, setTransition] = useState({ contestId, examStatus, show: false });
+  if (transition.contestId !== contestId || transition.examStatus !== examStatus) {
+    setTransition({
+      contestId,
+      examStatus,
+      show: transition.contestId === contestId && transition.examStatus === "locked" && examStatus === "paused",
+    });
+  }
 
   useEffect(() => {
     syncAnticheatPhaseWithExamStatus(contestId, examStatus);
-    const wasLocked = previousStatusRef.current === "locked";
-    setExamState({
-      isActive: examStatus === "in_progress" && !!isExamMonitored && !isBypassed,
-      isLocked: examStatus === "locked",
-      lockReason,
-      violationCount: 0,
-    });
-    if (wasLocked && examStatus === "paused") setShowUnlockNotification(true);
-    previousStatusRef.current = examStatus;
-  }, [contestId, examStatus, isBypassed, isExamMonitored, lockReason]);
+  }, [contestId, examStatus]);
 
   const handleUnlockContinue = useCallback(async () => {
-    setShowUnlockNotification(false);
+    setTransition(current => ({ ...current, show: false }));
     if (!isFullscreen()) await requestFullscreen().catch(() => undefined);
   }, [requestFullscreen]);
 
-  return { examState, showUnlockNotification, handleUnlockContinue };
+  return { examState, showUnlockNotification: transition.show, handleUnlockContinue };
 }

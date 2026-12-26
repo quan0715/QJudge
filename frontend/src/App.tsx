@@ -26,7 +26,7 @@ import {
   RequirePendingOnboarding,
   RequireCompletedOnboarding,
 } from "@/features/auth/components/RouteGuards";
-import { SettingsDialogProvider } from "@/features/auth/contexts/SettingsDialogContext";
+import { SettingsDialogProvider } from "@/features/auth/contexts/SettingsDialogProvider";
 import SettingsDialogHost from "@/features/auth/components/SettingsDialogHost";
 import UserPreferencesHydrator from "@/features/auth/components/UserPreferencesHydrator";
 import {
@@ -51,7 +51,7 @@ const ChatStandalonePage = lazy(() => import("@/features/chatbot/components/Chat
 
 // Context providers
 import { ApiErrorProvider, ToastProvider, ContentLanguageProvider } from "@/shared/contexts";
-import { PageHeaderActionsProvider } from "@/features/app/contexts/PageHeaderActionsContext";
+import { PageHeaderActionsProvider } from "@/features/app/contexts/PageHeaderActionsProvider";
 import { QJudgeCopilotProvider } from "@/features/chatbot/contexts/QJudgeCopilotProvider";
 import { WorkspaceProvider } from "@/features/app/contexts/WorkspaceContext";
 import { ThemeProvider } from "@/shared/ui/theme/ThemeContext";

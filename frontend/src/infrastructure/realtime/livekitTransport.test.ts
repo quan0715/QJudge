@@ -10,8 +10,8 @@ const sdk = vi.hoisted(() => {
   };
 
   class FakeRoom {
-    listeners = new Map<string, Array<(...args: any[]) => void>>();
-    remoteParticipants = new Map<string, any>();
+    listeners = new Map<string, Array<(...args: unknown[]) => void>>();
+    remoteParticipants = new Map<string, { identity: string; videoTrackPublications: ReadonlyMap<string, unknown> }>();
     localParticipant = {
       publishTrack: state.publishTrack,
       unpublishTrack: state.unpublishTrack,
@@ -21,22 +21,22 @@ const sdk = vi.hoisted(() => {
       state.rooms.push(this);
     }
 
-    on(event: string, listener: (...args: any[]) => void) {
+    on(event: string, listener: (...args: unknown[]) => void) {
       const listeners = this.listeners.get(event) ?? [];
       listeners.push(listener);
       this.listeners.set(event, listeners);
       return this;
     }
 
-    emit(event: string, ...args: any[]) {
+    emit(event: string, ...args: unknown[]) {
       for (const listener of this.listeners.get(event) ?? []) listener(...args);
     }
 
-    connect(...args: any[]) {
+    connect(...args: unknown[]) {
       return state.connect(...args);
     }
 
-    disconnect(...args: any[]) {
+    disconnect(...args: unknown[]) {
       return state.disconnect(...args);
     }
   }

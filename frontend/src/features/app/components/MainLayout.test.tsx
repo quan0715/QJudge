@@ -33,26 +33,26 @@ const renderPath = (path: string) =>
   );
 
 describe("MainLayout", () => {
-  it.each(["", "/solve", "/solve/a", "/report"])("uses the exam shell for the exam page, solve and the report (%s)", suffix => {
+  it.each(["", "/solve", "/solve/a", "/report"])("uses the exam shell for the exam page, solve and the report (%s)", async suffix => {
     renderPath("/classrooms/c1/contest/x" + suffix);
-    expect(screen.getByTestId("exam-shell")).toBeVisible();
+    expect(await screen.findByTestId("exam-shell")).toBeVisible();
   });
 
-  it("omits the app sidebar on /classrooms/:id and /classrooms/:id/", () => {
+  it("omits the app sidebar on /classrooms/:id and /classrooms/:id/", async () => {
     const first = renderPath("/classrooms/c1");
-    expect(screen.getByTestId("workspace-shell")).toHaveAttribute("data-omit-sidebar", "true");
+    expect(await screen.findByTestId("workspace-shell")).toHaveAttribute("data-omit-sidebar", "true");
     first.unmount();
 
     renderPath("/classrooms/c1/");
-    expect(screen.getByTestId("workspace-shell")).toHaveAttribute("data-omit-sidebar", "true");
+    expect(await screen.findByTestId("workspace-shell")).toHaveAttribute("data-omit-sidebar", "true");
   });
 
-  it("keeps the app sidebar on contest admin and question banks", () => {
+  it("keeps the app sidebar on contest admin and question banks", async () => {
     const first = renderPath("/classrooms/c1/contest/x/admin");
-    expect(screen.getByTestId("workspace-shell")).toHaveAttribute("data-omit-sidebar", "false");
+    expect(await screen.findByTestId("workspace-shell")).toHaveAttribute("data-omit-sidebar", "false");
     first.unmount();
 
     renderPath("/question-banks");
-    expect(screen.getByTestId("workspace-shell")).toHaveAttribute("data-omit-sidebar", "false");
+    expect(await screen.findByTestId("workspace-shell")).toHaveAttribute("data-omit-sidebar", "false");
   });
 });

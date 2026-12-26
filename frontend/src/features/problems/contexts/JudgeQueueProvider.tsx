@@ -1,3 +1,4 @@
+import { isSubmissionInProgress } from "@/core/config/status.config";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useSubmissionApi } from "@/features/submissions/useSubmissionApi";
 import { getTestRunProgress, testRun } from "@/infrastructure/api/repositories/problem.repository";
@@ -31,7 +32,7 @@ const fromSubmission = (data: SubmissionDetail): RunUpdate => ({
   remoteId: data.id,
   createdAt: data.createdAt,
   result: transformSubmissionToResult(data),
-  status: data.status === "pending" || data.status === "judging" ? "polling" : "complete",
+  status: isSubmissionInProgress(data.status) ? "polling" : "complete",
   queued: data.status === "pending",
 });
 // test_run_status reports a failed run as 500 and an expired one as 404; anything else is retried.
@@ -137,7 +138,7 @@ export function JudgeQueueProvider({ userId, onJudged, children }: {
           await Promise.all(tracked.map(async (run) => {
             const row = results.find((item) => item.id === run.remoteId);
             if (!row) return;
-            if (row.status === "pending" || row.status === "judging") settle(run.key, { queued: row.status === "pending" });
+            if (isSubmissionInProgress(row.status)) settle(run.key, { queued: row.status === "pending" });
             else await fetchDetail(run);
           }));
         } catch { failed = true; }

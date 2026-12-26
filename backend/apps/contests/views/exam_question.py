@@ -1,12 +1,11 @@
 """ContestExamQuestionViewSet."""
-import logging
 
 from django.db import transaction
 from django.utils import timezone
 from django.db.models import F, Max
 from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action
-from rest_framework.exceptions import APIException, PermissionDenied, ValidationError as DRFValidationError
+from rest_framework.exceptions import PermissionDenied, ValidationError as DRFValidationError
 from rest_framework.response import Response
 from django.shortcuts import get_object_or_404
 
@@ -29,11 +28,8 @@ from ..serializers import (
 )
 from ..permissions import can_manage_contest
 from ..services.participation import require_exam_assignment
-from ..services.export_service import (
-    ExportValidationError,
-    build_paper_exam_sheet_response,
-    parse_scale,
-)
+from .export_response import export_failure, export_options
+from ..services.export_service import build_paper_exam_sheet_response
 from ..services.question_edit_lock import (
     has_exam_attempts,
     lock_contest_for_question_edit,
@@ -44,8 +40,6 @@ from ..services.activity_log import log_contest_activity
 from ..services.paper_sections import paper_questions
 from ..services.question_kinds import parse_kind_filter
 from .exam_validation_response import build_device_conflict_response_for_view
-
-logger = logging.getLogger(__name__)
 
 
 class ContestExamQuestionViewSet(viewsets.ModelViewSet):
@@ -421,22 +415,13 @@ class ContestExamQuestionViewSet(viewsets.ModelViewSet):
         contest = self._get_contest()
         self._ensure_admin_permission(contest)
 
-        mode = request.query_params.get("mode", "question")
-        language = request.query_params.get("language", "zh-TW")
-        scale = parse_scale(request.query_params.get("scale", "1.0"))
-        include_answer_area = request.query_params.get("include_answer_area", "false").lower() == "true"
-
+        params = request.query_params
         try:
             return build_paper_exam_sheet_response(
                 contest=contest,
-                mode=mode,
-                language=language,
-                scale=scale,
-                include_answer_area=include_answer_area,
+                mode=params.get("mode", "question"),
+                include_answer_area=params.get("include_answer_area", "false").lower() == "true",
+                **export_options(params),
             )
-        except ExportValidationError as exc:
-            logger.warning("Paper exam export validation error: %s", exc)
-            raise DRFValidationError("Export validation failed")
         except Exception as exc:
-            logger.exception("Failed to generate paper exam sheet: %s", exc)
-            raise APIException("Failed to generate paper exam sheet")
+            return export_failure(exc, "paper exam sheet")
