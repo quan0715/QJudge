@@ -102,10 +102,6 @@ vi.mock("@/features/app/contexts/PageHeaderActionsContext", () => ({
   usePageHeaderActions: () => mocks.setPageHeaderActions,
 }));
 
-vi.mock("@/features/contest/hooks", () => ({
-  useContestRuntimeMode: () => ({ isRuntime: false }),
-}));
-
 describe("PaperExamAnsweringScreen contest refresh ownership", () => {
   beforeEach(() => {
     Element.prototype.scrollIntoView = vi.fn();

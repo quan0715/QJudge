@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { isIndividualJudging } from "../../../domain/studentExamStatus";
 import type { ContestDetail, ExamQuestion } from "@/core/entities/contest.entity";
@@ -38,6 +38,9 @@ const CONTEST_STATE_REFRESH_INTERVAL_MS = 30_000;
 /** What the dashboard outside answering time reads: answers, results, the class summary and the clock. */
 export function useStudentOverviewData(contest: ContestDetail, onRefreshContest?: () => Promise<void>) {
   const { t } = useTranslation("contest");
+  const loadError = useEffectEvent((questionsFailed: boolean) => questionsFailed
+    ? t("studentDashboard.errors.questionsLoadFailed", "題目資料暫時無法載入")
+    : t("studentDashboard.errors.answersLoadFailed", "作答紀錄暫時無法載入"));
   const [localNow, setNowMs] = useState(() => Date.now());
   const [paperData, setPaperData] = useState<PaperExamDashboardData>(EMPTY_PAPER_DATA);
   const [scoreSummary, setScoreSummary] = useState<ExamDashboardSummaryDto | null>(null);
@@ -108,12 +111,9 @@ export function useStudentOverviewData(contest: ContestDetail, onRefreshContest?
       setPaperData({
         loading: false,
         // A failed answer load must not read as "every question unanswered".
-        error:
-          questionsResult.status === "rejected"
-            ? t("studentDashboard.errors.questionsLoadFailed", "題目資料暫時無法載入")
-            : answersResult.status === "rejected"
-              ? t("studentDashboard.errors.answersLoadFailed", "作答紀錄暫時無法載入")
-              : null,
+        error: questionsResult.status === "rejected" || answersResult.status === "rejected"
+          ? loadError(questionsResult.status === "rejected")
+          : null,
         questions:
           questionsResult.status === "fulfilled" ? questionsResult.value.slice().sort((a, b) => a.order - b.order) : [],
         answers: answersResult.status === "fulfilled" && !published ? (answersResult.value as ExamAnswer[]) : [],
@@ -124,8 +124,6 @@ export function useStudentOverviewData(contest: ContestDetail, onRefreshContest?
     return () => {
       cancelled = true;
     };
-    // `t` is stable for a mounted dashboard; reloading on it would refetch for nothing.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [contest.contestType, contest.id, contest.resultsPublished, reloadKey, shouldLoadPaperData]);
 
   useEffect(() => {

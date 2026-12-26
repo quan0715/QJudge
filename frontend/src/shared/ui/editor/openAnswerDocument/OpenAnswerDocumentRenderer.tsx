@@ -1,4 +1,4 @@
-import katex from "katex";
+import { Formula } from "./Formula";
 import { useMemo } from "react";
 
 import type {
@@ -10,25 +10,8 @@ import { normalizeOpenAnswerDocument } from "./openAnswerDocument";
 import styles from "./OpenAnswerDocumentEditor.module.scss";
 
 function MathView({ latex, display = false }: { latex: string; display?: boolean }) {
-  const html = useMemo(() => {
-    if (!latex) return "";
-    try {
-      return katex.renderToString(latex, {
-        throwOnError: false,
-        displayMode: display,
-      });
-    } catch {
-      return latex;
-    }
-  }, [latex, display]);
-
   if (!latex) return null;
-  return (
-    <span
-      className={styles.mathRender}
-      dangerouslySetInnerHTML={{ __html: html }}
-    />
-  );
+  return <span className={styles.mathRender}><Formula latex={latex} display={display} /></span>;
 }
 
 function InlineView({ node }: { node: OpenInlineNode }) {

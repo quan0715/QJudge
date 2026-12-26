@@ -243,7 +243,13 @@
     },
     "tour": {
       "writing": "＋ または段落の先頭で / を入力して文章・コード・数式を挿入します。矢印で元に戻す・やり直す操作ができます。コード内では Tab で字下げし、最終行で ↓ を押すと文章に戻ります。",
-      "paperRail": "問題にフラグを付けたり、前後の問題に移動したり、試験の説明を確認できます。"
+      "paperRail": "問題にフラグを付けたり、前後の問題に移動したり、試験の説明を確認できます。",
+      "clock": "残り時間と提出期限を確認できます",
+      "hand-in": "提出前に未解答の問題や印を付けた問題を確認できます",
+      "paper": "ここで問題を読んで解答します",
+      "questions": "問題番号を選ぶと、その問題に移動します",
+      "rail": "試験の説明や順位表を確認し、プログラミング言語とエディターを設定できます",
+      "tools": "表示モードや言語を切り替えたり、このガイドをもう一度見たりできます"
     },
     "coding": {
       "output": "出力",
@@ -324,7 +330,12 @@
       "sending": "送信中",
       "runHint": "入力して実行",
       "submitProblem": "問題 {{label}} を提出して採点",
-      "testProblem": "問題 {{label}} をテスト（採点なし）"
+      "testProblem": "問題 {{label}} をテスト（採点なし）",
+      "again": "もう一度提出しますか？",
+      "confirm": "提出を確定",
+      "judging": "採点中",
+      "pending": "前回提出したコードを採点中です",
+      "status": "結果"
     },
     "overview": {
       "info": {
@@ -335,9 +346,89 @@
         "paper": "筆記試験",
         "hours": "時間",
         "duration": "時間",
-        "title": "試験情報"
+        "title": "試験情報",
+        "admission": "受験票",
+        "admissionQr": "受験票のQRコード",
+        "checkIn": "入室受付",
+        "checkedIn": "入室確認済み",
+        "date": "日付",
+        "fullscreen": "全画面で解答",
+        "monitoring": "試験監督",
+        "no": "いいえ",
+        "notCheckedIn": "入室未確認",
+        "rejoin": "再入室可",
+        "yes": "はい"
+      },
+      "downloadProof": "提出証明書をダウンロード",
+      "downloadReport": "成績レポートをダウンロード",
+      "questions": {
+        "accepted": "正解",
+        "answered": "解答済み",
+        "attempted": "不正解",
+        "full": "満点",
+        "partial": "部分点",
+        "unanswered": "未解答",
+        "zero": "得点なし"
+      },
+      "receipt": {
+        "answered": "解答済み",
+        "answers": "解答状況",
+        "checkIn": "入室受付",
+        "checkOut": "退室受付",
+        "done": "完了",
+        "handIn": "答案を提出",
+        "spent": "解答時間",
+        "start": "解答開始"
+      },
+      "results": {
+        "average": "クラス平均",
+        "distribution": "クラスの得点分布",
+        "full": "満点の問題数",
+        "gap": "平均との差",
+        "median": "中央値",
+        "perQuestion": "問題別の得点",
+        "solved": "正解数",
+        "total": "合計点",
+        "you": "あなた"
+      },
+      "sections": {
+        "announcements": "お知らせ",
+        "receipt": "答案の提出履歴",
+        "submissions": "提出履歴"
       }
-    }
+    },
+    "back": "授業に戻る",
+    "darkMode": "ダークモードに切り替え",
+    "editorSettings": "エディター設定",
+    "examSettings": "試験設定",
+    "fontSize": "文字サイズ",
+    "help": "画面の使い方",
+    "info": "説明",
+    "language": "言語",
+    "lightMode": "ライトモードに切り替え",
+    "page": {
+      "bar": "試験画面",
+      "classAverage": "クラス平均",
+      "examNotes": "試験の説明",
+      "openReport": "成績レポートを表示",
+      "questionCompare": "問題別の得点とクラス平均",
+      "questionShares": "問題別の得点分布",
+      "score": "成績",
+      "sections": "セクション",
+      "startsIn": "試験開始まで",
+      "timeLeft": "残り時間",
+      "tipYou": "あなたの得点",
+      "yourScore": "あなたの成績",
+      "yourTotal": "あなたの合計点"
+    },
+    "programmingLanguage": "プログラミング言語",
+    "qr": "自分のQRコード",
+    "replay": "操作ガイドをもう一度見る",
+    "resizeOutput": "テスト欄の高さを調整",
+    "resizeStatement": "問題欄の幅を調整",
+    "settings": "設定",
+    "startsAt": "{{time}} 開始",
+    "tabSize": "インデント幅"
   },
   "seating": {
     "exclusions": "座席割り当ての対象外を管理",
@@ -453,8 +544,6 @@
     "horizon": " · 最終終了時刻 {{time}}",
     "opens": "受験開始",
     "lastStart": "開始期限",
-    "title": "非同期試験",
-    "window": "受験開始期間",
     "latest": "開始期限",
     "pickDate": "日付を選択",
     "invalid": "開始期限は受付開始より後にしてください。",
@@ -465,7 +554,6 @@
     "limit": "1人の解答時間",
     "unit": "分",
     "limitHint": "試験開始から計時し、時間切れで自動提出されます。",
-    "example": "{{start}}に開始した場合、{{finish}}に自動提出されます。",
     "minutes": "1人あたりの時間（分）",
     "collecting": "時間切れです。提出を確認しています",
     "precheck": "開始期限 {{time}} · 制限時間 {{minutes}}分",
@@ -476,7 +564,22 @@
     "preStartDeadline": "{{time}}までに解答を開始してください",
     "timeLimit": "制限時間 {{minutes}}分",
     "autoSubmit": "自動提出時刻",
-    "remaining": "解答残り時間 {{time}}"
+    "remaining": "解答残り時間 {{time}}",
+    "applyTiming": "変更を確定",
+    "changeFailed": "試験日時を変更できませんでした。試験の状態を再度確認してください。",
+    "conflict": "他のユーザーが試験日時を変更しました。最新の設定を読み込んで再度確認してください。",
+    "entryClosed": "入室受付終了",
+    "entryEnds": "入室締切まであと {{left}}",
+    "fixedEnd": "全員の答案は {{time}} に一斉に提出されます。",
+    "flexibleEnd": "学生は {{time}} までに試験を開始してください。開始時点から制限時間いっぱいまで解答できます。",
+    "lastFinish": "最終提出時刻 {{time}}",
+    "open": "受付中",
+    "reload": "最新の試験日時を読み込む",
+    "retryChange": "変更できませんでした。もう一度お試しください。",
+    "startBefore": "{{time}} までに解答を開始してください。",
+    "timingLocked": "すでに解答を開始した学生がいるため、受験時間の方式は変更できません。",
+    "toFixed": "固定時間制に変更",
+    "toFlexible": "自由開始制に変更"
   },
   "examWorkspace": {
     "spotlight": {
@@ -1167,7 +1270,20 @@
       "resultsTable": "成績表",
       "settings": "試験の設定",
       "submissions": "提出一覧",
-      "gradeWorkbench": "採点ワークベンチ"
+      "gradeWorkbench": "採点ワークベンチ",
+      "backToClassroom": "クラスルームに戻る",
+      "quickAction": {
+        "compose": "問題を編集",
+        "continueGrading": "採点を続ける（{{count}} 件）",
+        "events": "異常イベントを確認",
+        "exportScores": "ファイルを書き出す",
+        "gradeOverview": "採点状況",
+        "handleAppeals": "異議申し立てに対応（{{count}} 件）",
+        "liveProctor": "リアルタイム監督を開始",
+        "publish": "公開設定",
+        "publishResults": "成績を確認して公開",
+        "viewResults": "成績レポートを表示"
+      }
     }
   },
   "access": {
@@ -3402,6 +3518,15 @@
       "ariaLabel": "コンテスト情報タブ",
       "records": "回答記録",
       "rules": "ルール"
+    },
+    "appeal": {
+      "create": "異議を申し立てる",
+      "view": "異議申し立てを確認"
+    },
+    "scorePolicy": {
+      "excluded": "採点対象外",
+      "fullMarks": "全員に満点を付与",
+      "redistribute": "配点を再分配"
     }
   },
   "studentStatus": {
@@ -3709,21 +3834,6 @@
   "workspace": {
     "loading": "試験を読み込み中",
     "retry": "再試行",
-    "header": {
-      "back": "コースに戻る",
-      "expandList": "問題リストを展開",
-      "collapseList": "問題リストを折りたたむ",
-      "fallbackTitle": "試験",
-      "previewMode": "試行",
-      "previewNotSaved": "解答は保存されません"
-    },
-    "rail": {
-      "overview": "概要",
-      "questions": "問題",
-      "announcements": "お知らせ",
-      "review": "解答内容",
-      "standings": "順位表"
-    },
     "questionList": {
       "title": "問題",
       "count": "{{count}} 問",
@@ -3777,59 +3887,21 @@
       "timeProgress": "試験時間の進行状況",
       "itemProgress": "{{done}} / {{total}} 問"
     },
-    "announcements": {
-      "title": "お知らせ",
-      "description": "試験中のお知らせはここに表示されます。",
-      "loading": "お知らせを読み込み中",
-      "failed": "お知らせを読み込めませんでした",
-      "empty": "お知らせはありません"
-    },
-    "review": {
-      "title": "解答内容",
-      "codingSummary": "{{total}} 問中 {{answered}} 問正解。問題を展開すると提出履歴と結果を確認できます。",
-      "paperSummary": "{{total}} 問中 {{answered}} 問解答済み。サーバーへの保存を示すものではありません。",
-      "emptyTitle": "まだ解答を始めていません",
-      "emptyDescription": "解答を始めると各問題の状態が表示されます。",
-      "questionTitle": "第 {{label}} 問",
-      "points": "点",
-      "submissionCount": "提出 {{count}} 回",
-      "resume": "解答を続ける",
-      "resumeLabel": "解答を続ける：{{title}}",
-      "noSubmissions": "提出履歴はありません。テストまたは提出後に結果が表示されます。",
-      "recordsDescription": "解答記録、得点、採点コメントがここに表示されます。",
-      "published": "成績公開済み",
-      "unpublished": "成績未公開"
-    },
     "standings": {
       "detail": "得点 {{score}} / {{max}} · 提出 {{attempts}} 回",
       "title": "順位表",
-      "description": "得点、正解数、ペナルティ時間の順に並びます。",
-      "refresh": "更新",
-      "refreshing": "更新中",
-      "loading": "順位表を読み込み中",
       "failed": "順位表を読み込めませんでした",
       "empty": "順位データはありません",
-      "emptyDescription": "正解が出るとここに表示されます。",
       "rank": "順位",
       "student": "受験者",
       "solved": "正解",
       "score": "得点"
     },
     "tour": {
-      "helpLabel": "Help：操作ガイド",
       "next": "次へ",
       "previous": "戻る",
       "done": "完了",
-      "close": "ガイドを閉じる",
-      "overview": "試験情報やルールを確認できます。試験の状態に応じて、開始・再開・提出の操作も概要に表示されます。",
-      "questions": "ここから解答画面と問題一覧を開きます。ガイドを閉じてから、解答したい問題を選んでください。",
-      "listTitle": "問題一覧",
-      "list": "このボタンで問題一覧を開閉します。一覧から問題を切り替え、各問の状態を確認できます。閉じると解答スペースが広がります。",
-      "answerTitle": "解答エリア",
-      "codingAnswer": "問題を読んでからエディターでコードを書きます。テスト後はコードを提出し、判定結果を確認してください。テストの実行だけでは提出されません。",
-      "paperAnswer": "問題を読み、形式に応じて解答を選択または入力します。問題を切り替える前に保存状態を確認し、試験を提出する前に解答内容を見直してください。",
-      "review": "各問の解答状態と閲覧可能な解答履歴を確認できます。試験を提出する前に解答漏れがないか確認してください。",
-      "standings": "ランキングが公開されている場合、順位と得点を確認できます。表示内容はコンテストの設定によって異なります。"
+      "close": "ガイドを閉じる"
     }
   },
   "gradeAppeal": {
@@ -3885,7 +3957,9 @@
     "refreshList": "異議申立て一覧を更新",
     "empty": "成績への異議申立てはまだありません。",
     "lastMessage": "最新のメッセージ",
-    "view": "異議申立てを表示"
+    "view": "異議申立てを表示",
+    "markClosed": "異議申し立ての対応完了",
+    "markOpen": "異議申し立て中"
   },
   "action": {
     "loading": "接続しています…",
