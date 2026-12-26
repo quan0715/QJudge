@@ -8,7 +8,7 @@ from django.utils.crypto import salted_hmac
 
 from apps.contests.models import Contest, ExamStatus
 from apps.contests.permissions import MANAGER_SCOPE_ROLES, get_contest_scope_role
-from apps.contests.services.coding_score import acceptance_timing, counted_score
+from apps.contests.coding_score import acceptance_timing, counted_score
 from apps.contests.services.participation import attempted_participants
 from apps.question_bank.models import ContestQuestionBinding, QuestionAsset
 from apps.question_bank.problem_labels import label_for_contest_problem_order

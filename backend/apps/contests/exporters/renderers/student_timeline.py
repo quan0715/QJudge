@@ -3,7 +3,7 @@ from datetime import timedelta
 
 from django.utils import timezone
 
-from apps.contests.services.coding_score import counted_score
+from apps.contests.coding_score import counted_score
 from apps.submissions.models import Submission
 
 

@@ -7,7 +7,7 @@ from typing import List, Optional, Dict
 from django.db.models import Prefetch
 
 from ..models import Contest
-from ..services.coding_score import acceptance_timing, counted_score
+from ..coding_score import acceptance_timing, counted_score
 from apps.problems.models import CodingProblem, TestCase
 from apps.question_bank.models import ContestQuestionBinding, QuestionAsset
 from apps.question_bank.problem_labels import label_for_contest_problem_order
