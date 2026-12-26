@@ -1,15 +1,4 @@
-/**
- * Pure utility to map slim ExamAnswerGrading[] + ExamQuestion[] → GradingAnswerRow[].
- *
- * Previously consumed the fat ExamAnswerDetail DTO which duplicated question_*
- * and participant name fields on every row. Switched to the slim projection
- * (backend `?projection=grading`) so this now joins question info via
- * `questions` and participant names via `participantMap`.
- */
-import type {
-  ExamQuestion,
-  ExamQuestionType,
-} from "@/core/entities/contest.entity";
+import type { ExamQuestion } from "@/core/entities/contest.entity";
 import type { ExamAnswerGrading } from "@/infrastructure/api/repositories/examAnswers.repository";
 import type { GradingAnswerRow } from "./gradingTypes";
 
@@ -21,15 +10,11 @@ export function buildGradingRows(
   participantMap?: Map<string, { username: string; displayName: string }>,
 ): GradingAnswerRow[] {
   const labels = buildPaperQuestionLabels(questions);
-  const questionsMap = new Map<string, ExamQuestion>();
-  questions.forEach((q, i) =>
-    questionsMap.set(q.id, { ...q, order: q.order ?? i }),
-  );
-
+  const questionsMap = new Map(questions.map(q => [q.id, q]));
   return allAnswers.map((a) => {
     const q = questionsMap.get(a.questionId);
-    const qIdx = q ? q.order : 0;
-    const qType: ExamQuestionType = q?.questionType ?? "short_answer";
+    if (!q) throw new Error("The exam questions and answers do not match. Reload the exam.");
+    const qType = q.questionType;
     const isAuto =
       qType === "true_false" ||
       qType === "single_choice" ||
@@ -46,18 +31,18 @@ export function buildGradingRows(
       studentUsername,
       studentDisplayName,
       questionId: a.questionId,
-      questionIndex: qIdx + 1,
+      questionIndex: q.order + 1,
       questionLabel: labels.get(a.questionId)?.label,
-      questionGroupId: q?.groupId,
-      questionPrompt: q?.gradingPrompt ?? q?.prompt ?? "",
-      questionExplanation: q?.explanation ?? "",
-      questionExplanationDocument: q?.explanationDocument ?? null,
+      questionGroupId: q.groupId,
+      questionPrompt: q.gradingPrompt ?? q.prompt ?? "",
+      questionExplanation: q.explanation ?? "",
+      questionExplanationDocument: q.explanationDocument ?? null,
       questionType: qType,
-      answerFormat: q?.answerFormat,
-      questionOptions: q?.options ?? [],
-      maxScore: q?.score ?? 0,
-      effectiveMaxScore: q?.effectiveMaxScore,
-      scorePolicy: q?.scorePolicy ?? "normal",
+      answerFormat: q.answerFormat,
+      questionOptions: q.options ?? [],
+      maxScore: q.score,
+      effectiveMaxScore: q.effectiveMaxScore,
+      scorePolicy: q.scorePolicy ?? "normal",
       answerContent: a.answer,
       score: a.score,
       feedback: a.feedback ?? "",
@@ -65,8 +50,8 @@ export function buildGradingRows(
       gradedAt: a.gradedAt,
       isAiGraded: a.isAiGraded,
       isAutoGraded: isAuto && a.score !== null,
-      correctAnswer: q?.correctAnswer ?? null,
-      referenceAnswerDocument: q?.referenceAnswerDocument ?? null,
+      correctAnswer: q.correctAnswer ?? null,
+      referenceAnswerDocument: q.referenceAnswerDocument ?? null,
     };
   });
 }

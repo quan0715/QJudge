@@ -44,8 +44,6 @@ export interface GradingAnswerRow {
   /** Correct answer for objective questions; null for subjective. */
   correctAnswer: unknown;
   referenceAnswerDocument?: OpenAnswerDocument | null;
-  /** True if this is a placeholder row for a student who didn't submit. */
-  isAbsent?: boolean;
 }
 
 /** Per-question progress stats. */

@@ -1,4 +1,7 @@
-import { Time, FitToScreen, Laptop, Screen, Video, User, WarningAltFilled, Avatar, ChevronLeft, ArrowRight, Button, Choice, MediaPreview, CheckItem as CheckRow, WizardLayout } from "@popcornt/ui";
+import { Time, Laptop, Screen, Video, WarningAltFilled, Avatar, ChevronLeft, ArrowRight, Button, Choice, WizardLayout } from "@popcornt/ui";
+import { useContestPolling } from "../../hooks/useContestPolling";
+import { usePrecheckEnvironment } from "./usePrecheckEnvironment";
+import { PrecheckChecklist, CapturePreview, PrecheckActionIcon } from "./PrecheckChecklist";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
 import { formatEntryTime } from "../../domain/examOverview";
 import React, { useState, useEffect, useCallback, useRef } from "react";
@@ -8,10 +11,7 @@ import { useQuestionLanguage } from "@/shared/ui/questionLanguage/useQuestionLan
 import { useTranslation } from "react-i18next";
 import MarkdownRenderer from "@/shared/ui/markdown/MarkdownRenderer";
 import { Notice } from "@/shared/ui/kit";
-import {
-  isExamFullscreen,
-  observeExamDisplayMode,
-} from "../../anticheat/fullscreenAdapter";
+import { isExamFullscreen } from "../../anticheat/fullscreenAdapter";
 import { useExamSessionFlow } from "@/features/contest/hooks/useExamSessionFlow";
 import {
   markExamPrecheckPassed,
@@ -19,36 +19,18 @@ import {
   syncExamPrecheckGateByStatus,
 } from "@/features/contest/anticheat/examPrecheckGate";
 import {
-  clearPrecheckScreenShareHandoff,
-  setPrecheckScreenShareHandoff,
-  peekPrecheckScreenShareHandoff,
-} from "@/features/contest/anticheat/screenShareHandoffStore";
-import {
-  clearPrecheckWebcamHandoff,
-  setPrecheckWebcamHandoff,
-  peekPrecheckWebcamHandoff,
-} from "@/features/contest/anticheat/webcamHandoffStore";
-import {
   getClassroomContestAdminPath,
   getClassroomContestDashboardPath,
   getExamPreviewSolvePath,
 } from "@/features/contest/domain/contestRoutePolicy";
 import { getContestTypeModule } from "@/features/contest/modules/registry";
-import { setAnticheatPhase } from "@/features/contest/anticheat/orchestrator";
 import {
-  applyPreflightFailureToEnvChecks,
-  type CheckItem,
-  createEligibilityChecks,
-  createEnvironmentChecks,
+  checkLabels,
+  eligibilityChecks,
+  type PreflightValidationFailure,
   groupEligibilityChecks,
   groupEnvironmentChecks,
   environmentRowId,
-  interactionError,
-  type EnvironmentCheckFilter,
-  checkLabels,
-  runEnvChecks,
-  inspectDisplays,
-  updateCheck,
   runStartPreflightValidation,
 } from "./precheckEnvironment";
 import { useContestAnticheatConfig } from "@/features/contest/hooks/useContestAnticheatConfig";
@@ -57,55 +39,15 @@ import {
   detectAnticheatCapability,
   resolveDeviceMonitoringPlan,
 } from "@/features/contest/domain/anticheatModulePolicy";
-import {
-  requestUserMediaVideo,
-  supportsUserMediaApi,
-} from "@/features/contest/anticheat/mediaApi";
-import { isStreamHealthy, isStreamLive } from "@/features/contest/anticheat/mediaStreamHealth";
 import { useMediaQuery } from "@/shared/hooks/useMediaQuery";
-import { checkGraphicsEnvironment } from "@/features/contest/detectors/graphicsEnvironmentCheck";
 import { ExamStartSequence } from "./ExamStartSequence";
 import { EntryAttribution, ExamEntry, EntryPreferences } from "./ExamEntryPresentation";
 import styles from "./ExamPrecheck.module.scss";
-
-const ATTENDANCE_READY_CHECK_IN_STATUSES = new Set(["photo_confirmed", "teacher_assisted"]);
 
 interface ExamPrecheckScreenProps {
   preview?: boolean;
 }
 
-// The handoff owns the tracks. A preview must never consume or stop them.
-function CapturePreview({ source, label }: { source: "screen" | "webcam"; label: string }) {
-  const [stream, setStream] = useState<MediaStream | null>(null);
-  const video = useRef<HTMLVideoElement>(null);
-  useEffect(() => {
-    const capture = source === "screen" ? peekPrecheckScreenShareHandoff() : peekPrecheckWebcamHandoff();
-    if (!capture || !isStreamLive(capture)) return;
-    const track = capture.getVideoTracks()[0];
-    const ended = () => setStream(null);
-    setStream(capture);
-    track.addEventListener("ended", ended);
-    return () => track.removeEventListener("ended", ended);
-  }, [source]);
-
-  useEffect(() => {
-    const player = video.current;
-    if (!player || !stream) return;
-    player.srcObject = stream;
-    return () => { player.srcObject = null; };
-  }, [stream]);
-
-  return stream ? (
-    <MediaPreview state="ready" className={styles.preview}>
-      <video ref={video} aria-label={label} autoPlay muted playsInline />
-    </MediaPreview>
-  ) : null;
-}
-
-const checkIcons: Record<string, typeof Laptop> = {
-  device: Laptop, shareScreen: Screen,
-  webcam: Video, fullscreen: FitToScreen, eligibility: User,
-};
 const steps = ["identity", "rules", "environment", "confirm"] as const;
 type PreparationStep = typeof steps[number];
 
@@ -186,142 +128,28 @@ const ExamPrecheckScreen: React.FC<ExamPrecheckScreenProps> = ({ preview = false
   const agreed = acceptedRules === rulesKey;
   const consentComplete = resuming || (captureAgreed && agreed);
   const [currentStep, setCurrentStep] = useState<PreparationStep>("identity");
-  const [checks, setChecks] = useState<CheckItem[]>(() => createEligibilityChecks(t));
-  const checkFilter: EnvironmentCheckFilter = {
-    requireScreenShare: monitoringPlan.precheck.requireScreenShare,
-    requireSingleMonitor: monitoringPlan.precheck.requireSingleMonitor,
-    enableWebcam: monitoringPlan.precheck.enableWebcam,
-  };
-  const [envChecks, setEnvChecks] = useState<CheckItem[]>(() => createEnvironmentChecks(t, checkFilter));
-  const [envTestRunning, setEnvTestRunning] = useState(false);
-
-  useEffect(() => {
-    const localized = createEnvironmentChecks(t, {
-      requireScreenShare: checkFilter.requireScreenShare,
-      requireSingleMonitor: checkFilter.requireSingleMonitor,
-      enableWebcam: checkFilter.enableWebcam,
-    });
-    setEnvChecks(previous => {
-      if (previous.length !== localized.length || previous.some((item, i) => item.id !== localized[i].id)) return localized;
-      return previous.map((item, i) => ({ ...item, label: localized[i].label }));
-    });
-  }, [checkFilter.requireScreenShare, checkFilter.requireSingleMonitor, checkFilter.enableWebcam, t]);
   const [startedContestId, setStartedContestId] = useState<string | null>(null);
-  const [phase, setPhase] = useState<"ready" | "preparing" | "starting">("ready");
-  const [startGuardError, setStartGuardError] = useState<string | null>(null);
-  // The start effect depends on values that change identity every render, so
-  // without this a re-render during the request would start the exam again.
-  const startingRef = useRef(false);
-  const lastInteractionAtRef = useRef<number>(0);
   const labelsByStatus = checkLabels(t);
-
-  const requestMonitorScreenShare = useCallback(async (): Promise<{
-    granted: boolean;
-    displaySurface: string | null;
-    detail: string;
-  }> => {
-    if (!navigator.mediaDevices?.getDisplayMedia) {
-      return {
-        granted: false,
-        displaySurface: null,
-        detail: t("precheck.environment.errors.browserNotSupported"),
-      };
-    }
-    try {
-      const stream = await navigator.mediaDevices.getDisplayMedia({
-        video: true,
-        audio: false,
-      });
-      const track = stream.getVideoTracks()[0];
-      const settings = (track?.getSettings?.() || {}) as MediaTrackSettings & {
-        displaySurface?: string;
-      };
-      const displaySurface = settings.displaySurface;
-
-      setPrecheckScreenShareHandoff(stream);
-
-      return {
-        granted: true,
-        displaySurface: displaySurface ?? null,
-        detail:
-          displaySurface === "monitor"
-            ? t("precheck.environment.checks.sharing")
-            : t("precheck.environment.errors.notMonitor"),
-      };
-    } catch {
-      clearPrecheckScreenShareHandoff(true);
-      return {
-        granted: false,
-        displaySurface: null,
-        detail: t("precheck.environment.errors.sharingFailed"),
-      };
-    }
-  }, [t]);
-
-  const requestWebcamCapture = useCallback(async (): Promise<{
-    granted: boolean;
-    detail: string;
-  }> => {
-    if (!supportsUserMediaApi()) {
-      return {
-        granted: false,
-        detail: t("precheck.environment.errors.webcamUnsupported", "此瀏覽器不支援 Webcam。"),
-      };
-    }
-    try {
-      const stream = await requestUserMediaVideo();
-      if (!isStreamHealthy(stream)) {
-        stream.getTracks().forEach((t) => t.stop());
-        clearPrecheckWebcamHandoff(true);
-        return {
-          granted: false,
-          detail: t("precheck.environment.errors.webcamFailed", "Webcam 無法使用，請重新授權。"),
-        };
-      }
-      setPrecheckWebcamHandoff(stream);
-      return {
-        granted: true,
-        detail: t("precheck.environment.checks.webcam", "Webcam"),
-      };
-    } catch {
-      clearPrecheckWebcamHandoff(true);
-      return {
-        granted: false,
-        detail: t("precheck.environment.errors.webcamFailed", "Webcam 無法使用，請重新授權。"),
-      };
-    }
-  }, [t]);
-
-  // Initialize precheck phase and clear stale handoffs once per route entry.
-  useEffect(() => {
-    if (!contestId) return;
-    if (!preview) {
-      setAnticheatPhase(contestId, "PRECHECK");
-    }
-    clearPrecheckScreenShareHandoff(true);
-    clearPrecheckWebcamHandoff(true);
-    return () => {
-      if (preview) {
-        clearPrecheckScreenShareHandoff(true);
-        clearPrecheckWebcamHandoff(true);
-      }
-    };
-  }, [contestId, preview]);
+  const [preparing, setPreparing] = useState(false);
+  const [startGuardError, setStartGuardError] = useState<string | null>(null);
+  const {
+    envChecks, envTestRunning, nextCheck, sharingPassed, cameraPassed,
+    resetEnvironment, runEnvironmentChecks, failCheck,
+  } = usePrecheckEnvironment({
+    contestId, preview, preparing, requirements: monitoringPlan.precheck,
+    active: currentStep === "environment" && monitoringPlan.allowed,
+  });
+  const envAllPass = !nextCheck;
+  const activeId = nextCheck ? environmentRowId(nextCheck.id) : "fullscreen";
 
   // A change of candidate or required sources invalidates the previous grant.
   useEffect(() => {
     if (acceptedCapture === null || captureAgreed) return;
     setAcceptedCapture(null);
     setAcceptedRules(null);
-    clearPrecheckScreenShareHandoff(true);
-    clearPrecheckWebcamHandoff(true);
-    setEnvChecks(createEnvironmentChecks(t, {
-      requireScreenShare: checkFilter.requireScreenShare,
-      requireSingleMonitor: checkFilter.requireSingleMonitor,
-      enableWebcam: checkFilter.enableWebcam,
-    }));
+    resetEnvironment();
     setStartGuardError(null);
-  }, [acceptedCapture, captureAgreed, checkFilter.requireScreenShare, checkFilter.requireSingleMonitor, checkFilter.enableWebcam, t]);
+  }, [acceptedCapture, captureAgreed, resetEnvironment]);
 
   // Keep precheck-gate in sync with server status.
   useEffect(() => {
@@ -339,121 +167,16 @@ const ExamPrecheckScreen: React.FC<ExamPrecheckScreenProps> = ({ preview = false
   }, [contest, contestId, getPostPrecheckRoute, navigate, preview]);
 
   const entryInitialized = useRef<string | null>(null);
-  // Step 1: Participation & submission verification
+  const checks = contest ? eligibilityChecks(t, contest, preview) : [];
+  const eligible = !!contest && checks.every(item => item.status === "pass");
   useEffect(() => {
-    if (!contest) return;
-    const attendanceRequired = preview
-      ? !contest.attendancePatrol && !!(contest.attendanceCheckEnabled || contest.attendanceStatus?.attendanceRequired)
-      : !!contest.attendanceStatus?.attendanceRequired;
-    const attendanceReady =
-      preview ||
-      ATTENDANCE_READY_CHECK_IN_STATUSES.has(
-        contest.attendanceStatus?.checkInStatus ?? "",
-      );
-
-    const eligibility = createEligibilityChecks(t, { requireAttendance: attendanceRequired }).map<CheckItem>((item) => {
-      if (item.id === "participation") {
-        return preview || contest.examStatus
-          ? { ...item, status: "pass", detail: t("precheck.eligibility.status.passed") }
-          : { ...item, status: "fail", detail: t("precheck.eligibility.status.failed") };
-      }
-      if (item.id === "submitted") {
-        if (!preview && contest.examStatus === "submitted") {
-          return contest.allowMultipleJoins
-            ? { ...item, status: "pass", detail: t("precheck.eligibility.status.submittedAllowed") }
-            : { ...item, status: "fail", detail: t("precheck.eligibility.status.submittedDenied") };
-        }
-        return { ...item, status: "pass", detail: t("precheck.eligibility.status.noSubmission") };
-      }
-      if (item.id === "attendance") {
-        return attendanceReady
-          ? {
-              ...item,
-              status: "pass",
-              detail: t("precheck.eligibility.status.attendancePassed", "已完成考試簽到。"),
-            }
-          : {
-              ...item,
-              status: "fail",
-              detail: t("precheck.eligibility.status.attendanceRequired", "請先在競賽主頁完成簽到。"),
-            };
-      }
-      return item;
-    });
-    setChecks(eligibility);
-    if (entryInitialized.current !== contest.id) {
-      entryInitialized.current = contest.id;
-      if (!preview) {
-        const resume = contest.examStatus === "in_progress" || contest.examStatus === "paused";
-        if (resume && eligibility.every(item => item.status === "pass")) setCurrentStep("environment");
-      }
-    }
-  }, [contest, preview, t]);
+    if (!contest || entryInitialized.current === contest.id) return;
+    entryInitialized.current = contest.id;
+    if (resuming && eligible) setCurrentStep("environment");
+  }, [contest, resuming, eligible]);
 
   const needsAttendance = checks.some(item => item.id === "attendance" && item.status === "fail");
-  useEffect(() => {
-    if (!needsAttendance || preview) return;
-    const timer = window.setInterval(() => {
-      if (!document.hidden) void refreshContest();
-    }, 3000);
-    return () => window.clearInterval(timer);
-  }, [needsAttendance, preview, refreshContest]);
-  const eligible = checks.every((c) => c.status === "pass");
-
-  useEffect(() => {
-    const markInteracted = () => {
-      lastInteractionAtRef.current = Date.now();
-    };
-    document.addEventListener("pointerdown", markInteracted, true);
-    document.addEventListener("keydown", markInteracted, true);
-    return () => {
-      document.removeEventListener("pointerdown", markInteracted, true);
-      document.removeEventListener("keydown", markInteracted, true);
-    };
-  }, []);
-
-  const nextCheck = envChecks.find(item => item.status !== "pass");
-  useEffect(() => {
-    if (currentStep !== "environment" || !monitoringPlan.allowed || envTestRunning || !nextCheck) return;
-    if (nextCheck.id === "interaction" && (nextCheck.status === "pending" || nextCheck.status === "blocked")) {
-      const error = interactionError(t, lastInteractionAtRef.current);
-      updateCheck(setEnvChecks, "interaction", error ? "fail" : "pass", error);
-      return;
-    }
-    if (nextCheck.status !== "pending") return;
-    if (nextCheck.id === "graphics") {
-      const { failure } = checkGraphicsEnvironment();
-      updateCheck(setEnvChecks, "graphics", failure ? "fail" : "pass",
-        failure ? t(`precheck.environment.errors.${failure}`) : undefined);
-    } else if (nextCheck.id === "singleMonitor") {
-      let cancelled = false;
-      void inspectDisplays(t).then(result => {
-        if (!cancelled && result) updateCheck(setEnvChecks, "singleMonitor", result.status, result.detail);
-      });
-      return () => { cancelled = true; };
-    }
-  }, [currentStep, monitoringPlan.allowed, envTestRunning, nextCheck?.id, nextCheck?.status, t]);
-
-  const runEnvironmentChecks = async () => {
-    if (!nextCheck || envTestRunning) return;
-    await runEnvChecks({
-      t,
-      envTestRunning,
-      requireScreenShare: monitoringPlan.precheck.requireScreenShare,
-      requireSingleMonitor: monitoringPlan.precheck.requireSingleMonitor,
-      requireWebcam: monitoringPlan.precheck.requireWebcam,
-      enableWebcam: monitoringPlan.precheck.enableWebcam,
-      checkId: nextCheck.id,
-      requestMonitorScreenShare,
-      requestWebcamCapture,
-      lastInteractionAt: lastInteractionAtRef.current,
-      setStartGuardError,
-      setEnvChecks,
-      setEnvTestRunning,
-    });
-  };
-
-  const envAllPass = envChecks.every((c) => c.status === "pass");
+  useContestPolling(async () => { await refreshContest(); }, { intervalMs: needsAttendance ? 3000 : undefined });
 
   // Keep the next action visible inside the checklist as previews expand.
   const activeRow = useRef<HTMLDivElement>(null);
@@ -464,218 +187,47 @@ const ExamPrecheckScreen: React.FC<ExamPrecheckScreenProps> = ({ preview = false
       activeRow.current?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
     });
     return () => cancelAnimationFrame(frame);
-  }, [currentStep, envTestRunning, nextCheck?.id, nextCheck?.status, phase]);
+  }, [currentStep, envTestRunning, nextCheck?.id, nextCheck?.status, preparing]);
 
-  // Watch both captures even if the student returns to an earlier step.
-  const sharingPassed = envChecks.some(item => item.id === "shareScreen" && item.status === "pass");
-  const cameraPassed = envChecks.some(item => item.id === "webcam" && item.status === "pass");
-  useEffect(() => {
-    if (phase !== "ready") return;
-    const watch = (id: "shareScreen" | "webcam", stream: MediaStream | null) => {
-      const lost = () => {
-        const screen = id === "shareScreen";
-        const detail = screen
-          ? t("precheck.environment.errors.sharingInterrupted")
-          : t("precheck.environment.errors.webcamFailed");
-        if (screen) clearPrecheckScreenShareHandoff(true);
-        else clearPrecheckWebcamHandoff(true);
-        setEnvChecks(items => items.map(item =>
-          item.id === id ? { ...item, status: "fail", detail } : item
-        ));
-      };
-      if (!stream) {
-        lost();
-        return;
-      }
-      const track = stream.getVideoTracks()[0];
-      // Calling track.stop() (including handoff expiry) need not fire ended.
-      const verify = () => {
-        if (!(id === "webcam" ? isStreamHealthy(stream) : isStreamLive(stream))) lost();
-      };
-      track?.addEventListener("ended", lost);
-      const timer = window.setInterval(verify, 1000);
-      verify();
-      return () => {
-        track?.removeEventListener("ended", lost);
-        window.clearInterval(timer);
-      };
-    };
-    const unwatchScreen = sharingPassed && watch("shareScreen", peekPrecheckScreenShareHandoff());
-    const unwatchCamera = cameraPassed && watch("webcam", peekPrecheckWebcamHandoff());
-    return () => {
-      if (unwatchScreen) unwatchScreen();
-      if (unwatchCamera) unwatchCamera();
-    };
-  }, [sharingPassed, cameraPassed, phase, t]);
-
-  const fullscreenPassed = envChecks.some((item) => item.id === "fullscreen" && item.status === "pass");
-  useEffect(() => {
-    if (!fullscreenPassed || phase !== "ready") return;
-    const verify = () => {
-      if (isExamFullscreen()) return;
-      const detail = t("precheck.environment.errors.fullscreenFailed");
-      applyPreflightFailureToEnvChecks({ checkId: "fullscreen", detail }, setEnvChecks, setEnvTestRunning, t);
-    };
-    document.addEventListener("fullscreenchange", verify);
-    const unsubscribe = observeExamDisplayMode(verify);
-    verify();
-    return () => {
-      document.removeEventListener("fullscreenchange", verify);
-      unsubscribe();
-    };
-  }, [fullscreenPassed, phase, t]);
-
-  const attendanceStatus = contest?.attendanceStatus;
-  const handleStart = () => {
-    setStartGuardError(null);
-    if (
-      !preview &&
-      attendanceStatus?.attendanceRequired &&
-      !ATTENDANCE_READY_CHECK_IN_STATUSES.has(attendanceStatus.checkInStatus)
-    ) {
-      setStartGuardError(t("precheck.eligibility.status.attendanceRequired", "請先在競賽主頁完成簽到。"));
-      setCurrentStep("identity");
+  const startExam = async () => {
+    if (!eligible || !consentComplete || !monitoringPlan.allowed || !envAllPass) {
+      setPreparing(false);
       return;
     }
-    if (!monitoringPlan.allowed) {
-      const firstMissing = monitoringPlan.missingEnabledSources[0];
-      const detail =
-        firstMissing === "screen_share"
-          ? t("precheck.environment.errors.browserNotSupported")
-          : t("precheck.environment.errors.webcamUnsupported", "此瀏覽器不支援 Webcam。");
-      setStartGuardError(detail);
+    const retry = (failure: PreflightValidationFailure) => {
+      failCheck(failure);
+      setStartGuardError(failure.detail);
       setCurrentStep("environment");
-      return;
+      setPreparing(false);
+    };
+    const { failure, observation, checkedAt } = await runStartPreflightValidation(t, monitoringPlan.precheck);
+    if (failure) return retry(failure);
+
+    const started =
+      preview ||
+      startedContestId === contestId ||
+      await startSession({
+        precheck: {
+          ...observation,
+          policy_version: anticheatConfig?.integrityRun?.registrySnapshot?.version,
+          checks: envChecks.map((item) => ({ id: item.id, status: item.status })),
+          device: entryDeviceMetadata,
+        },
+        precheck_client_occurred_at_ms: checkedAt,
+      });
+    if (!started || !contestId) { setPreparing(false); return; }
+    if (!preview) {
+      setStartedContestId(contestId);
     }
-    setPhase("preparing");
+    if (!isExamFullscreen()) {
+      return retry({ checkId: "fullscreen", detail: t("precheck.environment.errors.fullscreenFailed") });
+    }
+    if (!preview) markExamPrecheckPassed(contestId);
+    navigate(getPostPrecheckRoute(), { replace: preview });
   };
 
   useEffect(() => {
-    if (phase === "starting" && (!eligible || !consentComplete)) {
-      setCurrentStep(eligible && captureAgreed ? "rules" : "identity");
-      setPhase("ready");
-      return;
-    }
-    if (phase !== "starting") {
-      startingRef.current = false;
-      return;
-    }
-    if (startingRef.current) return;
-    startingRef.current = true;
-    (async () => {
-      const { failure: validationFailure, observation } =
-        await runStartPreflightValidation(t, {
-          requireScreenShare: monitoringPlan.precheck.requireScreenShare,
-          requireSingleMonitor: monitoringPlan.precheck.requireSingleMonitor,
-          requireWebcam: monitoringPlan.precheck.requireWebcam,
-          enableWebcam: monitoringPlan.precheck.enableWebcam,
-        });
-      if (validationFailure) {
-        applyPreflightFailureToEnvChecks(
-          validationFailure,
-          setEnvChecks,
-          setEnvTestRunning,
-          t
-        );
-        setStartGuardError(validationFailure.detail);
-        setCurrentStep("environment");
-        setPhase("ready");
-        return;
-      }
-      // Hand the observation to the server so a passed pre-check leaves an
-      // auditable record instead of only a sessionStorage flag.
-      const started =
-        preview ||
-        startedContestId === contestId ||
-        await startSession({
-          precheck: {
-            ...observation,
-            policy_version: anticheatConfig?.integrityRun?.registrySnapshot?.version,
-            checks: envChecks.map((item) => ({ id: item.id, status: item.status })),
-            device: entryDeviceMetadata,
-          },
-          precheck_client_occurred_at_ms: Date.now(),
-        });
-      if (!started || !contestId) { setPhase("ready"); return; }
-      if (!preview) {
-        setStartedContestId(contestId);
-      }
-      if (!isExamFullscreen()) {
-        const detail = t("precheck.environment.errors.fullscreenFailed");
-        applyPreflightFailureToEnvChecks({ checkId: "fullscreen", detail }, setEnvChecks, setEnvTestRunning, t);
-        setStartGuardError(detail);
-        setCurrentStep("environment");
-        setPhase("ready");
-        return;
-      }
-      if (preview) {
-        clearPrecheckScreenShareHandoff(true);
-        clearPrecheckWebcamHandoff(true);
-        navigate(getPostPrecheckRoute(), { replace: true });
-        return;
-      }
-      markExamPrecheckPassed(contestId);
-      navigate(getPostPrecheckRoute());
-    })();
-  }, [
-    preview,
-    phase,
-    eligible,
-    consentComplete,
-    captureAgreed,
-    startedContestId,
-    contestId,
-    monitoringPlan.precheck.enableWebcam,
-    monitoringPlan.precheck.requireScreenShare,
-    monitoringPlan.precheck.requireSingleMonitor,
-    monitoringPlan.precheck.requireWebcam,
-    getPostPrecheckRoute,
-    navigate,
-    startSession,
-    t,
-    anticheatConfig?.integrityRun?.registrySnapshot?.version,
-    entryDeviceMetadata,
-    envChecks,
-  ]);
-
-  const checkStates = { pending: "pending", running: "checking", pass: "success", fail: "error", blocked: "error" } as const;
-  const activeId = nextCheck ? environmentRowId(nextCheck.id) : "fullscreen";
-  const ActionIcon = checkIcons[activeId] ?? ArrowRight;
-  const requirementKeys: Record<string, string> = { shareScreen: "sharing", webcam: "webcam" };
-  const renderCheckList = (items: CheckItem[]) => (
-    <div className={styles.checkList}>
-      {items.map((item) => {
-        const Icon = checkIcons[item.id] ?? User;
-        const hint = requirementKeys[item.id];
-        const detail = item.status === "pass"
-          ? item.id === "webcam" ? item.detail : undefined
-          : item.detail || (hint && t(`precheck.environment.requirements.${hint}`));
-        return (
-          <CheckRow
-            key={item.id}
-            className={styles.checkItem}
-            ref={item.id === activeId ? activeRow : undefined}
-            leading={<Icon size={24} />}
-            current={item.id === activeId}
-            label={item.label}
-            state={checkStates[item.status]}
-            message={labelsByStatus[item.status]}
-          >
-            {detail && <p className={styles.checkDetail}>{detail}</p>}
-            {item.status === "pass" && item.id === "shareScreen" && (
-              <CapturePreview source="screen" label={t("precheck.environment.checks.sharing")} />
-            )}
-            {item.status === "pass" && item.id === "webcam" && (
-              <CapturePreview source="webcam" label={item.label} />
-            )}
-          </CheckRow>
-        );
-      })}
-    </div>
-  );
-
-  useEffect(() => {
-    if (phase !== "ready" || currentStep === "identity") return;
+    if (preparing || currentStep === "identity") return;
     if (!eligible || (!resuming && !captureAgreed)) {
       setCurrentStep("identity");
     } else if (currentStep !== "rules" && !resuming && !agreed) {
@@ -683,11 +235,11 @@ const ExamPrecheckScreen: React.FC<ExamPrecheckScreenProps> = ({ preview = false
     } else if (currentStep === "confirm" && (!envAllPass || !monitoringPlan.allowed)) {
       setCurrentStep("environment");
     }
-  }, [currentStep, phase, resuming, captureAgreed, agreed, eligible, envAllPass, monitoringPlan.allowed]);
+  }, [currentStep, preparing, resuming, captureAgreed, agreed, eligible, envAllPass, monitoringPlan.allowed]);
 
-  if (phase !== "ready") {
+  if (preparing) {
     return <ExamStartSequence title={contest?.name ?? ""} coding={contest?.contestType === "coding"}
-      onStart={() => setPhase("starting")} />;
+      onStart={startExam} />;
   }
 
   const exam = contest?.name || t("precheck.title");
@@ -804,9 +356,9 @@ const ExamPrecheckScreen: React.FC<ExamPrecheckScreenProps> = ({ preview = false
                 ) : (
                   <Button
                     size="lg" kind="primary"
-                    icon={compact ? undefined : <ActionIcon aria-hidden="true" />} iconPosition="after"
+                    icon={compact ? undefined : <PrecheckActionIcon id={activeId} />} iconPosition="after"
                     data-testid="precheck-environment-primary-btn"
-                    onClick={runEnvironmentChecks}
+                    onClick={() => { setStartGuardError(null); void runEnvironmentChecks(); }}
                     disabled={envTestRunning}
                   >
                     {envTestRunning
@@ -819,7 +371,7 @@ const ExamPrecheckScreen: React.FC<ExamPrecheckScreenProps> = ({ preview = false
                   size="lg" kind="primary" icon={compact ? undefined : <ArrowRight />} iconPosition="after"
                   data-testid="precheck-confirm-start-btn"
                   disabled={loading || !eligible || !envAllPass || !monitoringPlan.allowed || !consentComplete}
-                  onClick={handleStart}
+                  onClick={() => { setStartGuardError(null); setPreparing(true); }}
                 >
                   {t(continuing ? "precheck.resume" : "precheck.startExam")}
                 </Button>
@@ -845,9 +397,7 @@ const ExamPrecheckScreen: React.FC<ExamPrecheckScreenProps> = ({ preview = false
                     const checked = event.currentTarget.checked;
                     setAcceptedCapture(checked ? captureKey : null);
                     if (!checked) {
-                      clearPrecheckScreenShareHandoff(true);
-                      clearPrecheckWebcamHandoff(true);
-                      setEnvChecks(createEnvironmentChecks(t, checkFilter));
+                      resetEnvironment();
                       setStartGuardError(null);
                     }
                   }}
@@ -855,7 +405,7 @@ const ExamPrecheckScreen: React.FC<ExamPrecheckScreenProps> = ({ preview = false
                   {t("precheck.sharingConsent")}
                 </Choice>
               )}
-              {!eligible && renderCheckList(groupEligibilityChecks(checks, t))}
+              {!eligible && <PrecheckChecklist items={groupEligibilityChecks(checks, t)} />}
             </div>
           )}
 
@@ -932,7 +482,7 @@ const ExamPrecheckScreen: React.FC<ExamPrecheckScreenProps> = ({ preview = false
           {currentStep === "environment" && monitoringPlan.allowed && (
             <div className={styles.stepContent} key="environment" role="region"
               aria-label={t("precheck.steps.environment")} tabIndex={0}>
-              {renderCheckList(groupEnvironmentChecks(envChecks, t))}
+              <PrecheckChecklist items={groupEnvironmentChecks(envChecks, t)} activeId={activeId} activeRow={activeRow} />
             </div>
           )}
 

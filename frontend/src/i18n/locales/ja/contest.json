@@ -3052,7 +3052,6 @@
         "pending": "未確認",
         "checking": "チェック中...",
         "monitorCount": "{{count}} 個のモニター",
-        "optionalSkipped": "Webcam は未有効（任意）",
         "retry": "再テスト",
         "start": "テスト開始"
       },

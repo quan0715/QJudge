@@ -897,11 +897,12 @@ class ExamAnswerGradeTests(ExamAnswerTestBase):
             'contests:contest-exam-answers-grade-answer',
             kwargs={'contest_pk': self.contest.id, 'pk': answer.id},
         )
-        grade = self.client.post(
-            grade_url,
-            {'score': 18, 'feedback': 'ok'},
-            format='json',
-        )
+        with self.captureOnCommitCallbacks(execute=True):
+            grade = self.client.post(
+                grade_url,
+                {'score': 18, 'feedback': 'ok'},
+                format='json',
+            )
         self.assertEqual(grade.status_code, status.HTTP_200_OK)
 
         second = self.client.get(detail_url, {'question_id': str(self.q_essay.id)})

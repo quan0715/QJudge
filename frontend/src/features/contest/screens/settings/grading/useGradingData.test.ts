@@ -18,7 +18,9 @@ vi.mock("@/infrastructure/api/repositories/examAnswers.repository", () => ({
   getAllExamAnswersForGrading: vi.fn(), gradeExamAnswer: vi.fn(),
 }));
 vi.mock("@/infrastructure/api/repositories/examQuestions.repository", () => ({
-  getExamQuestions: vi.fn().mockResolvedValue([]),
+  getExamQuestions: vi.fn().mockResolvedValue(["q1", "new-question", "old-question"].map((id, order) => ({
+    id, order, questionType: "essay", score: 10, prompt: id,
+  }))),
 }));
 
 beforeEach(() => {
@@ -110,6 +112,15 @@ it("ignores a previous contest's delayed answers", async () => {
   expect(result.current.answers[0].id).toBe("new-answer");
 });
 
+
+it("reports a mismatched answer instead of inventing a zero-point question", async () => {
+  context.contest.contestType = "paper_exam";
+  vi.mocked(getAllExamAnswersForGrading).mockResolvedValue({ data: [{ id: "a", questionId: "missing" }] } as never);
+  const { result } = renderHook(() => useGradingData());
+  await waitFor(() => expect(result.current.loading).toBe(false));
+  expect(result.current.error).toMatch(/do not match/);
+  expect(result.current.questionProgress).toEqual([]);
+});
 
 it("reuses question definitions while polling fresh scores", async () => {
   context.contest.contestType = "paper_exam";

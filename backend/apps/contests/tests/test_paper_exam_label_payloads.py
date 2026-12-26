@@ -9,7 +9,7 @@ from unittest.mock import MagicMock
 import pytest
 
 from apps.contests.models import ExamAnswer, ExamQuestion
-from apps.contests.services import exam_scoring, export_service, participant_dashboard
+from apps.contests.services import exam_answer_dashboard, exam_scoring, export_service, participant_dashboard
 from apps.contests.views import exam_answer
 
 
@@ -60,7 +60,7 @@ def paper(monkeypatch):
         average_score=0, median_score=0, max_total_score=40, buckets=[],
     )
     service = MagicMock(return_value=scoring, round_score=exam_scoring.ExamScoringService.round_score)
-    for module in (exam_scoring, export_service, exam_answer):
+    for module in (exam_scoring, export_service, exam_answer_dashboard):
         monkeypatch.setattr(module, "ExamScoringService", service)
     return contest, questions
 
@@ -99,7 +99,7 @@ def test_dashboard_labels_are_computed_before_subjective_filter(paper, monkeypat
     monkeypatch.setattr(exam_answer, "can_manage_contest", lambda user, contest: True)
     participants = MagicMock()
     participants.values.return_value = []
-    monkeypatch.setattr(view, "_attempted_participants_qs", lambda contest: participants)
+    monkeypatch.setattr(exam_answer_dashboard, "attempted_participants", lambda contest: participants)
     request = SimpleNamespace(user=object(), query_params={"kind": "subjective"})
 
     response = view.dashboard_summary(request, contest_pk=contest.id)
@@ -119,8 +119,8 @@ def test_published_student_summary_limits_questions_to_class_averages(paper, mon
     monkeypatch.setattr(exam_answer.ContestParticipant.objects, "filter", lambda **kwargs: membership)
     participants = MagicMock()
     participants.values.return_value = []
-    monkeypatch.setattr(view, "_attempted_participants_qs", lambda contest: participants)
-    scoring = exam_answer.ExamScoringService(contest)
+    monkeypatch.setattr(exam_answer_dashboard, "attempted_participants", lambda contest: participants)
+    scoring = exam_answer_dashboard.ExamScoringService(contest)
     scoring.get_question_stats.return_value["q1"].average_score = 7.5
 
     response = view.dashboard_summary(SimpleNamespace(user=object(), query_params={}), contest_pk=contest.id)

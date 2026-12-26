@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
@@ -234,8 +234,8 @@ describe("grading workbench", () => {
     const client = new QueryClient();
     const key = ["exam-dashboard-summary", "exam"];
     client.setQueryData(key, { graded: 1, pending: 1 });
-    const pending = Promise.withResolvers<void>();
-    mocks.gradeAnswer.mockReturnValueOnce(pending.promise);
+    let finish!: () => void;
+    mocks.gradeAnswer.mockReturnValueOnce(new Promise<void>(resolve => { finish = resolve; }));
     let flush: (() => Promise<void>) | null = null;
     render(<QueryClientProvider client={client}><MemoryRouter initialEntries={["/?grading_question=a&grading_student=s1"]}>
       <ContestGradingWorkbenchScreen registerBeforeLeave={(fn) => { flush = fn; }} />
@@ -247,7 +247,7 @@ describe("grading workbench", () => {
     const left = vi.fn();
     const leaving = flush!().then(left);
     expect(left).not.toHaveBeenCalled();
-    pending.resolve();
+    finish();
     await leaving;
     await waitFor(() => expect(client.getQueryState(key)?.isInvalidated).toBe(true));
   });
@@ -481,6 +481,21 @@ describe("grade appeals in the workbench", () => {
     student_id: "s2" as unknown as number, student_username: "s2", status: "open", waiting_for: "staff",
     created_at: "2026-11-01T00:00:00Z", closed_at: null, closed_by: null, last_message_at: "2026-11-02T00:00:00Z",
   } as GradeAppeal;
+
+  it("does not submit a hidden student's draft through the grading shortcut", async () => {
+    mocks.published = true;
+    mocks.appeals = [{ ...appeal, question_id: "a" }];
+    await setup();
+    edit("1(a)", 3, "Keep my draft", 0);
+    const filter = screen.getByRole("button", { name: /^有申訴/ });
+    fireEvent.click(filter);
+    expect(screen.queryByRole("button", { name: /^s1/ })).toBeNull();
+    fireEvent.keyDown(filter, { key: "Enter", ctrlKey: true });
+    await act(async () => {});
+    expect(mocks.gradeAnswer).not.toHaveBeenCalled();
+    fireEvent.click(filter);
+    expect(screen.getByDisplayValue("Keep my draft")).toBeVisible();
+  });
 
   it("opens the appealed answer through the question list and the appeals filter", async () => {
     mocks.published = true;
