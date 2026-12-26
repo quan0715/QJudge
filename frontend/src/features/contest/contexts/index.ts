@@ -11,7 +11,8 @@ export type {
   ContestRuntimeNavigatorState,
 } from "./contestRuntimeNavigatorStore";
 export type { default as ContestContext } from "./ContestValueContext";
-export { ContestAdminProvider, useContestAdmin } from "./ContestAdminContext";
+export { ContestAdminProvider } from "./ContestAdminProvider";
+export { useContestAdmin } from "./ContestAdminContext";
 export {
   LiveMonitoringProvider,
   useLiveMonitoring,

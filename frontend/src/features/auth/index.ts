@@ -24,7 +24,8 @@ export {
 
 // Context
 export { AuthProvider, useAuth } from "./contexts/AuthContext";
-export { SettingsDialogProvider, useSettingsDialog } from "./contexts/SettingsDialogContext";
+export { SettingsDialogProvider } from "./contexts/SettingsDialogProvider";
+export { useSettingsDialog } from "./contexts/SettingsDialogContext";
 
 // Settings Dialog
 export { SettingsDialog } from "./components/SettingsDialog";

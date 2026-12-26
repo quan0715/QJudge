@@ -26,7 +26,7 @@ import {
   RequirePendingOnboarding,
   RequireCompletedOnboarding,
 } from "@/features/auth/components/RouteGuards";
-import { SettingsDialogProvider } from "@/features/auth/contexts/SettingsDialogContext";
+import { SettingsDialogProvider } from "@/features/auth/contexts/SettingsDialogProvider";
 import SettingsDialogHost from "@/features/auth/components/SettingsDialogHost";
 import UserPreferencesHydrator from "@/features/auth/components/UserPreferencesHydrator";
 import {

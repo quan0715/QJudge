@@ -1,7 +1,8 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ContestAdminProvider, useContestAdmin } from "./ContestAdminContext";
+import { ContestAdminProvider } from "./ContestAdminProvider";
+import { useContestAdmin } from "./ContestAdminContext";
 import { getContestParticipants, getExamEventFeed } from "@/infrastructure/api/repositories";
 
 vi.mock("@/infrastructure/api/repositories", () => ({
@@ -50,7 +51,7 @@ describe("admin event demand", () => {
     }]);
     rerender(view(true));
     await screen.findByText("events: 1");
-    await waitFor(() => expect(getExamEventFeed).toHaveBeenCalledWith("c1"));
+    await waitFor(() => expect(getExamEventFeed).toHaveBeenCalledWith("c1", expect.any(AbortSignal)));
     rerender(view(false));
     fireEvent.click(screen.getByText("refresh"));
     await waitFor(() => expect(getContestParticipants).toHaveBeenCalledTimes(2));
@@ -59,9 +60,9 @@ describe("admin event demand", () => {
 
   it("loads the selected contest on direct entry and on contest changes", async () => {
     const { rerender } = render(view(true));
-    await waitFor(() => expect(getExamEventFeed).toHaveBeenCalledWith("c1"));
+    await waitFor(() => expect(getExamEventFeed).toHaveBeenCalledWith("c1", expect.any(AbortSignal)));
     rerender(view(true, "c2"));
-    await waitFor(() => expect(getExamEventFeed).toHaveBeenCalledWith("c2"));
+    await waitFor(() => expect(getExamEventFeed).toHaveBeenCalledWith("c2", expect.any(AbortSignal)));
   });
 });
 
@@ -83,4 +84,19 @@ it("distinguishes a failed initial roster from an empty roster and keeps success
   fireEvent.click(screen.getByText("refresh"));
   expect(await screen.findByText("students: 0")).toBeVisible();
   expect(screen.getByText("no failed refresh")).toBeVisible();
+});
+
+it("cancels both roster and journal reads on contest change and unmount", async () => {
+  const { rerender, unmount } = render(view(true));
+  await screen.findByText("ready");
+  const first = vi.mocked(getContestParticipants).mock.calls[0][1];
+  expect(first?.aborted).toBe(false);
+  expect(vi.mocked(getExamEventFeed).mock.calls[0][1]).toBe(first);
+  rerender(view(true, "c2"));
+  expect(first?.aborted).toBe(true);
+  await screen.findByText("ready");
+  const second = vi.mocked(getContestParticipants).mock.calls[1][1];
+  expect(second?.aborted).toBe(false);
+  unmount();
+  expect(second?.aborted).toBe(true);
 });

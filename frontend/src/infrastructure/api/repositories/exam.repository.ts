@@ -113,12 +113,13 @@ export const examSessionRepository: IExamSessionRepository = {
 };
 
 export const getExamEventFeed = async (
-  contestId: string
+  contestId: string,
+  signal?: AbortSignal,
 ): Promise<EventFeedItem[]> => {
   const data = await requestJson<{
     event_feed?: EventFeedItemDto[];
   }>(
-    httpClient.get(`/api/v1/contests/${contestId}/exam/events/`),
+    httpClient.get(`/api/v1/contests/${contestId}/exam/events/`, { signal }),
     "Failed to fetch exam events"
   );
   return Array.isArray(data.event_feed) ? data.event_feed.map(mapEventFeedItemDto) : [];
