@@ -1,6 +1,6 @@
 # EDU 前端 Carbon 使用清單
 
-本次以 `000d2b733` 為基準，在 Phase 6 第一批清理後重新盤點。從 [main.tsx](../frontend/src/main.tsx) 沿 TypeScript 解析的靜態匯入、轉匯出及字串常值動態匯入追蹤，排除純型別，共可達 824 個 TS / TSX 檔案。下表按直接引用套件的檔案去重，不含套件內部依賴、測試或 Storybook 專用入口。
+Phase 6 第二批以 `fd585a4f8` 為基準。從 [main.tsx](../frontend/src/main.tsx) 沿 TypeScript 解析的靜態匯入、轉匯出及字串常值動態匯入追蹤，排除純型別，共可達 826 個 TS / TSX 檔案。下表按直接引用套件的檔案去重，不含套件內部依賴、測試或 Storybook 專用入口。
 
 | 直接匯入 | 宣告版本 | 檔案數 |
 | --- | --- | ---: |
@@ -12,6 +12,12 @@
 兩種 Carbon 匯入有 15 個檔案重疊，合計 27 個。這批可達的 `shared/ui/kit` 模組中，19 個直接引用共用 UI，沒有直接引用 Carbon React 或圖示。仍需保留現有樣式對應。
 
 樣式另計。從 `frontend` 執行 `git grep -l '@carbon/' -- 'src/*.scss'` 和 `git grep -l -e '--cds-' -- 'src/*.scss'`，各有 20 個檔案。兩份清單可能重疊，也包含未從主入口載入的樣式。
+
+## 重新盤點
+
+在 `frontend` 執行 `npm run --silent audit:ui`。輸出的 JSON 包含引用檔案、套件名稱及共用 UI 版本。宣告、鎖定、安裝三者不一致，或本地模組無法解析時，指令會以非零狀態結束。這項檢查不會更新套件或改寫清單。
+
+範圍限於主入口可達的 TypeScript 模組。動態組合路徑、非程式資源與套件內部相依性需另外確認。調整盤點邏輯後可執行 `node --test scripts/audit-ui.test.mjs`。
 
 ## 正式入口可達的 Carbon 直接引用
 

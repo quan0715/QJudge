@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "audit:ui": "node scripts/audit-ui.mjs",
     "check:i18n": "node scripts/check-i18n-sync.js",
     "sync:i18n": "node scripts/sync-i18n.js",
     "lint": "eslint .",
