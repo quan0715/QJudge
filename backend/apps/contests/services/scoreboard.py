@@ -8,6 +8,7 @@ from django.utils.crypto import salted_hmac
 
 from apps.contests.models import Contest, ExamStatus
 from apps.contests.permissions import MANAGER_SCOPE_ROLES, get_contest_scope_role
+from apps.contests.services.coding_score import acceptance_timing, counted_score
 from apps.contests.services.participation import attempted_participants
 from apps.question_bank.models import ContestQuestionBinding, QuestionAsset
 from apps.question_bank.problem_labels import label_for_contest_problem_order
@@ -216,37 +217,25 @@ class ScoreboardService:
                     problem_stats["status"] = "SE"
                 continue
 
-            if submission.status in ["pending", "judging"]:
+            if submission.status in Submission.UNFINISHED_STATUSES:
                 problem_stats["pending"] = True
                 continue
 
             problem_stats["tries"] += 1
-            max_problem_score = max_score_by_problem.get(problem_id, 0)
+            problem_stats["status"] = submission.status
+            value = counted_score(submission.status, submission.score, problem_stats["score"], problem_stats["max_score"])
+            if value is not None:
+                stats[user_id]["total_score"] += value - problem_stats["score"]
+                problem_stats["score"] = value
 
             if submission.status == "AC":
                 problem_stats["pending"] = False
-                problem_stats["status"] = "AC"
                 start_time = contest.start_time or contest.created_at
                 if contest.individual_duration_minutes:
                     start_time = stats[user_id]["started_at"] or start_time
-                time_diff = submission.created_at - start_time
-                minutes = int(time_diff.total_seconds() / 60)
+                minutes, penalty = acceptance_timing(start_time, submission.created_at, problem_stats["tries"])
                 problem_stats["time"] = minutes
-
                 stats[user_id]["solved"] += 1
-                penalty = minutes + 20 * (problem_stats["tries"] - 1)
                 stats[user_id]["time"] += penalty
-
-                new_score = max_problem_score
-                score_diff = new_score - problem_stats["score"]
-                problem_stats["score"] = new_score
-                stats[user_id]["total_score"] += score_diff
-            else:
-                problem_stats["status"] = submission.status
-                submission_score = submission.score or 0
-                if submission_score > problem_stats["score"]:
-                    score_diff = submission_score - problem_stats["score"]
-                    problem_stats["score"] = submission_score
-                    stats[user_id]["total_score"] += score_diff
 
         return ScoreboardResult(problems=problems_data, standings=list(stats.values()))

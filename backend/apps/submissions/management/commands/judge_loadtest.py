@@ -34,7 +34,7 @@ from apps.submissions.tasks import judge_submission
 
 USERNAME = "lt_judge"
 SLUG = "lt-judge-loadtest"
-DONE = {"AC", "WA", "TLE", "MLE", "RE", "CE", "KR", "SE"}
+DONE = {code for code, _ in Submission.STATUS_CHOICES} - set(Submission.UNFINISHED_STATUSES)
 SUM_SOLUTION = (
     "#include <cstdio>\n"
     "int main(){int n;long long s=0,x;scanf(\"%d\",&n);"
@@ -247,7 +247,7 @@ class Command(BaseCommand):
         # Recent only: stale rows that never got a verdict must not stop the run.
         now = timezone.now()
         return Submission.objects.filter(
-            status__in=["pending", "judging"],
+            status__in=Submission.UNFINISHED_STATUSES,
             created_at__range=(now - timedelta(minutes=30), now - timedelta(seconds=60)),
         ).exclude(user__username=USERNAME).exists()
 

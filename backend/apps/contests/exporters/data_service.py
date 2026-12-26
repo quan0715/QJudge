@@ -7,6 +7,7 @@ from typing import List, Optional, Dict
 from django.db.models import Prefetch
 
 from ..models import Contest
+from ..services.coding_score import acceptance_timing, counted_score
 from apps.problems.models import CodingProblem, TestCase
 from apps.question_bank.models import ContestQuestionBinding, QuestionAsset
 from apps.question_bank.problem_labels import label_for_contest_problem_order
@@ -246,38 +247,21 @@ class ContestDataService:
 
             p_stat = stats[uid].problems[pid]
 
-            # Skip if already AC
-            if p_stat.status == 'AC':
-                continue
-
-            if sub.status in ['SE', 'pending', 'judging']:
+            if p_stat.status == "AC" or sub.status in Submission.NON_SCORING_STATUSES:
                 continue
 
             p_stat.tries += 1
-            max_score = p_stat.max_score
-
-            if sub.status == 'AC':
+            p_stat.status = sub.status
+            value = counted_score(sub.status, sub.score, p_stat.score, p_stat.max_score)
+            if value is not None:
                 p_stat.counted_submission_id = sub.id
-                p_stat.status = 'AC'
-                time_diff = sub.created_at - start_time
-                minutes = int(time_diff.total_seconds() / 60)
-                p_stat.time = minutes
+                stats[uid].total_score += value - p_stat.score
+                p_stat.score = value
 
+            if sub.status == "AC":
+                p_stat.time, penalty = acceptance_timing(start_time, sub.created_at, p_stat.tries)
                 stats[uid].solved += 1
-                penalty = minutes + 20 * (p_stat.tries - 1)
                 stats[uid].penalty += penalty
-
-                score_diff = max_score - p_stat.score
-                p_stat.score = max_score
-                stats[uid].total_score += score_diff
-            else:
-                p_stat.status = sub.status
-                submission_score = sub.score or 0
-                if submission_score > p_stat.score:
-                    p_stat.counted_submission_id = sub.id
-                    score_diff = submission_score - p_stat.score
-                    p_stat.score = submission_score
-                    stats[uid].total_score += score_diff
 
         standings_list = list(stats.values())
         if ranked:
