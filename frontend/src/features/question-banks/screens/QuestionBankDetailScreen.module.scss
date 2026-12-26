@@ -1,18 +1,18 @@
 @use "../../../styles/arrange";
-@use "@carbon/layout";
 
 /* ── Shell ── */
 
 .shell {
   display: flex;
   flex-direction: column;
+  container-type: inline-size;
   height: 100%;
   min-height: 0;
   overflow: hidden;
 }
 
 .titleBlock {
-  @include arrange.inline-row(layout.$spacing-04);
+  @include arrange.inline-row(var(--qj-space-3));
   min-width: 0;
 }
 
@@ -20,7 +20,8 @@
   display: inline-flex;
   align-items: center;
   height: 2.5rem;
-  padding: 0 layout.$spacing-02;
+  min-width: 0;
+  overflow: hidden;
   margin: 0;
 }
 
@@ -36,8 +37,8 @@
 .emptyWrap {
   height: 100%;
   @include arrange.row($justify: center);
-  padding: layout.$spacing-07;
-  background: var(--cds-layer-01);
+  padding: var(--qj-space-6);
+  background: var(--qj-surface);
 }
 
 /* ── Local Toolbar (below header, above hero) ── */
@@ -46,29 +47,28 @@
   @include arrange.row(0, $justify: space-between);
   min-height: 2.5rem;
   padding: 0;
-  border-bottom: 1px solid var(--cds-border-subtle);
-  background: var(--cds-background);
+  border-bottom: 1px solid var(--qj-border);
+  background: var(--qj-surface);
   position: relative;
   z-index: 2;
   overflow: visible;
 }
 
 .localToolbarLeft {
-  @include arrange.inline-row(0);
+  @include arrange.inline-row(var(--qj-space-4));
   min-width: 0;
-  padding-left: 0;
 }
 
 .localToolbarTitle {
   margin: 0;
   font-size: 0.875rem;
   font-weight: 600;
-  color: var(--cds-text-primary);
+  color: var(--qj-text);
   white-space: nowrap;
 }
 
 .localToolbarMeta {
-  color: var(--cds-text-secondary);
+  color: var(--qj-text-secondary);
   font-size: 0.75rem;
   white-space: nowrap;
 }
@@ -79,42 +79,38 @@
   height: 100%;
 }
 
-.localToolbarSearch {
-  width: 14rem;
-  height: 2.5rem;
+.emptyMessage {
+  @include arrange.stack(var(--qj-space-3));
 }
 
 .localToolbarIconButton {
-  min-width: 2.5rem;
-  width: 2.5rem;
-  height: 2.5rem;
-  border-left: 1px solid var(--cds-border-subtle);
+  flex-shrink: 0;
 }
 
-/* ── Responsive ── */
+@container (max-width: 58rem) {
+  .localToolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--qj-space-1);
+  }
 
-@media (max-width: 1056px) {
-  .localToolbarLeft {
+  .localToolbarLeft, .localToolbarRight {
     width: 100%;
-    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+}
+
+@container (max-width: 34rem) {
+  .titleBlock {
+    display: none;
   }
 
   .localToolbarRight {
-    width: 100%;
     flex-wrap: wrap;
   }
 
-  .localToolbarSearch {
-    width: 100%;
-  }
-}
-
-@media (max-width: 672px) {
-  .localToolbarMeta {
-    display: none;
-  }
-
-  .breadcrumb {
-    display: none;
+  .localToolbarRight > label {
+    flex: 1;
+    padding-inline: 0;
   }
 }

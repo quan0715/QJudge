@@ -444,6 +444,7 @@
     "personalInfo": "個人資訊"
   },
   "questionBank": {
+    "discardBody": "仍有變更尚未儲存，確定要捨棄並關閉嗎？",
     "addQuestion": "新增題目",
     "allTypes": "全部題型",
     "bankCreated": "題庫已建立",

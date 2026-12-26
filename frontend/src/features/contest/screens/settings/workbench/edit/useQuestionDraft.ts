@@ -21,6 +21,7 @@ export interface QuestionDraft {
   error: ReturnType<typeof getQuestionValidationError>;
   flush(): Promise<void>;
   reset(): void;
+  discard(): void;
 }
 interface DraftOptions {
   autosave: boolean;
@@ -122,6 +123,10 @@ export function useQuestionDraft(
         setState((prev) => ({ ...prev, form: update(prev.form) })),
       [],
     ),
+    discard: useCallback(() => {
+      const current = snapshot.current;
+      snapshot.current = { ...current, state: { ...current.state, form: current.state.saved } };
+    }, []),
     reset: useCallback(
       () => setState((prev) => ({ ...prev, form: prev.saved })),
       [],
