@@ -8,10 +8,8 @@ import type {
   OpenAnswerDocument,
 } from "@/core/entities/contest.entity";
 import { isSubjectiveType } from "@/features/contest/screens/settings/grading/gradingTypes";
-import {
-  isOpenAnswerDocument,
-  OpenAnswerDocumentRenderer,
-} from "@/shared/ui/editor";
+import { isOpenAnswerDocument } from "@/shared/ui/editor/openAnswerDocument/openAnswerDocument";
+import { OpenAnswerDocumentRenderer } from "@/shared/ui/editor/openAnswerDocument/OpenAnswerDocumentRenderer";
 import MarkdownContent from "@/shared/ui/markdown/MarkdownContent";
 import ExamQuestionPreviewSection from "./ExamQuestionPreviewSection";
 

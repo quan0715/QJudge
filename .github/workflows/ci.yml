@@ -167,6 +167,10 @@ jobs:
       - uses: ./.github/actions/frontend-deps
         with:
           playwright: "true"
+      - name: Production login JS budget and language switching
+        if: matrix.project == 'desktop'
+        working-directory: frontend
+        run: npm run build && npm run check:login-budget
       - name: Workbench pointer and touch regression
         working-directory: frontend
         run: npm run test:workbench-browser -- --project=${{ matrix.project }}

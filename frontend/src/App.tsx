@@ -39,7 +39,6 @@ import {
   classroomExamWelcomeRoute,
   classroomExamReceiptRoute,
 } from "@/features/contest/routes";
-import ContestWorkspaceLayout from "@/features/contest/components/layout/ContestWorkspaceLayout";
 import { docsRoutes } from "@/features/docs/routes";
 import { errorRoutes, fallbackRoute } from "@/features/app/routes";
 import { adminRoutes } from "@/features/admin/routes";
@@ -47,6 +46,7 @@ import AppEntryScreen from "@/features/app/screens/AppEntryScreen";
 import { classroomDetailRoute, classroomLandingRoute } from "@/features/classroom/routes";
 import { questionBankDetailRoute, questionBankListRoute } from "@/features/question-banks/routes";
 
+const ContestWorkspaceLayout = lazy(() => import("@/features/contest/components/layout/ContestWorkspaceLayout"));
 const ChatStandalonePage = lazy(() => import("@/features/chatbot/components/ChatStandalonePage"));
 
 // Context providers
@@ -132,7 +132,7 @@ function App() {
                             {/* Classroom Contest - ContestProvider wraps MainLayout/WorkspaceShell */}
                             <Route
                               path="/classrooms/:classroomId/contest/:contestId"
-                              element={<ContestWorkspaceLayout />}
+                              element={<RouteLoadingBoundary><ContestWorkspaceLayout /></RouteLoadingBoundary>}
                             >
                               <Route element={<MainLayout />}>
                                 {classroomContestRouteChildren}

@@ -11,7 +11,7 @@ import type {
   OpenAnswerDocument,
 } from "@/core/entities/contest.entity";
 import { unwrapExamAnswerValue } from "../../../domain/studentAnswerState";
-import { isOpenAnswerDocument } from "@/shared/ui/editor/openAnswerDocument";
+import { isOpenAnswerDocument } from "@/shared/ui/editor/openAnswerDocument/openAnswerDocument";
 
 const AUTO_SAVE_DELAY = 2000;
 

@@ -1,4 +1,4 @@
-import { useCallback, useRef } from "react";
+import { useCallback, useLayoutEffect, useRef } from "react";
 import {
   reduceCopilotEvent,
   type CopilotRun,
@@ -485,8 +485,9 @@ export function useCopilotRunSubscription(
       transport,
     ],
   );
-  // eslint-disable-next-line react-hooks/refs -- latest-value ref, written during render
-  restoreRunRef.current = restoreRun;
+  useLayoutEffect(() => {
+    restoreRunRef.current = restoreRun;
+  }, [restoreRun]);
 
   return {
     setRunState,

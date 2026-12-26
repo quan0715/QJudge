@@ -52,3 +52,19 @@ it("cancels recovery if the student starts an exam during the check", async () =
   await probe;
   expect(reload).not.toHaveBeenCalled();
 });
+
+it("does not probe or reload an offline classroom", async () => {
+  const reload = setup("/classrooms/abc");
+  vi.stubGlobal("navigator", { onLine: false });
+  await recoverClassroomImport(failure, reload);
+  expect(fetch).not.toHaveBeenCalled();
+  expect(reload).not.toHaveBeenCalled();
+});
+
+it("keeps the current page if connectivity drops during an update check", async () => {
+  const reload = setup("/classrooms/abc");
+  const probe = recoverClassroomImport(failure, reload);
+  vi.stubGlobal("navigator", { onLine: false });
+  await probe;
+  expect(reload).not.toHaveBeenCalled();
+});

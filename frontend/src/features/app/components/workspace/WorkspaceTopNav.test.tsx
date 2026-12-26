@@ -67,7 +67,7 @@ vi.mock("@/features/app/components/workspace/SidebarAccount", () => ({
   SidebarAccount: () => null,
 }));
 vi.mock("@/shared/brand/BrandLockup", () => ({ BrandLockup: () => null }));
-vi.mock("@/features/contest/hooks", () => ({
+vi.mock("@/features/contest/hooks/useContestRuntimeMode", () => ({
   useContestRuntimeMode: () => ({ isRuntime: false, isPreview: false }),
 }));
 vi.mock("@/features/contest/contexts", () => ({ useOptionalContest: () => null }));

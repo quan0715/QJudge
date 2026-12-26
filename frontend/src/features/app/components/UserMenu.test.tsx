@@ -22,7 +22,7 @@ vi.mock("@/features/auth/hooks/useUserPreferences", () => ({
   useUserPreferences: () => ({ displayName: "Student", avatarUrl: "" }),
 }));
 
-vi.mock("@/features/contest/hooks", () => ({
+vi.mock("@/features/contest/hooks/useContestRuntimeMode", () => ({
   useContestRuntimeMode: () => ({ isRuntime: false }),
 }));
 

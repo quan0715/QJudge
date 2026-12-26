@@ -193,7 +193,8 @@
     "published": "公開済み",
     "draft": "下書き",
     "unpublished": "未公開",
-    "submittedProgress": "{{submitted}} / {{total}} 提出"
+    "submittedProgress": "{{submitted}} / {{total}} 提出",
+    "judging": "採点中"
   },
   "classroomPage": {
     "tabs": {

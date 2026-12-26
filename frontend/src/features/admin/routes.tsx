@@ -1,7 +1,8 @@
 import { lazy } from "react";
 import { Route } from "react-router-dom";
 import { RouteLoadingBoundary } from "@/shared/ui/RouteLoadingBoundary";
-import SystemLayout from "./components/SystemLayout";
+
+const SystemLayout = lazy(() => import("./components/SystemLayout"));
 
 const SystemOverviewScreen = lazy(() => import("./screens/SystemOverviewScreen"));
 const UserManagementScreen = lazy(() => import("./screens/UserManagementScreen"));
@@ -10,7 +11,7 @@ const IngressScreen = lazy(() => import("./screens/IngressScreen"));
 const SystemVersionScreen = lazy(() => import("./screens/SystemVersionScreen"));
 
 export const adminRoutes = (
-  <Route path="/system" element={<SystemLayout />}>
+  <Route path="/system" element={<RouteLoadingBoundary><SystemLayout /></RouteLoadingBoundary>}>
     <Route
       index
       element={

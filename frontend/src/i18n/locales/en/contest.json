@@ -59,7 +59,8 @@
     "unassignedCount": "{{count}} questions unassigned",
     "backToClass": "Back to class",
     "ungraded": "Not graded",
-    "unassignedCount_one": "1 question unassigned"
+    "unassignedCount_one": "1 question unassigned",
+    "unassignedCount_other": "{{count}} questions unassigned"
   },
   "audience": {
     "title": "Exam audience",

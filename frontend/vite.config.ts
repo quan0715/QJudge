@@ -267,6 +267,8 @@ export default defineConfig(({ mode }) => {
       }
     },
     resolve: {
+      // Math in Markdown, Mermaid and answer documents must match our KaTeX fonts.
+      dedupe: ['katex'],
       alias: {
         '@copilot/testing': path.resolve(import.meta.dirname, './src/shared/copilot/testing/index.ts'),
         '@copilot': path.resolve(import.meta.dirname, './src/shared/copilot/index.ts'),
