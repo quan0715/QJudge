@@ -30,6 +30,14 @@ function Harness({ write }: { write: (field: string, value: unknown) => Promise<
 afterEach(() => vi.useRealTimers());
 
 describe("CodingTitleField", () => {
+  it("does not write an untouched title on blur", async () => {
+    const write = vi.fn();
+    render(<Harness write={write} />);
+    const input = screen.getByRole("textbox", { name: "題目標題" });
+    await act(async () => { fireEvent.focus(input); fireEvent.blur(input); });
+    expect(write).not.toHaveBeenCalled();
+  });
+
   it("autosaves title edits", async () => {
     vi.useFakeTimers();
     const write = vi.fn().mockResolvedValue(undefined);

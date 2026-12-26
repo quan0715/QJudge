@@ -1,3 +1,4 @@
+import { MemoryRouter } from "react-router-dom";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { BankQuestion, QuestionBank } from "@/core/entities/question-bank.entity";
@@ -7,12 +8,11 @@ import { SaveToBankModal } from "./SaveToBankModal";
 import QuestionEditModal from "./QuestionEditModal";
 
 const api = vi.hoisted(() => ({
-  create: vi.fn(), listMine: vi.fn(), listInbox: vi.fn(), ingestInbox: vi.fn(),
+  updateQuestion: vi.fn(), create: vi.fn(), listMine: vi.fn(), listInbox: vi.fn(), ingestInbox: vi.fn(),
 }));
 vi.mock("@/infrastructure/api/repositories/questionBank.repository", () => api);
 vi.mock("@/shared/contexts", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
-vi.mock("./CodingQuestionEditPanel", () => ({ default: () => null }));
-vi.mock("./ExamQuestionEditPanel", () => ({ default: () => null }));
+vi.mock("@/features/contest/components/admin/examEditor/CodingContentTab", () => ({ default: () => null }));
 vi.mock("@/shared/ui/problem/ProblemPreview", () => ({ default: () => null }));
 vi.mock("@/shared/ui/markdown/MarkdownRenderer", () => ({ default: () => null }));
 
@@ -62,18 +62,76 @@ describe("question bank dialogs", () => {
     }));
   });
 
+  const paper = {
+    questionType: "exam", title: "Queue", bankItemId: "q", prompt: "FIFO?",
+    options: ["A", "B"], correctAnswer: 0, metadata: { question_type: "single_choice", tags: ["DS"] },
+  } as BankQuestion;
+
+  function openPaper() {
+    const close = vi.fn();
+    const saved = vi.fn();
+    render(<MemoryRouter><QuestionEditModal open bank={{ id: "b" } as QuestionBank} question={paper}
+      onRequestClose={close} onDelete={vi.fn()} onDuplicate={vi.fn()} onSaved={saved} /></MemoryRouter>);
+    expect(screen.queryByRole("spinbutton")).toBeNull();
+    expect(screen.queryByRole("button", { name: /收錄到題庫/ })).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: "B" }));
+    fireEvent.click(screen.getByRole("button", { name: "關閉" }));
+    return { close, saved };
+  }
+
+  it("flushes the paper draft to its bank before closing without overwriting scores", async () => {
+    const row = { ...paper, correctAnswer: 1 };
+    api.updateQuestion.mockResolvedValueOnce(row);
+    const { close, saved } = openPaper();
+    await waitFor(() => expect(close).toHaveBeenCalledOnce());
+    expect(api.updateQuestion).toHaveBeenCalledWith("b", "q", {
+      question_type: "exam", prompt: paper.prompt, options: paper.options,
+      correct_answer: 1, metadata: paper.metadata,
+    });
+    expect(saved).toHaveBeenCalledWith(row);
+  });
+
+  it("keeps a failed paper draft and retries it after canceling discard", async () => {
+    api.updateQuestion.mockRejectedValueOnce(new Error("offline"));
+    const { close } = openPaper();
+    const dialog = await screen.findByRole("alertdialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "取消" }));
+    expect(close).not.toHaveBeenCalled();
+    expect(await screen.findByRole("radio", { name: "B" })).toBeChecked();
+    api.updateQuestion.mockResolvedValueOnce({ ...paper, correctAnswer: 1 });
+    fireEvent.click(screen.getByRole("button", { name: "關閉" }));
+    await waitFor(() => expect(close).toHaveBeenCalledOnce());
+  });
+
+  it("uses the shared coding tabs and saves the changed title before duplication", async () => {
+    const duplicate = vi.fn();
+    const question = { questionType: "coding", bankItemId: "item", title: "DFS" } as BankQuestion;
+    const row = { ...question, title: "BFS" };
+    api.updateQuestion.mockResolvedValueOnce(row);
+    render(<MemoryRouter><QuestionEditModal open bank={{ id: "b" } as QuestionBank} question={question}
+      onRequestClose={vi.fn()} onDelete={vi.fn()} onDuplicate={duplicate} onSaved={vi.fn()} /></MemoryRouter>);
+    expect(screen.getByText("測試資料")).toBeInTheDocument();
+    expect(screen.getByText("預覽")).toBeInTheDocument();
+    expect(screen.queryByRole("spinbutton")).toBeNull();
+    fireEvent.change(screen.getByRole("textbox", { name: "題目標題" }), { target: { value: "BFS" } });
+    fireEvent.click(screen.getByRole("button", { name: "複製這題" }));
+    const dialog = await screen.findByRole("alertdialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "複製題目" }));
+    await waitFor(() => expect(duplicate).toHaveBeenCalledWith(row));
+    expect(api.updateQuestion).toHaveBeenCalledWith("b", "item", expect.objectContaining({ title: "BFS" }));
+  });
+
   it("keeps the editor open and duplicates only after confirmation", async () => {
     const duplicate = vi.fn();
     const close = vi.fn();
     const question = { questionType: "coding", title: "DFS" } as BankQuestion;
-    render(<QuestionEditModal open bank={{ id: "b" } as QuestionBank} question={question}
-      onRequestClose={close} onDelete={vi.fn()} onDuplicate={duplicate} onSaved={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: /其他/ }));
-    fireEvent.click(await screen.findByRole("button", { name: "複製題目" }));
+    render(<MemoryRouter><QuestionEditModal open bank={{ id: "b" } as QuestionBank} question={question}
+      onRequestClose={close} onDelete={vi.fn()} onDuplicate={duplicate} onSaved={vi.fn()} /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole("button", { name: "複製這題" }));
     const confirm = await screen.findByRole("alertdialog");
     expect(duplicate).not.toHaveBeenCalled();
     fireEvent.click(within(confirm).getByRole("button", { name: "複製題目" }));
-    expect(duplicate).toHaveBeenCalledWith(question);
+    await waitFor(() => expect(duplicate).toHaveBeenCalledWith(question));
     expect(close).not.toHaveBeenCalled();
   });
 
@@ -81,10 +139,9 @@ describe("question bank dialogs", () => {
     const close = vi.fn();
     const remove = vi.fn();
     const question = { questionType: "coding", title: "DFS" } as BankQuestion;
-    render(<QuestionEditModal open bank={{ id: "b" } as QuestionBank} question={question}
-      onRequestClose={close} onDelete={remove} onDuplicate={vi.fn()} onSaved={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: /其他/ }));
-    const trigger = await screen.findByRole("button", { name: "刪除題目" });
+    render(<MemoryRouter><QuestionEditModal open bank={{ id: "b" } as QuestionBank} question={question}
+      onRequestClose={close} onDelete={remove} onDuplicate={vi.fn()} onSaved={vi.fn()} /></MemoryRouter>);
+    const trigger = await screen.findByRole("button", { name: "刪除這題" });
     trigger.focus();
     fireEvent.click(trigger);
     fireEvent.click(await screen.findByRole("button", { name: "取消" }));

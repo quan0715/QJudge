@@ -15,6 +15,7 @@ export interface QuestionEditorFrameProps {
   typeControl?: ReactNode;
   badges?: ReactNode;
   status?: ReactNode;
+  trailingAction?: ReactNode;
   onDuplicate?: () => void;
   onSaveToBank?: () => void;
   saveToBankDisabledReason?: string;
@@ -40,6 +41,7 @@ export function QuestionEditorFrame({
   typeControl,
   badges,
   status,
+  trailingAction,
   onDuplicate,
   onSaveToBank,
   saveToBankDisabledReason,
@@ -72,6 +74,7 @@ export function QuestionEditorFrame({
     translation: t("translations.tab", "翻譯"),
     grading: t("workbench.edit.tabs.grading", "評分"),
     domains: t("domains.tab", "領域"),
+    preview: t("examEditor.tabPreview", "預覽"),
     settings: t("workbench.edit.tabs.settings", "設定"),
   };
   const saveToBankLabel = t("workbench.edit.saveToBank", "收錄到題庫");
@@ -124,6 +127,7 @@ export function QuestionEditorFrame({
               <TrashCan size={16} aria-hidden="true" />
             </ToolbarSegment>
           )}
+          {trailingAction}
         </div>
       </header>
 
@@ -136,7 +140,7 @@ export function QuestionEditorFrame({
               className={styles.slashTabs}
               size="sm"
               label={t("examEditor.problemEditTabs", "題目編輯分頁")}
-              tabs={ordered.map(({ id }) => ({ key: id, label: tabLabel[id] }))}
+              tabs={ordered.map(({ id, label }) => ({ key: id, label: label ?? tabLabel[id] }))}
               onSelect={setActive}
             />
           ) : (

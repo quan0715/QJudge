@@ -55,29 +55,19 @@ const QuestionBankDetailView = ({ bankId }: { bankId?: string }) => {
     tags: [],
     questionTypes: [],
   });
-  const [editingQuestion, setEditingQuestion] = useState<BankQuestion | null>(null);
   const [importInboxOpen, setImportInboxOpen] = useState(false);
   const [examTypePickerOpen, setExamTypePickerOpen] = useState(false);
   // filterOpen removed — FilterPopover manages its own open/close
 
-  // Sync editingQuestion ↔ ?q= URL param
-  const openQuestionFromUrl = useCallback(
-    (qs: BankQuestion[]) => {
-      const qId = searchParams.get("q");
-      if (qId) {
-        const found = qs.find((q) => q.bankItemId === qId);
-        if (found) setEditingQuestion(found);
-      }
-    },
-    [searchParams],
-  );
+  const qId = searchParams.get("q");
+  const editingQuestion = questions.find((row) => row.bankItemId === qId) ?? null;
 
   const setEditingQuestionWithUrl = useCallback(
     (question: BankQuestion | null) => {
-      setEditingQuestion(question);
       setSearchParams(
         (prev) => {
           const next = new URLSearchParams(prev);
+          next.delete("edit_tab");
           if (question) {
             next.set("q", question.bankItemId);
           } else {
@@ -104,7 +94,6 @@ const QuestionBankDetailView = ({ bankId }: { bankId?: string }) => {
 
       const rows = await listQuestions(target.id);
       setQuestions(rows);
-      openQuestionFromUrl(rows);
     } catch (error: unknown) {
       showToast({
         kind: "error",
@@ -114,7 +103,7 @@ const QuestionBankDetailView = ({ bankId }: { bankId?: string }) => {
     } finally {
       setLoading(false);
     }
-  }, [bankId, openQuestionFromUrl, showToast, t]);
+  }, [bankId, showToast, t]);
 
   useEffect(() => {
     void loadData();
@@ -462,7 +451,9 @@ const QuestionBankDetailView = ({ bankId }: { bankId?: string }) => {
         onRequestClose={() => setEditingQuestionWithUrl(null)}
         onDelete={handleDeleteQuestion}
         onDuplicate={handleDuplicateQuestion}
-        onSaved={() => void loadData()}
+        onSaved={(saved) => setQuestions((rows) => rows.map((row) =>
+          row.bankItemId === saved.bankItemId ? saved : row
+        ))}
       />
     </div>
   );
