@@ -6,11 +6,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SUBMIT_UPLOAD_WAIT_MS } from "@/features/contest/anticheat/integrity/flushUploadsForSubmit";
 import PaperExamAnsweringScreen from "./PaperExamAnsweringScreen";
-import { IntegrityUploadProvider, useIntegrityUploadOwner } from "../../contexts/IntegrityUploadProvider";
+import { IntegrityUploadProvider } from "../../contexts/IntegrityUploadProvider";
+import { useIntegrityUploadOwner } from "../../contexts/IntegrityUploadContext";
 import { OpfsEvidenceStore } from "@/infrastructure/browser/integrity/opfsEvidenceStore";
 import type { ExamRuntimeState } from "@/core/entities/contest.entity";
 
-import { ExamHandInProvider, useExamHandIn } from "../../components/workspace/ExamHandIn";
+import { useExamHandIn } from "../../components/workspace/ExamHandIn";
+import { ExamHandInProvider } from "../../components/workspace/ExamHandInProvider";
 vi.mock("@/shared/contexts/ToastContext", () => ({ useToast: () => ({showToast:vi.fn()}) }));
 function Trigger() {
   const { open, available } = useExamHandIn();
@@ -141,12 +143,12 @@ describe("PaperExamAnsweringScreen contest refresh ownership", () => {
       registrySnapshot: { version: "v1", definitions: {} }, policySnapshot: {}, webcamRequired: false };
     let state: ExamRuntimeState | null = null;
     const CaptureRegistration = () => {
-      const upload = useIntegrityUploadOwner();
+      const configure = useIntegrityUploadOwner()?.configure;
       useLayoutEffect(() => {
-        upload?.configure({ enabled: true, contestId: "contest-1", integrityRun: run,
+        configure?.({ enabled: true, contestId: "contest-1", integrityRun: run,
           snapshotProvider: () => ({ pageVisible: true, online: true, fullscreen: false,
             screenCapture: "disabled", webcamCapture: "disabled", activeSourceDescriptors: [] }) });
-      }, [upload?.configure]);
+      }, [configure]);
       return null;
     };
     const tree = () => <MemoryRouter initialEntries={["/classrooms/classroom-1/contest/contest-1/solve"]}>

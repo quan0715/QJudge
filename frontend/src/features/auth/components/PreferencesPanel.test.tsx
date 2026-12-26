@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ContentLanguageProvider } from "@/shared/contexts/ContentLanguageProvider";
 import { useContentLanguage } from "@/shared/contexts/ContentLanguageContext";
-import { ThemeProvider } from "@/shared/ui/theme/ThemeContext";
+import { ThemeProvider } from "@/shared/ui/theme/ThemeProvider";
 import { __resetUserPreferencesCacheForTests } from "@/features/auth/hooks/useUserPreferences";
 import { PreferencesPanel } from "./PreferencesPanel";
 

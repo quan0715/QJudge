@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { ExamPaper } from "@/core/entities/contest.entity";
 import { getExamPaper } from "@/infrastructure/api/repositories/examPaper.repository";
 import { getMyExamAnswers } from "@/infrastructure/api/repositories/examAnswers.repository";
-import { ToastProvider } from "@/shared/contexts/ToastContext";
+import { ToastProvider } from "@popcornt/ui";
 
 import { usePaperExamQuestions } from "./usePaperExamQuestions";
 

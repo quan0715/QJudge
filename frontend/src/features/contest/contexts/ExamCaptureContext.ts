@@ -23,8 +23,6 @@ const DEFAULT_VALUE: ExamCaptureContextValue = {
   forceStopCapture: noopStopCapture,
 };
 
-const ExamCaptureContext = createContext<ExamCaptureContextValue>(DEFAULT_VALUE);
-
-export const ExamCaptureProvider = ExamCaptureContext.Provider;
+export const ExamCaptureContext = createContext<ExamCaptureContextValue>(DEFAULT_VALUE);
 
 export const useExamCapture = (): ExamCaptureContextValue => useContext(ExamCaptureContext);

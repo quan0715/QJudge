@@ -18,11 +18,12 @@ import {
   updateContestProblemScore,
 } from "@/infrastructure/api/repositories";
 import { useToast } from "@/shared/contexts";
-import { usePublishPageContext } from "@/shared/contexts/PageContextProvider";
+import { usePublishPageContext } from "@/shared/contexts/PageContext";
 import { useDomainFilter } from "@/features/contest/components/assessmentDomains/useDomainFilter";
 import { QuestionListRail, type QuestionListMove } from "@/features/contest/components/questionList/QuestionListRail";
 import { ContestTranslationsProvider } from "@/features/contest/components/translations/ContestTranslationsProvider";
-import { TranslateExamTool, useTranslationRowStatus } from "@/features/contest/components/translations/TranslateExamTool";
+import { TranslateExamTool } from "@/features/contest/components/translations/TranslateExamTool";
+import { useTranslationRowStatus } from "@/features/contest/components/translations/useTranslationRowStatus";
 import { QuestionAddMenu } from "@/features/contest/components/questionWorkbench/QuestionAddMenu";
 import { buildQuestionDeleteConfirm } from "@/features/contest/components/questionWorkbench/questionDeleteConfirm";
 import { QUESTION_KIND_ICON, useQuestionTypeLabel } from "@/shared/ui/questionType";

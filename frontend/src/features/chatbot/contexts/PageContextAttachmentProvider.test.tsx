@@ -3,14 +3,10 @@ import { useEffect } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import type { PageContextSegment } from "@/core/types/chatbot.types";
-import {
-  PageContextProvider,
-  usePublishPageContext,
-} from "@/shared/contexts/PageContextProvider";
-import {
-  PageContextAttachmentProvider,
-  usePageContextAttachment,
-} from "./PageContextAttachmentProvider";
+import { PageContextProvider } from "@/shared/contexts/PageContextProvider";
+import { usePublishPageContext } from "@/shared/contexts/PageContext";
+import { PageContextAttachmentProvider } from "./PageContextAttachmentProvider";
+import { usePageContextAttachment } from "./PageContextAttachmentContext";
 
 const PATH = "/classrooms/c1/contest/A/admin?panel=problem_editor";
 const classroom: PageContextSegment = {

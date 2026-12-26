@@ -1,30 +1,9 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { ExamRuntimeState } from "@/core/entities/contest.entity";
-import type {
-  LiveSource,
-  LiveState,
-} from "@/core/entities/liveMonitoring.entity";
+import type { LiveSource } from "@/core/entities/liveMonitoring.entity";
 import type { LiveTransport } from "@/infrastructure/realtime/livekitTransport";
 import { useLiveMonitoringConnection } from "../hooks/useLiveMonitoringConnection";
-
-interface LiveMonitoringContextValue {
-  setSources: (
-    sources: Partial<Record<LiveSource, MediaStream | null>>,
-  ) => void;
-  clearSources: () => void;
-  state: LiveState;
-}
-
-const LiveMonitoringContext = createContext<LiveMonitoringContextValue | null>(null);
+import { LiveMonitoringContext } from "./LiveMonitoringContext";
 
 const ACTIVE_EXAM_STATUSES = new Set(["in_progress", "paused", "locked"]);
 
@@ -138,11 +117,3 @@ export function LiveMonitoringProvider({
     </LiveMonitoringContext.Provider>
   );
 }
-
-export const useLiveMonitoring = (): LiveMonitoringContextValue => {
-  const context = useContext(LiveMonitoringContext);
-  if (!context) {
-    throw new Error("useLiveMonitoring must be used within a LiveMonitoringProvider");
-  }
-  return context;
-};

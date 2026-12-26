@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import styles from "./DataCard.module.scss";
 
@@ -35,36 +35,24 @@ const easeOutExpo = (t: number) =>
   t === 1 ? 1 : 1 - Math.pow(2, -10 * t);
 
 function useCountUp(target: number, duration: number, enabled: boolean) {
-  const [display, setDisplay] = useState(enabled ? 0 : target);
-  const rafRef = useRef<number | null>(null);
-  const startTimeRef = useRef<number | null>(null);
+  const animate = enabled && Number.isFinite(target) && duration > 0;
+  const [display, setDisplay] = useState(0);
 
   useEffect(() => {
-    if (!enabled || !Number.isFinite(target)) {
-      setDisplay(target);
-      return;
-    }
-    setDisplay(0);
-    startTimeRef.current = null;
-
+    if (!animate) return;
+    let start: number | undefined;
+    let frame: number;
     const tick = (now: number) => {
-      if (startTimeRef.current === null) startTimeRef.current = now;
-      const elapsed = now - startTimeRef.current;
-      const progress = Math.min(elapsed / duration, 1);
+      start ??= now;
+      const progress = Math.min((now - start) / duration, 1);
       setDisplay(Math.round(easeOutExpo(progress) * target));
-      if (progress < 1) {
-        rafRef.current = requestAnimationFrame(tick);
-      }
+      if (progress < 1) frame = requestAnimationFrame(tick);
     };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [target, duration, animate]);
 
-    rafRef.current = requestAnimationFrame(tick);
-    return () => {
-      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
-    };
-   
-  }, [target, duration, enabled]);
-
-  return display;
+  return animate ? display : target;
 }
 
 const renderIconNode = (

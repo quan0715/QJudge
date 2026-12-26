@@ -14,21 +14,23 @@ const SOURCE_KEY = { screen_share: "examWorkspace.events.screen", webcam: "examW
 
 /** The recorded screen and webcam around one event, clip by clip, the two sources side by side. */
 export function EventEvidence({ contestId, eventId, occurredAt }: { contestId: string; eventId: string; occurredAt: string }) {
+  return <EvidenceReview key={JSON.stringify([contestId, eventId])} contestId={contestId} eventId={eventId} occurredAt={occurredAt} />;
+}
+
+function EvidenceReview({ contestId, eventId, occurredAt }: { contestId: string; eventId: string; occurredAt: string }) {
   const { t } = useTranslation("contest");
-  const [state, setState] = useState<{ eventId: string; review: IntegrityEvidenceReview | null; failed: boolean }>(
-    { eventId, review: null, failed: false });
+  const [{ review, failed }, setState] = useState<{ review: IntegrityEvidenceReview | null; failed: boolean }>({
+    review: null, failed: false,
+  });
 
   useEffect(() => {
     let active = true;
-    setState({ eventId, review: null, failed: false });
     getIntegrityEvidenceReview(contestId, eventId)
-      .then((review) => { if (active) setState({ eventId, review, failed: false }); })
-      .catch(() => { if (active) setState({ eventId, review: null, failed: true }); });
+      .then((review) => { if (active) setState({ review, failed: false }); })
+      .catch(() => { if (active) setState({ review: null, failed: true }); });
     return () => { active = false; };
   }, [contestId, eventId]);
 
-  const review = state.eventId === eventId ? state.review : null;
-  const failed = state.eventId === eventId && state.failed;
   const items = review ? filterEvidenceReviewItems(review.items) : [];
   const slices = buildEvidenceTimeSlices(items);
   const occurredAtMs = Date.parse(occurredAt);

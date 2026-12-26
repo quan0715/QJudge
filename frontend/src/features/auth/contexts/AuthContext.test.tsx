@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { logout } from "@/infrastructure/api/repositories/auth.repository";
 import { getCurrentUser } from "@/infrastructure/api/repositories/user.repository";
-import { AuthProvider, useAuth } from "./AuthContext";
+import { useAuth } from "./AuthContext";
+import { AuthProvider } from "./AuthProvider";
 
 vi.mock("@/infrastructure/api/repositories/auth.repository", () => ({
   logout: vi.fn(),

@@ -6,7 +6,7 @@ import { AppShell } from "@/shared/ui/kit";
 import CodingTestEditorLayout from "./CodingTestEditorLayout";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { ThemeProvider } from "@/shared/ui/theme/ThemeContext";
+import { ThemeProvider } from "@/shared/ui/theme/ThemeProvider";
 
 vi.mock("@/infrastructure/api/repositories/assessmentDomain.repository", () => ({
   getDomainPlan: async () => ({ revision: 1, domains: [{ name: "Loops", questions: ["p1", "p3"] }] }),
@@ -51,7 +51,7 @@ vi.mock("@/shared/contexts", () => ({
   useToast: () => ({ showToast: mocks.showToast }),
 }));
 
-vi.mock("@/shared/contexts/PageContextProvider", () => ({
+vi.mock("@/shared/contexts/PageContext", () => ({
   usePublishPageContext: vi.fn(),
 }));
 

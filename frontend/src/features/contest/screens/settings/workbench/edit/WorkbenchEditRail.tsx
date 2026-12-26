@@ -4,7 +4,8 @@ import { QuestionListRail, type QuestionListMove, type QuestionListRow } from "@
 import type { PaperMoveTarget } from "@/features/contest/domain/paperMoveModel";
 import { Button } from "@/shared/ui/kit";
 import { QUESTION_KIND_ICON } from "@/shared/ui/questionType";
-import { TranslateExamTool, useTranslationRowStatus } from "@/features/contest/components/translations/TranslateExamTool";
+import { TranslateExamTool } from "@/features/contest/components/translations/TranslateExamTool";
+import { useTranslationRowStatus } from "@/features/contest/components/translations/useTranslationRowStatus";
 import type { EditRailRow } from "./editRailModel";
 import { WorkbenchQuestionTypeMenu, type AddMenuChoice } from "./WorkbenchQuestionTypeMenu";
 import styles from "./WorkbenchEdit.module.scss";

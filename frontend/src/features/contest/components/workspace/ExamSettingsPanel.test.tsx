@@ -1,7 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { ExamSettingsPanel } from "./ExamSettingsPanel";
-import { ExamSettingsProvider, useRegisterLanguage } from "./ExamSettings";
+import { useRegisterLanguage } from "./ExamSettings";
+import { ExamSettingsProvider } from "./ExamSettingsProvider";
 const prefs = vi.hoisted(() => ({ update: vi.fn() }));
 vi.mock("@/features/auth/hooks/useUserPreferences", () => ({
   useUserPreferences: () => ({ editorFontSize: 14, editorTabSize: 4, updateEditorSettings: prefs.update }),

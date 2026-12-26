@@ -5,7 +5,8 @@ import type { CopilotToolPart } from "@copilot";
 import { ChainOfThoughtStep } from "./ChainOfThoughtStep";
 import { formatToolName } from "./chainOfThoughtFormat";
 import { SubagentStep } from "./SubagentStep";
-import { StepGroup, StepShell, useDockedSteps } from "./StepShell";
+import { StepGroup, StepShell } from "./StepShell";
+import { useDockedSteps } from "./useDockedSteps";
 import styles from "./ChainOfThought.module.scss";
 
 const SUBAGENT_TOOL_NAME = "task";

@@ -16,7 +16,7 @@ import {
 import { useIntegritySignalEmitter } from "@/features/contest/anticheat/integrity/IntegrityRuntimeContext";
 import { emitIntegritySignalBestEffort } from "@/features/contest/anticheat/integrity/emitIntegritySignalBestEffort";
 import { flushUploadsForSubmit } from "@/features/contest/anticheat/integrity/flushUploadsForSubmit";
-import { useIntegrityUploadOwner } from "@/features/contest/contexts/IntegrityUploadProvider";
+import { useIntegrityUploadOwner } from "@/features/contest/contexts/IntegrityUploadContext";
 import { clearExamPrecheckPassed } from "@/features/contest/anticheat/examPrecheckGate";
 import {
   clearExamCaptureSessionId,

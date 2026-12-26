@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { CopilotProvider } from "@copilot";
 import { MemoryCopilotModelCatalog, MemoryCopilotTransport } from "@copilot/testing";
 import "@/i18n";
-import { ArtifactPanelProvider } from "../../../contexts/ArtifactPanelContext";
+import { ArtifactPanelProvider } from "../../../contexts/ArtifactPanelProvider";
 import { QJudgeChatPanel, type QJudgeChatPanelProps } from "../QJudgeChatPanel";
 
 const catalog = new MemoryCopilotModelCatalog([

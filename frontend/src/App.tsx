@@ -16,7 +16,7 @@ import {
   oauthAuthorizeRoute,
 } from "@/features/auth/routes";
 import AuthLayout from "@/features/auth/components/layout/AuthLayout";
-import { AuthProvider } from "@/features/auth/contexts/AuthContext";
+import { AuthProvider } from "@/features/auth/contexts/AuthProvider";
 import {
   RequireAuth,
   RequireGuest,
@@ -53,10 +53,10 @@ const ChatStandalonePage = lazy(() => import("@/features/chatbot/components/Chat
 import { ApiErrorProvider, ToastProvider, ContentLanguageProvider } from "@/shared/contexts";
 import { PageHeaderActionsProvider } from "@/features/app/contexts/PageHeaderActionsProvider";
 import { QJudgeCopilotProvider } from "@/features/chatbot/contexts/QJudgeCopilotProvider";
-import { WorkspaceProvider } from "@/features/app/contexts/WorkspaceContext";
-import { ThemeProvider } from "@/shared/ui/theme/ThemeContext";
+import { WorkspaceProvider } from "@/features/app/contexts/WorkspaceProvider";
+import { ThemeProvider } from "@/shared/ui/theme/ThemeProvider";
 import { RouteLoadingBoundary } from "@/shared/ui/RouteLoadingBoundary";
-import { MarkdownImageUploadProvider } from "@/shared/ui/markdown/MarkdownImageUploadContext";
+import { MarkdownImageUploadProvider } from "@/shared/ui/markdown/MarkdownImageUploadProvider";
 import { uploadMarkdownImage } from "@/infrastructure/api/repositories/markdown.repository";
 
 

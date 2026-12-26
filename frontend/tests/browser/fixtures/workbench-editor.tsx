@@ -9,7 +9,7 @@ import "@popcornt/ui/themes/edu.css";
 import "@popcornt/ui/styles.css";
 import "@/shared/ui/kit/tokens.scss";
 import { ContentLanguageProvider, ToastProvider } from "@/shared/contexts";
-import { ThemeProvider } from "@/shared/ui/theme/ThemeContext";
+import { ThemeProvider } from "@/shared/ui/theme/ThemeProvider";
 import ContestContext, { type ContestContextType } from "@/features/contest/contexts/ContestValueContext";
 import { ContestAdminProvider } from "@/features/contest/contexts/ContestAdminProvider";
 import type { ContestDetail } from "@/core/entities/contest.entity";
@@ -19,8 +19,8 @@ import ExamWorkspaceScreen from "@/features/contest/screens/exam/ExamWorkspaceSc
 import { AppShell } from "@/shared/ui/kit";
 import { ExamMobileNav, ExamTopBar } from "@/features/contest/screens/exam/ExamTopBar";
 import ContestWorkbenchScreen from "@/features/contest/screens/settings/ContestWorkbenchScreen";
-import { AuthProvider } from "@/features/auth/contexts/AuthContext";
-import { WorkspaceProvider } from "@/features/app/contexts/WorkspaceContext";
+import { AuthProvider } from "@/features/auth/contexts/AuthProvider";
+import { WorkspaceProvider } from "@/features/app/contexts/WorkspaceProvider";
 
 const params = new URLSearchParams(location.search);
 if (params.has("workspace")) {

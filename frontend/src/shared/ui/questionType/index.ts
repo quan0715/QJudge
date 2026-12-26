@@ -1,1 +1,2 @@
-export { QUESTION_KIND_ICON, QuestionType, useQuestionTypeLabel, type QuestionKind } from "./QuestionType";
+export { QuestionType } from "./QuestionType";
+export { QUESTION_KIND_ICON, useQuestionTypeLabel, type QuestionKind } from "./questionKinds";

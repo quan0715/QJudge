@@ -76,7 +76,7 @@ export const importContestProblemsFromBank = async (
   contestId: string,
   items: { question_bank_id: string; question_id: string }[]
 ): Promise<CodingProblem[]> => {
-  const responseData = await requestJson<any[]>(
+  const responseData = await requestJson<ProblemDto[]>(
     httpClient.post(`/api/v1/contests/${contestId}/problems/import-from-bank/`, { items }),
     "Failed to import problems from bank"
   );

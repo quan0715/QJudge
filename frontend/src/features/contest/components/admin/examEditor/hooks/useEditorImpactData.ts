@@ -1,23 +1,23 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useReducer, useState } from "react";
 import { getAllExamAnswersForGrading } from "@/infrastructure/api/repositories/examAnswers.repository";
 
 type AnswerCounts = { total: number; graded: number };
 interface Snapshot {
   contestId: string;
-  status: "loading" | "loaded" | "error";
+  revision: number;
+  status: "loaded" | "error";
   counts?: Map<string, AnswerCounts>;
 }
 
 export function useEditorImpactData(contestId?: string) {
   const [snapshot, setSnapshot] = useState<Snapshot>();
-  const request = useRef(0);
+  const [revision, refresh] = useReducer((value: number) => value + 1, 0);
 
-  const refresh = useCallback(() => {
+  useEffect(() => {
     if (!contestId) return;
-    const version = ++request.current;
-    setSnapshot({ contestId, status: "loading" });
+    let active = true;
     void getAllExamAnswersForGrading(contestId).then(({ data }) => {
-      if (request.current !== version) return;
+      if (!active) return;
       // Regrading includes answers from students who have left the roster.
       const counts = new Map<string, AnswerCounts>();
       for (const { questionId, score } of data) {
@@ -26,24 +26,20 @@ export function useEditorImpactData(contestId?: string) {
         if (score != null) count.graded += 1;
         counts.set(questionId, count);
       }
-      setSnapshot({ contestId, status: "loaded", counts });
+      setSnapshot({ contestId, revision, status: "loaded", counts });
     }).catch((error) => {
-      if (request.current !== version) return;
-      setSnapshot({ contestId, status: "error" });
+      if (!active) return;
+      setSnapshot({ contestId, revision, status: "error" });
       console.error("[useEditorImpactData] Failed to load answer counts:", error);
     });
-  }, [contestId]);
+    return () => { active = false; };
+  }, [contestId, revision]);
 
-  useEffect(() => {
-    refresh();
-    return () => { request.current += 1; };
-  }, [refresh]);
-
-  const current = snapshot?.contestId === contestId ? snapshot : undefined;
+  const current = snapshot?.contestId === contestId && snapshot?.revision === revision ? snapshot : undefined;
   const counts = current?.counts;
   const getCounts = useCallback((questionId: string) => {
     if (!counts) return undefined;
     return counts.get(questionId) ?? { total: 0, graded: 0 };
   }, [counts]);
-  return { getCounts, status: current?.status ?? "idle", refresh };
+  return { getCounts, status: current?.status ?? (contestId ? "loading" : "idle"), refresh };
 }

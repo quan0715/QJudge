@@ -3,7 +3,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import type { CodingProblemDetail } from "@/core/entities/problem.entity";
 import { ExamRailTarget } from "../workspace/examRailTarget";
 import { CodingAnswerCard } from "./CodingAnswerCard";
-import { ExamSettingsProvider } from "../workspace/ExamSettings";
+import { ExamSettingsProvider } from "../workspace/ExamSettingsProvider";
 import { ExamSettingsPanel } from "../workspace/ExamSettingsPanel";
 const state = vi.hoisted(() => ({ user:"alice", execute:vi.fn(), hasPendingSubmission:false, result:null as unknown }));
 vi.mock("@/features/auth/contexts/AuthContext", () => ({ useAuth: () => ({user:{id:state.user}}) }));
@@ -218,4 +218,17 @@ it("keeps an explicitly cleared draft when returning from another problem", () =
   expect(screen.getByLabelText("Code")).toHaveValue("template");
   view.rerender(<CodingAnswerCard {...props} />);
   expect(screen.getByLabelText("Code")).toHaveValue("");
+});
+
+it("isolates a retake on the same problem without persisting during hydration", () => {
+  const retake = { getItem: vi.fn().mockReturnValue(null), setItem: vi.fn() };
+  const view = render(<CodingAnswerCard {...props} />);
+  fireEvent.change(screen.getByLabelText("Code"), { target: { value: "first draft" } });
+  view.rerender(<CodingAnswerCard {...props} draftStorage={retake} />);
+  expect(screen.getByLabelText("Code")).toHaveValue("template");
+  expect(retake.setItem).not.toHaveBeenCalled();
+  fireEvent.change(screen.getByLabelText("Code"), { target: { value: "new draft" } });
+  expect(retake.setItem).toHaveBeenCalledWith(expect.any(String), "new draft");
+  view.rerender(<CodingAnswerCard {...props} />);
+  expect(screen.getByLabelText("Code")).toHaveValue("first draft");
 });

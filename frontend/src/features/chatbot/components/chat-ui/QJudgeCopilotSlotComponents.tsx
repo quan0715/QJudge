@@ -15,7 +15,7 @@ import {
 } from "@copilot";
 import { MODEL_NOTICE_I18N_KEY, modelAvailabilityNotice } from "@/shared/ai/modelAvailabilityNotice";
 
-import { usePageContextAttachment } from "../../contexts/PageContextAttachmentProvider";
+import { usePageContextAttachment } from "../../contexts/PageContextAttachmentContext";
 import { ChatHistoryPanel } from "./ChatHistoryPanel";
 import { ChatDockHeader, type ChatDockHeaderProps } from "./ChatDockHeader";
 import { ChatTopBar } from "./ChatTopBar";

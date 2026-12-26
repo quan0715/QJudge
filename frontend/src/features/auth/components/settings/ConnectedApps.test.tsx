@@ -4,7 +4,7 @@ import {
   disconnectApp,
   getConnectedApps,
 } from "@/infrastructure/api/repositories/user.repository";
-import { ThemeProvider } from "@/shared/ui/theme/ThemeContext";
+import { ThemeProvider } from "@/shared/ui/theme/ThemeProvider";
 import { ConnectedApps } from "./ConnectedApps";
 
 const showToast = vi.fn();

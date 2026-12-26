@@ -5,7 +5,7 @@ import { Outlet, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
 import { EmptyState } from "@/shared/ui/EmptyState";
-import { ContestProvider } from "@/features/contest/contexts/ContestContext";
+import { ContestProvider } from "@/features/contest/contexts/ContestProvider";
 import { ContestRuntimeNavigatorProvider } from "@/features/contest/contexts/ContestRuntimeNavigatorContext";
 import { ContestJudgeQueueProvider } from "@/features/contest/contexts/ContestJudgeQueueProvider";
 import ExamModeWrapper from "@/features/contest/components/ExamModeWrapper";
