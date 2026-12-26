@@ -38,13 +38,20 @@ MAX_SUBJECTIVE_ANSWER_TEXT_BYTES = 32 * 1024
 # Contest Serializers (Updated for new MVP flow)
 # ============================================================================
 
-class ContestListSerializer(serializers.ModelSerializer):
+class _RosterSerializer(serializers.ModelSerializer):
+    participant_count = serializers.SerializerMethodField()
+
+    def get_participant_count(self, obj):
+        """Roster size: student members plus anyone who actually sat it."""
+        return len(roster_user_ids(obj))
+
+
+class ContestListSerializer(_RosterSerializer):
     """
     Serializer for contest list view.
     Returns minimal information for listing contests.
     """
     owner_username = serializers.CharField(source='owner.username', read_only=True, default='')
-    participant_count = serializers.SerializerMethodField()
     attendance_status = serializers.SerializerMethodField()
     bound_classroom_id = serializers.SerializerMethodField()
     
@@ -69,10 +76,6 @@ class ContestListSerializer(serializers.ModelSerializer):
             'created_at',
         ]
     
-    def get_participant_count(self, obj):
-        """Roster size: student members plus anyone who actually sat it."""
-        return len(roster_user_ids(obj))
-
     def get_bound_classroom_id(self, obj) -> str | None:
         # A contest has at most one binding; the list queryset prefetches it.
         return next((str(b.classroom.uuid) for b in obj.classroom_bindings.all()), None)
@@ -86,7 +89,7 @@ class ContestListSerializer(serializers.ModelSerializer):
         return build_attendance_status(obj, participant)
 
 
-class ContestDetailSerializer(serializers.ModelSerializer):
+class ContestDetailSerializer(_RosterSerializer):
     """
     Serializer for contest detail view.
     Includes role-based permissions and full contest information.
@@ -109,7 +112,6 @@ class ContestDetailSerializer(serializers.ModelSerializer):
     submit_reason = serializers.SerializerMethodField()
     exam_status = serializers.SerializerMethodField()
     problems = serializers.SerializerMethodField()
-    participant_count = serializers.SerializerMethodField()
     assigned_student_ids = serializers.SerializerMethodField()
     bound_classroom_id = serializers.SerializerMethodField()
     bound_classroom_name = serializers.SerializerMethodField()
@@ -307,10 +309,6 @@ class ContestDetailSerializer(serializers.ModelSerializer):
         """Get left time for current user."""
         registration = self._get_current_registration(obj)
         return registration.left_at if registration else None
-
-    def get_participant_count(self, obj):
-        """Roster size: student members plus anyone who actually sat it."""
-        return len(roster_user_ids(obj))
 
     def get_assigned_student_ids(self, obj) -> list[int] | None:
         if not obj.restrict_students or not self.get_permissions(obj)["can_edit_contest"]:
