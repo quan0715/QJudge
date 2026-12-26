@@ -12,6 +12,7 @@
     "allowImportingTsExtensions": true,
     "types": ["node", "vite/client"],
     "paths": {
+      "@popcornt/ui": ["./node_modules/@popcornt/ui/dist/index.d.ts"],
       "react": ["./node_modules/@types/react/index.d.ts"],
       "react/*": ["./node_modules/@types/react/*"],
       "*": ["./node_modules/*"]
