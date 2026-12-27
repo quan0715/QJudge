@@ -5,6 +5,8 @@ import type { CopilotApprovalDecision } from "@copilot";
 import type { ChatMessage, ChatRun, ChatRunStatus } from "@/core/types/chatbot.types";
 import type { AgentSessionSnapshot } from "@/infrastructure/api/repositories/agentSession.repository";
 import i18n from "@/i18n";
+import { openRestartDialog } from "../__tests__/restart";
+import { ActivityFixture } from "../__tests__/ActivityFixture";
 import { ToastProvider } from "@/shared/contexts";
 import {
   agentRun,
@@ -66,9 +68,11 @@ async function renderBusy(options: FakeAgentOptions = {}, path = "/agent", befor
           <Route
             path="/agent"
             element={
-              <AgentCopilotBoundary repository={fake.repository} transport={fake.transport} ownerKey="7">
-                <AgentScreen />
-              </AgentCopilotBoundary>
+              <ActivityFixture>
+                <AgentCopilotBoundary repository={fake.repository} transport={fake.transport} ownerKey="7">
+                  <AgentScreen />
+                </AgentCopilotBoundary>
+              </ActivityFixture>
             }
           />
         </Routes>
@@ -512,9 +516,7 @@ describe("a waiting message comes back to the input", () => {
     const spy = vi.spyOn(fake.repository, "open").mockImplementation(() => held.then<AgentSessionSnapshot>(open));
     end(fake, over());
     await waitFor(() => expect(screen.queryByRole("button", { name: "停止" })).not.toBeInTheDocument());
-    fireEvent.keyDown(screen.getByRole("button", { name: "選單" }), { key: "Enter" });
-    fireEvent.click(within(await screen.findByRole("menu")).getByRole("menuitem", { name: "重新開始" }));
-    const dialog = await screen.findByRole("alertdialog");
+    const dialog = await openRestartDialog();
     spy.mockRestore();
     fireEvent.click(within(dialog).getByRole("button", { name: "重新開始" }));
     await act(async () => release());

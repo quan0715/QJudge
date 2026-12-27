@@ -881,3 +881,16 @@ def test_stream_disconnect_closes_only_after_a_blocked_read_finishes():
             assert closed.is_set()
 
     asyncio.run(disconnect())
+
+
+def test_recovery_identity_and_confirmation_are_forwarded(api_client, teacher, ai_transport):
+    api_client.force_authenticate(teacher)
+    ai_transport.respond_json(200, {"session_id": SESSION_ID})
+    identity = api_client.get("/api/v1/ai/agent-session/identity/")
+    assert identity.status_code == 200
+    assert ai_transport.requests[-1].url.path == "/v1/agent-session/identity"
+    ai_transport.respond_json(200, _agent_session_payload())
+    body = {"expected_session_id": SESSION_ID}
+    response = api_client.post("/api/v1/ai/agent-session/restart/", body, format="json")
+    assert response.status_code == 200
+    assert json.loads(ai_transport.requests[-1].content) == body

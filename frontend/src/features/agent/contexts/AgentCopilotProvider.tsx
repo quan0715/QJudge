@@ -111,11 +111,13 @@ export function AgentCopilotBoundary({
         };
       },
       reopen,
-      restart: async () => {
+      restart: async (expectedSessionId) => {
         // Before the request: it must not go out into a conversation that is being closed.
         const waiting = queue.cancel();
         if (waiting !== null) returned.add(waiting);
-        await repository.restart();
+        await repository.restart(expectedSessionId);
+        reviewMemory.current = null;
+        unconfirmedRef.current = null;
         reopen({ focusInput: true });
       },
       getMessagesBefore: async (ordinal) =>

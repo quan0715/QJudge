@@ -504,6 +504,21 @@
         "title": "ArtifactResponse",
         "type": "object"
       },
+      "ConfirmRestart": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_session_id": {
+            "format": "uuid",
+            "title": "Expected Session Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "expected_session_id"
+        ],
+        "title": "ConfirmRestart",
+        "type": "object"
+      },
       "CreateSessionRequest": {
         "properties": {
           "context": {
@@ -1623,6 +1638,104 @@
         ]
       }
     },
+    "/v1/agent-session/identity": {
+      "get": {
+        "operationId": "agent_session_identity_v1_agent_session_identity_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "anyOf": [
+                      {
+                        "format": "uuid",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "title": "Response Agent Session Identity V1 Agent Session Identity Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Agent Session Identity",
+        "tags": [
+          "agent-session"
+        ]
+      }
+    },
     "/v1/agent-session/messages": {
       "get": {
         "operationId": "list_agent_session_messages_v1_agent_session_messages_get",
@@ -1904,6 +2017,23 @@
     "/v1/agent-session/restart": {
       "post": {
         "operationId": "restart_agent_session_v1_agent_session_restart_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ConfirmRestart"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Confirmation"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "content": {

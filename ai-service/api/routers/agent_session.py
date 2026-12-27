@@ -32,12 +32,29 @@ async def open_agent_session(
     return AgentSessionResponse.from_domain(await service.open(principal))
 
 
+class ConfirmRestart(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    expected_session_id: UUID
+
+
+@router.get("/identity")
+async def agent_session_identity(
+    principal: Annotated[Principal, Depends(current_principal)],
+    service: Annotated[Any, Depends(get_agent_session_service)],
+) -> dict[str, UUID | None]:
+    return {"session_id": await service.identity(principal)}
+
+
 @router.post("/restart", response_model=AgentSessionResponse)
 async def restart_agent_session(
     principal: Annotated[Principal, Depends(current_principal)],
     service: Annotated[Any, Depends(get_agent_session_service)],
+    confirmation: ConfirmRestart | None = None,
 ) -> AgentSessionResponse:
-    return AgentSessionResponse.from_domain(await service.restart(principal))
+    detail = await service.restart(
+        principal, expected_session_id=confirmation.expected_session_id if confirmation else None,
+    )
+    return AgentSessionResponse.from_domain(detail)
 
 
 @router.get("/messages", response_model=AgentSessionMessagesResponse)

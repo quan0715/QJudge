@@ -22,7 +22,7 @@ export interface AgentSessionSnapshot {
 
 export interface AgentSessionRepository {
   open(): Promise<AgentSessionSnapshot>;
-  restart(): Promise<AgentSessionSnapshot>;
+  restart(expectedSessionId?: string | null): Promise<AgentSessionSnapshot>;
   /**
    * Older messages of the teacher's current conversation. Another device may
    * have restarted it: the message ids (`${sessionId}:${ordinal}`) then carry a
@@ -63,10 +63,20 @@ const agentSessionRepository: AgentSessionRepository = {
     );
   },
 
-  async restart() {
+  async restart(expectedSessionId) {
+    // Resolve the current ID without loading a broken message history.
+    if (expectedSessionId === null) {
+      const identity = await requestAiJson<{ session_id: string | null }>(
+        httpClient.get(BASE_URL + "/identity/", { suppressGlobalError: true }),
+        "無法確認目前的對話",
+      );
+      if (!identity.session_id) return agentSessionRepository.open();
+      expectedSessionId = identity.session_id;
+    }
+    const confirmation = expectedSessionId ? { expected_session_id: expectedSessionId } : undefined;
     return convertSnapshot(
       await requestAiJson<BackendAgentSession>(
-        httpClient.post(`${BASE_URL}/restart/`, undefined, { suppressGlobalError: true }),
+        httpClient.post(`${BASE_URL}/restart/`, confirmation, { suppressGlobalError: true }),
         "無法重新開始對話",
       ),
     );

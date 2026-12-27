@@ -643,8 +643,7 @@
   min-height: 32px;
   max-height: min(160px, 24dvh);
   background: transparent;
-  resize: none;
-  field-sizing: content;
+  overflow-wrap: anywhere;
   border: 0;
   outline: none;
   padding: var(--qj-space-1);

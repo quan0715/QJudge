@@ -1,7 +1,8 @@
-import { useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
+import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import type { CopilotSuggestion } from "@copilot";
 import { IconButton, Notebook } from "@popcornt/ui";
+import { useMediaQuery } from "@/shared/hooks/useMediaQuery";
 import { StopFilled } from "@/shared/ui/kit/StudentIcons";
 import { Add, ArrowRight, ArrowUpRight, Button, TextArea } from "@/shared/ui/kit";
 import { useAgentDraft, useAgentInputFocus, useAgentSession } from "../../contexts/agentSession";
@@ -55,6 +56,9 @@ export function AgentComposer({
   onStop,
 }: AgentComposerProps) {
   const { t } = useTranslation("agent");
+  // A soft keyboard has no reliable Shift+Enter. Keep Return for a new line
+  // and let the send button submit, even when the phone rotates.
+  const touchKeyboard = useMediaQuery("(pointer: coarse)");
   const [draft, setDraft] = useAgentDraft();
   const { returned, unconfirmedRef } = useAgentSession();
   const [more, setMore] = useState(false);
@@ -110,14 +114,6 @@ export function AgentComposer({
       submittingRef.current = false;
       setSubmitting(false);
     }
-  };
-
-  const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    // Safari ends the composition before this event; only the key code still tells.
-    const composing = event.nativeEvent.isComposing || event.keyCode === 229;
-    if (event.key !== "Enter" || event.shiftKey || composing) return;
-    event.preventDefault();
-    void submit();
   };
 
   const cursorRef = useRef<number | null>(null);
@@ -215,9 +211,11 @@ export function AgentComposer({
           hideLabel
           placeholder={t(reviewing ? "reviewPlaceholder" : processing ? "queuedPlaceholder" : "placeholder")}
           rows={1}
+          maxRows={6}
+          enterKeyHint={touchKeyboard ? "enter" : "send"}
+          onSubmitShortcut={touchKeyboard ? undefined : submit}
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
-          onKeyDown={handleKeyDown}
           {...returnedText.input}
         />
         <div className={styles.actions} {...returnedText.buttons}>

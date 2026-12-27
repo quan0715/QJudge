@@ -259,7 +259,6 @@ export function ConversationPane({
         steps={working ? progress : []}
         welcome={welcome}
         hasPaper={!!paper}
-        canRestart={activeSession.status === "ready" && !active && !sending}
         onLeave={workspace.leave}
         isSingle={isSingle}
         exam={
@@ -273,7 +272,13 @@ export function ConversationPane({
             : null
         }
       />
-      {activity?.panel && <ActivityDialog workspace={workspace} switchingDisabled={switchingDisabled} />}
+      {activity?.panel && (
+        <ActivityDialog
+          workspace={workspace}
+          switchingDisabled={switchingDisabled || !!question?.interactionPending}
+          sessionId={activeSession.id}
+        />
+      )}
       <div className={styles.body}>
         {(loading || history.loadingOlder) && (
           <Spinner className={styles.loading} label={t(loading ? "loading" : "loadingOlder")} hideLabel />

@@ -9,6 +9,7 @@ import agentSessionRepository, {
   agentActivityRepository as api,
   type AgentTask,
 } from "@/infrastructure/api/repositories/agentSession.repository";
+import { openRestartDialog } from "../__tests__/restart";
 import { createFakeAgent, SESSION_ID, storedMessage } from "../__stories__/agentConversation.fixtures";
 import { createExamServer } from "../__stories__/examServer.fixtures";
 import { taskReplies, taskSearch } from "../domain/tasks";
@@ -83,6 +84,16 @@ it("reopens task detail with a separate message cursor and restores the unsent p
   expect(input()).toHaveValue("");
   expect(screen.queryByText("主對話")).toBeNull();
   fireEvent.change(input(), { target: { value: "任務草稿" } });
+  const t = i18n.getFixedT("zh-TW", "agent");
+  fireEvent.keyDown(screen.getByRole("button", { name: t("menu") }), { key: "Enter" });
+  const menu = within(await screen.findByRole("menu"));
+  expect(menu.queryByRole("menuitem", { name: t("restart") })).toBeNull();
+  fireEvent.click(menu.getByRole("menuitem", { name: t("tasks.preferences") }));
+  const settings = within(await screen.findByRole("dialog"));
+  expect(settings.queryByRole("button", { name: t("advanced") })).toBeNull();
+  expect(settings.queryByRole("button", { name: t("restart") })).toBeNull();
+  fireEvent.click(settings.getByRole("button", { name: t("tasks.close") }));
+  await waitFor(() => expect(input()).toHaveValue("任務草稿"));
   fireEvent.click(screen.getByRole("button", { name: "回到小米" }));
   expect(await screen.findByText("主對話")).toBeVisible();
   expect(input()).toHaveValue("沒送出的話");
@@ -119,6 +130,54 @@ async function openPreferences() {
   expect(instructions).toHaveValue(prefs.instructions);
   return { dialog, instructions, t };
 }
+
+it("only restarts the current main conversation after an explicit, single confirmation", async () => {
+  const next = createFakeAgent();
+  next.state.sessionId = "fresh";
+  let release = () => {};
+  const wait = new Promise<void>((resolve) => (release = resolve));
+  const reset = vi.spyOn(agentSessionRepository, "restart").mockImplementation(async () => {
+    await wait;
+    vi.mocked(agentSessionRepository.open).mockImplementation(() => next.repository.open());
+    return next.repository.open();
+  });
+  const save = vi.spyOn(api, "save");
+  const cancel = vi.spyOn(api, "cancel");
+  const { dialog, t } = await openPreferences();
+  expect(dialog.queryByRole("button", { name: t("restart") })).toBeNull();
+  fireEvent.click(dialog.getByRole("button", { name: t("advanced") }));
+  fireEvent.click(await dialog.findByRole("button", { name: t("restart") }));
+  const confirmation = await screen.findByRole("alertdialog", { name: t("restartTitle") });
+  expect(confirmation).toHaveAccessibleDescription(t("restartBody"));
+  expect(reset).not.toHaveBeenCalled();
+  const confirm = within(confirmation).getByRole("button", { name: t("restart") });
+  fireEvent.click(confirm);
+  expect(confirm).toBeDisabled();
+  fireEvent.click(confirm);
+  fireEvent.keyDown(confirmation, { key: "Escape" });
+  expect(confirmation).toBeVisible();
+  expect(reset).toHaveBeenCalledTimes(1);
+  expect(reset).toHaveBeenCalledWith(SESSION_ID);
+  await act(async () => release());
+  expect(await screen.findByRole("heading", { name: t("welcome") })).toBeVisible();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.getByRole("button", { name: t("tasks.tasks") })).toBeVisible();
+  expect(cancel).not.toHaveBeenCalled();
+  expect(save).not.toHaveBeenCalled();
+});
+
+it("offers recovery when neither the main conversation nor preferences can load", async () => {
+  vi.mocked(agentSessionRepository.open).mockRejectedValue(new Error("offline"));
+  vi.mocked(api.preferences).mockRejectedValue(new Error("offline"));
+  const reset = vi.spyOn(agentSessionRepository, "restart").mockRejectedValue(new Error("offline"));
+  const t = i18n.getFixedT("zh-TW", "agent");
+  open();
+  await screen.findByRole("button", { name: t("reload") });
+  const dialog = await openRestartDialog();
+  fireEvent.click(within(dialog).getByRole("button", { name: t("restart") }));
+  expect(await screen.findByText(t("restartFailed"))).toBeVisible();
+  expect(reset).toHaveBeenCalledWith(null);
+});
 
 it("edits personal instructions without showing daily usage when no limit is configured", async () => {
   const unlimited = { ...prefs, token_limit: 0 };

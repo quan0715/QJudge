@@ -10,7 +10,7 @@ import type { RunCheck } from "../domain/runCheck";
 
 export interface AgentSessionValue {
   /** Archives the conversation, opens an empty one and focuses the input. */
-  restart(): Promise<void>;
+  restart(expectedSessionId?: string | null): Promise<void>;
   /**
    * Loads the conversation again, whichever one is current by now. This
    * replaces the whole pane: an input that has the focus keeps it, and

@@ -2,6 +2,8 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import i18n from "@/i18n";
+import { openAdvanced, openRestartDialog } from "../__tests__/restart";
+import { ActivityFixture } from "../__tests__/ActivityFixture";
 import { ToastProvider } from "@/shared/contexts";
 import { agentRun, createFakeAgent, SESSION_ID, type FakeAgentOptions } from "../__stories__/agentConversation.fixtures";
 import { createExamServer, examQuestion, type ExamServerOptions } from "../__stories__/examServer.fixtures";
@@ -45,9 +47,11 @@ async function renderScreen({ exam, agent, path = "/agent?exam=c1&question=q1" }
           <Route
             path="/agent"
             element={
-              <AgentCopilotBoundary repository={repository} transport={transport} ownerKey="7">
-                <AgentScreen />
-              </AgentCopilotBoundary>
+              <ActivityFixture>
+                <AgentCopilotBoundary repository={repository} transport={transport} ownerKey="7">
+                  <AgentScreen />
+                </AgentCopilotBoundary>
+              </ActivityFixture>
             }
           />
           <Route path="/classrooms" element={<p>Classrooms page</p>} />
@@ -220,9 +224,7 @@ it("asks before going back to the classrooms drops unsaved changes", async () =>
 });
 
 async function startOver() {
-  fireEvent.keyDown(screen.getByRole("button", { name: "選單" }), { key: "Enter" });
-  fireEvent.click(within(await screen.findByRole("menu")).getByRole("menuitem", { name: "重新開始" }));
-  fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "重新開始" }));
+  fireEvent.click(within(await openRestartDialog()).getByRole("button", { name: "重新開始" }));
   await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
 }
 
@@ -232,9 +234,8 @@ it("does not start over while a message is still being prepared", async () => {
   server.control.hold = new Promise((resolve) => (release = resolve));
   editPrompt("Just typed");
   say("Check this");
-  fireEvent.keyDown(screen.getByRole("button", { name: "選單" }), { key: "Enter" });
-  const restart = within(await screen.findByRole("menu")).getByRole("menuitem", { name: "重新開始" });
-  expect(restart).toHaveAttribute("aria-disabled", "true");
+  const restart = await openAdvanced();
+  expect(restart).toBeDisabled();
   expect(startRun).not.toHaveBeenCalled();
   release();
   await waitFor(() => expect(startRun).toHaveBeenCalledTimes(1));

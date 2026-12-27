@@ -277,9 +277,16 @@ class AgentSessionViewSet(viewsets.ViewSet):
             json_body=request.data,
         )
 
+    @action(detail=False, methods=["get"])
+    def identity(self, request):
+        return _proxy_json(request, method="GET", path="/v1/agent-session/identity")
+
     @action(detail=False, methods=["post"])
     def restart(self, request):
-        return _proxy_json(request, method="POST", path="/v1/agent-session/restart")
+        return _proxy_json(
+            request, method="POST", path="/v1/agent-session/restart",
+            json_body=request.data if request.data else None,
+        )
 
     @action(detail=False, methods=["get"])
     def messages(self, request):

@@ -76,6 +76,17 @@ describe("agentSessionRepository", () => {
     expect(restarted.activeRun).toBeNull();
   });
 
+  it.each([SESSION_ID, null])("targets only the confirmed conversation (%s)", async (known) => {
+    const get = vi.spyOn(httpClient, "get").mockResolvedValue(json({ session_id: SESSION_ID }));
+    const post = vi.spyOn(httpClient, "post").mockResolvedValue(json(snapshot()));
+    await agentSessionRepository.restart(known);
+    if (known) expect(get).not.toHaveBeenCalled();
+    else expect(get).toHaveBeenCalledWith("/api/v1/ai/agent-session/identity/", { suppressGlobalError: true });
+    expect(post).toHaveBeenCalledExactlyOnceWith(
+      "/api/v1/ai/agent-session/restart/", { expected_session_id: SESSION_ID }, { suppressGlobalError: true },
+    );
+  });
+
   it("identifies older messages by the conversation the server read them from", async () => {
     const get = vi.spyOn(httpClient, "get").mockResolvedValue(
       json({ messages: [backendMessage("restarted", 1), backendMessage("restarted", 2)] }),

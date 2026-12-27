@@ -448,3 +448,34 @@ async def test_task_result_is_available_to_its_parent_and_followup_only(
         "question": "保留原題？", "options": ["是", "否"], "input_type": "choice",
         "pause_sequence": paused.last_sequence,
     }
+
+
+@pytest.mark.parametrize("status", ["running", "awaiting_approval", "awaiting_user_answer"])
+async def test_recovery_fences_active_and_queued_work_only_in_the_confirmed_conversation(
+    service, uow_factory, session_factory, teacher, other_teacher, status,
+):
+    main = (await service.open(teacher)).session
+    other = (await service.open(other_teacher)).session
+    task = Session(id=uuid4(), owner=teacher, title="Task", context={}, kind=SessionKind.TASK)
+    async with uow_factory() as uow:
+        await uow.sessions.create(task)
+    now = datetime.now(UTC)
+    active, waiting = _run(main.id, status, now), _run(main.id, "queued", now)
+    background, foreign = _run(task.id, "running", now), _run(other.id, "running", now)
+    async with session_factory.begin() as db:
+        db.add_all([active, waiting, background, foreign])
+    with pytest.raises(SessionBusy):
+        await service.restart(teacher, expected_session_id=other.id)
+    result = await service.restart(teacher, expected_session_id=main.id)
+    assert result.session.id != main.id and result.active_run is None
+    async with uow_factory() as uow:
+        for row in (active, waiting):
+            run = await uow.runs.get_for_owner(teacher, row.run_id)
+            assert run.status.value == "cancelled" and run.cancel_requested
+            events = await uow.runs.list_events(row.run_id)
+            assert events[-1].event_type == "run_cancelled"
+        for row, owner in ((background, teacher), (foreign, other_teacher)):
+            run = await uow.runs.get_for_owner(owner, row.run_id)
+            assert run.status.value == "running" and not run.cancel_requested
+    store = SqlAlchemyWorkerRunStore(session_factory, dispatcher=None)
+    assert not await store.execution_active(active.run_id, active.execution_epoch)

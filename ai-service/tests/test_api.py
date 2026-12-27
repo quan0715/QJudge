@@ -154,8 +154,13 @@ class FakeAgentSessionService:
         assert principal == OWNER
         return self.detail
 
-    async def restart(self, principal):
+    async def identity(self, principal):
         assert principal == OWNER
+        return self.detail.session.id
+
+    async def restart(self, principal, *, expected_session_id=None):
+        assert principal == OWNER
+        self.expected = expected_session_id
         if self.busy:
             raise SessionBusy
         return replace(self.detail, messages=[], active_run=None)
@@ -515,6 +520,13 @@ def test_agent_session_restart_returns_an_empty_session_or_conflict(monkeypatch)
     assert restarted.json()["messages"] == []
     assert restarted.json()["active_run"] is None
 
+    assert service.expected is None
+    ident = client.get("/v1/agent-session/identity").json()
+    assert ident == {"session_id": str(service.detail.session.id)}
+    request = {"expected_session_id": ident["session_id"]}
+    assert client.post("/v1/agent-session/restart", json=request).status_code == 200
+    assert service.expected == service.detail.session.id
+    assert client.post("/v1/agent-session/restart", json={"force": True}).status_code == 422
     service.busy = True
     refused = client.post("/v1/agent-session/restart")
     assert refused.status_code == 409

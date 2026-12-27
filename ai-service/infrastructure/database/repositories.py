@@ -619,6 +619,18 @@ class SqlAlchemyRunRepository:
             return None
         return await self.oldest_queued(terminal.session_id, excluding=run_id)
 
+    async def cancel_for_restart(self, session_id: UUID) -> None:
+        """Caller holds the owned main session lock. Leave delegated work intact."""
+        ids = list(await self._session.scalars(
+            select(RunRow.run_id).where(
+                RunRow.session_id == session_id,
+                RunRow.status.in_([RunStatus.QUEUED.value, *(s.value for s in ACTIVE_EXECUTION_STATUSES)]),
+            ).order_by(RunRow.run_id).with_for_update(key_share=True)
+        ))
+        for run_id in ids:
+            # A terminal event also closes open streams on other devices.
+            await self.append_event(run_id, {"type": "run_cancelled"})
+
     async def active_for_session(self, session_id: UUID) -> Run | None:
         row = await self._session.scalar(
             select(RunRow)
