@@ -64,6 +64,7 @@ def test_stream_proxy_returns_exact_upstream_chunks(
     response = api_client.get(
         f"/api/v1/ai/runs/{RUN_ID}/events/?after=6",
         HTTP_LAST_EVENT_ID="5",
+        HTTP_ACCEPT="text/event-stream",
     )
 
     assert _stream_body(response) == b"".join(chunks)

@@ -34,6 +34,7 @@ function readDocumentTheme(): "light" | "dark" {
 
 export interface QSlumpMascotProps {
   mode: MascotMode;
+  golden?: boolean;
   mood?: MascotMood;
   tuning?: MascotTuning;
   hovered?: boolean;
@@ -53,6 +54,7 @@ export interface QSlumpMascotProps {
  */
 export function QSlumpMascot({
   mode,
+  golden = false,
   mood = "daze",
   tuning,
   hovered,
@@ -92,6 +94,7 @@ export function QSlumpMascot({
     <Suspense fallback={fallback}>
       <LazyQSlumpCanvas
         mode={mode}
+        golden={golden}
         mood={mood}
         tuning={tuning}
         theme={theme}

@@ -266,6 +266,18 @@ describe("chatbotRepository request errors", () => {
 });
 
 describe("chatbotRepository stream events", () => {
+  it("only forwards valid top-level question progress, with its replay position", () => {
+    const callbacks = { onQuestionDraft: vi.fn(), onMessageUpdate: vi.fn() };
+    const event = { type: "question_draft_progress" as const, number: 2, editing: false };
+    handleStreamEvent({ ...event, number: 0 }, {}, callbacks, "session-1");
+    handleStreamEvent({ ...event, parent_tool_call_id: "child" }, {}, callbacks, "session-1");
+    handleStreamEvent({ ...event, seq: 12 }, {}, callbacks, "session-1");
+    expect(callbacks.onQuestionDraft).toHaveBeenCalledTimes(1);
+    expect(callbacks.onQuestionDraft).toHaveBeenCalledWith({ number: 2, editing: false }, 12);
+    expect(callbacks.onMessageUpdate).not.toHaveBeenCalled();
+  });
+
+
   it("propagates the backend sequence through every callback from one source event", () => {
     const callbacks = {
       onSessionNotice: vi.fn(),

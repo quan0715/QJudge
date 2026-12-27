@@ -26,6 +26,11 @@ from infrastructure.mcp.provider import (  # noqa: E402
 )
 
 
+def test_transport_error_takes_precedence_over_a_conflicting_payload():
+    result = SimpleNamespace(is_error=True, structured_content={"is_error": False, "detail": "conflict"})
+    assert _format_tool_result(result) == {"is_error": True, "detail": "conflict"}
+
+
 def test_format_tool_result_empty_error_payload_has_fallback_message():
     result = SimpleNamespace(
         structured_content=None,

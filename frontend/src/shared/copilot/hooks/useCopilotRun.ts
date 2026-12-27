@@ -1,4 +1,8 @@
-import type { CopilotRunState, CopilotTransportCapabilities } from "@/core/copilot";
+import type {
+  CopilotApprovalSubmission,
+  CopilotRunState,
+  CopilotTransportCapabilities,
+} from "@/core/copilot";
 import {
   useCopilotRunCommandsContext,
   useCopilotStateContext,
@@ -9,7 +13,7 @@ export interface UseCopilotRunResult {
   notice: string | null;
   capabilities: CopilotTransportCapabilities;
   stop(): Promise<void>;
-  submitApproval(decision: "approve" | "reject"): Promise<void>;
+  submitApproval(submission: CopilotApprovalSubmission): Promise<void>;
   submitAnswer(answer: string): Promise<void>;
   retry(): Promise<void>;
 }

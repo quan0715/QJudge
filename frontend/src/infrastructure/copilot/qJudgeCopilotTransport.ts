@@ -399,6 +399,9 @@ export function createQJudgeCopilotTransport(
         onVerificationReport(report, resumeSequence) {
           emitVerificationUpdates([report], resumeSequence);
         },
+        onQuestionDraft(data, resumeSequence) {
+          emit({ type: "part-upsert", messageId, part: { type: "data-question-draft", data } }, resumeSequence);
+        },
         onSessionNotice(notice, resumeSequence) {
           emit({ type: "run-notice", notice }, resumeSequence);
         },
@@ -411,7 +414,7 @@ export function createQJudgeCopilotTransport(
           }, resumeSequence);
         },
         onAwaitingApproval(request, resumeSequence) {
-          const approvalRequest = mapChatApprovalToCopilot(request);
+          const approvalRequest = mapChatApprovalToCopilot(request, resumeSequence);
           if (!approvalRequest) return;
           latestStatus = "awaiting_approval";
           emit({
@@ -523,9 +526,16 @@ export function createQJudgeCopilotTransport(
       }
     },
 
-    async submitApproval(runId, decision): Promise<CopilotRun> {
+    async submitApproval(runId, submission): Promise<CopilotRun> {
+      if (typeof submission !== "string") {
+        throw mapQJudgeError(
+          "submit-approval",
+          new Error("Per-request decisions are not supported by this chat"),
+          { code: "unsupported-capability", recoverable: false },
+        );
+      }
       try {
-        return rememberRun(await repository.submitRunApproval(runId, decision));
+        return rememberRun(await repository.submitRunApproval(runId, submission));
       } catch (error) {
         throw mapQJudgeError("submit-approval", error);
       }

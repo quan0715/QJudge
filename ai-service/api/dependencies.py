@@ -47,6 +47,10 @@ def get_session_service(request: Request) -> Any:
     return _state(request, "session_service")
 
 
+def get_agent_session_service(request: Request) -> Any:
+    return _state(request, "agent_session_service")
+
+
 def get_run_service(request: Request) -> Any:
     return _state(request, "run_service")
 

@@ -34,12 +34,19 @@ def test_minimal_self_hosted_config_fills_defaults():
     assert spec.model == "Gemma4-31B"
     assert spec.display_name == "gemma4-31b"
     assert spec.description == ""
+    assert spec.agent_only is False
     assert spec.max_input_tokens is None
     endpoint = config.endpoints["lab-vllm"]
     assert endpoint.kind == "openai_compatible"
     assert endpoint.base_url == "http://10.0.0.5:8000/v1"
     assert endpoint.api_key_env == "LAB_VLLM_API_KEY"
     assert config.default_id is None
+
+
+@pytest.mark.parametrize("value", ["false", "true", 0, 1, None])
+def test_agent_only_must_be_boolean(value):
+    model = {"id": "g", "provider": "openai", "max_input_tokens": 1000, "agent_only": value}
+    assert problems_of({"models": [model]}) == ("models[0] (g).agent_only: must be a boolean",)
 
 
 def test_builtin_provider_needs_no_endpoint_and_uses_profile_limit():

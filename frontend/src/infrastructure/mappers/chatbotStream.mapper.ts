@@ -135,6 +135,12 @@ export function handleChatStreamEvent(
       console.debug("SSE: run_started", { runId: event.run_id });
       break;
 
+    case "question_draft_progress":
+      if (!parentToolCallId && typeof event.number === "number" && Number.isSafeInteger(event.number) && event.number > 0) {
+        notify(callbacks.onQuestionDraft, { number: event.number, editing: event.editing === true });
+      }
+      break;
+
     case "summarization_started": {
       notify(callbacks.onSessionNotice, "對話過長，截取摘要中");
       break;

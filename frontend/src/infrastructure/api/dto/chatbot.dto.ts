@@ -5,6 +5,7 @@ export interface V2StreamEvent {
   type:
   | "run_started"
     | "agent_message_delta"
+    | "question_draft_progress"
     | "thinking_delta"
     | "summarization_started"
     | "summarization_ended"
@@ -25,6 +26,10 @@ export interface V2StreamEvent {
 
   // run_started
   run_id?: string;
+
+  // question_draft_progress
+  number?: number;
+  editing?: boolean;
 
   // agent_message_delta
   content?: string;
@@ -103,6 +108,18 @@ export interface BackendSession {
   title: string;
   messages: BackendMessage[];
   context?: Record<string, unknown> | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface BackendAgentMessage extends BackendMessage {
+  session_id: string;
+}
+
+export interface BackendAgentSession {
+  session_id: string;
+  messages: BackendAgentMessage[];
+  active_run: BackendRun | null;
   created_at: string;
   updated_at: string;
 }

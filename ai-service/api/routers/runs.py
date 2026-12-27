@@ -96,7 +96,10 @@ async def persisted_events(
                 yield encode_sse(event)
             return
         yield b": heartbeat\n\n"
-        await asyncio.sleep(poll_seconds)
+        # Short answers can finish inside a single idle poll.
+        generating = any(e.event_type in {"thinking_delta", "agent_message_delta",
+                                          "question_draft_progress"} for e in batch)
+        await asyncio.sleep(min(poll_seconds, 0.08) if generating else poll_seconds)
 
 
 @router.get("/runs", response_model=RunListResponse)
@@ -226,7 +229,18 @@ async def approve_run(
     service: Annotated[Any, Depends(get_run_service)],
 ) -> RunResponse:
     return RunResponse.from_domain(
-        await service.approve(principal, run_id, body.decision.value, token)
+        await service.approve(
+            principal,
+            run_id,
+            body.decision.value if body.decision is not None else None,
+            token,
+            decisions=(
+                [item.model_dump(exclude_unset=True) for item in body.decisions]
+                if body.decisions is not None
+                else None
+            ),
+            pause_sequence=body.pause_sequence,
+        )
     )
 
 

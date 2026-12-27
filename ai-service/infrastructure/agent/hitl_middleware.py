@@ -11,6 +11,7 @@ Reference implementation:
 
 from __future__ import annotations
 
+import json
 from typing import Any, Iterable, Literal, Mapping
 
 from langchain.agents.middleware.types import (
@@ -19,11 +20,53 @@ from langchain.agents.middleware.types import (
     ContextT,
     StateT,
 )
-from langchain_core.messages import AIMessage, ToolCall, ToolMessage
+from langchain_core.messages import AIMessage, HumanMessage, ToolCall, ToolMessage
 from langgraph.runtime import Runtime
 from langgraph.types import interrupt
 
 DecisionType = Literal["approve", "edit", "reject"]
+
+
+def _question_revision(messages: list, args: dict) -> str | None:
+    """Find the actual MCP read for this question in the current turn."""
+    responses = {}
+    for message in reversed(messages):
+        if isinstance(message, HumanMessage):
+            break
+        if isinstance(message, ToolMessage):
+            responses[message.tool_call_id] = message
+        if not isinstance(message, AIMessage):
+            continue
+        for call in reversed(message.tool_calls):
+            read = call["args"]
+            if call["name"] != "qjudge_exam" or read.get("action") != "get":
+                continue
+            if any(read.get(key) != args.get(key) for key in ("contest_id", "question_id")):
+                continue
+            response = responses.get(call["id"])
+            if not response or response.status != "success":
+                return None
+            value = response.content
+            if isinstance(value, list) and len(value) == 1:
+                value = value[0]
+                if isinstance(value, dict):
+                    value = value.get("text")
+            try:
+                payload = json.loads(value)
+            except (ValueError, TypeError):
+                return None
+            # FastMCP wraps some structured results in a result field.
+            if isinstance(payload, dict) and payload.keys() == {"result"}:
+                payload = payload["result"]
+            if not isinstance(payload, dict) or payload.get("error") is True or payload.get("is_error") is True:
+                return None
+            if payload.get("id") != args.get("question_id"):
+                return None
+            if payload.get("contest", args.get("contest_id")) != args.get("contest_id"):
+                return None
+            revision = payload.get("updated_at")
+            return revision if isinstance(revision, str) and revision else None
+    return None
 
 
 class ActionAwareHITLMiddleware(AgentMiddleware[StateT, ContextT]):
@@ -39,9 +82,9 @@ class ActionAwareHITLMiddleware(AgentMiddleware[StateT, ContextT]):
     matches the structure already consumed by the ai-service event adapter
     (``action_requests`` + ``review_configs``).
 
-    Only ``approve`` and ``reject`` decisions are enabled by default to match
-    the existing frontend HITLCard. ``edit`` is accepted if explicitly passed
-    via ``allowed_decisions`` for future use.
+    Only ``approve`` and ``reject`` decisions are enabled by default. ``edit``
+    must be passed via ``allowed_decisions``; its arguments run as given, so
+    callers validate them first (see ``application.approval_decisions``).
     """
 
     def __init__(
@@ -49,6 +92,7 @@ class ActionAwareHITLMiddleware(AgentMiddleware[StateT, ContextT]):
         *,
         write_actions: Mapping[str, Iterable[str]],
         allowed_decisions: Iterable[DecisionType] | None = None,
+        guard_question_versions: bool = False,
         description_prefix: str = "Tool execution requires approval",
     ) -> None:
         super().__init__()
@@ -58,6 +102,7 @@ class ActionAwareHITLMiddleware(AgentMiddleware[StateT, ContextT]):
         self.allowed_decisions: list[DecisionType] = list(
             allowed_decisions or ("approve", "reject")
         )
+        self.guard_question_versions = guard_question_versions
         self.description_prefix = description_prefix
 
     def _needs_interrupt(self, tool_call: ToolCall) -> bool:
@@ -97,6 +142,12 @@ class ActionAwareHITLMiddleware(AgentMiddleware[StateT, ContextT]):
                 f"User rejected the tool call for `{tool_call['name']}` "
                 f"with id {tool_call['id']}"
             )
+            if self.guard_question_versions and tool_call["name"] == "qjudge_exam":
+                # A teacher can write arbitrary prose, including JSON or the
+                # same words as a tool error. Keep it separate from the verdict.
+                content = json.dumps({"teacher_review": {
+                    "decision": "reject", "feedback": decision.get("message") or None,
+                }}, ensure_ascii=False)
             msg = ToolMessage(
                 content=content,
                 name=tool_call["name"],
@@ -135,6 +186,23 @@ class ActionAwareHITLMiddleware(AgentMiddleware[StateT, ContextT]):
         if last_ai is None or not last_ai.tool_calls:
             return None
 
+        if self.guard_question_versions:
+            for call in last_ai.tool_calls:
+                args = call["args"]
+                if call["name"] != "qjudge_exam" or args.get("action") != "update":
+                    continue
+                revision = _question_revision(messages, args)
+                if not revision:
+                    # Do not let any other write in this batch skip its interrupt.
+                    return {"messages": [
+                        ToolMessage(
+                            content="No changes made. Read the target with qjudge_exam get "
+                            "in this turn before proposing an update, then retry.",
+                            name=item["name"], tool_call_id=item["id"], status="error",
+                        ) for item in last_ai.tool_calls
+                    ]}
+                args["expected_revision"] = revision
+
         action_requests: list[dict[str, Any]] = []
         review_configs: list[dict[str, Any]] = []
         interrupt_indices: list[int] = []
@@ -155,9 +223,8 @@ class ActionAwareHITLMiddleware(AgentMiddleware[StateT, ContextT]):
         response = interrupt(hitl_request)
         decisions: list[dict[str, Any]] = list(response["decisions"])
 
-        # Frontend currently sends a single decision; fan it out when the AI
-        # issued multiple write tool_calls in one turn so approve/reject
-        # applies uniformly.
+        # The single ``decision`` API field answers the whole turn; fan it out
+        # when the AI issued multiple write tool_calls so it applies uniformly.
         if len(decisions) == 1 and len(interrupt_indices) > 1:
             decisions = decisions * len(interrupt_indices)
 

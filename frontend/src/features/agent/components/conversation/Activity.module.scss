@@ -1,0 +1,41 @@
+.form {
+  display: grid;
+  gap: var(--qj-space-4);
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  overflow-wrap: anywhere;
+
+  input, textarea { max-width: 100%; min-width: 0; }
+  @media (max-width: 672px) {
+    button { min-height: 44px; }
+    input, textarea { font-size: 16px; }
+  }
+}
+
+.list {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  li { display: grid; gap: var(--qj-space-1); padding-block: var(--qj-space-3); }
+  li + li { border-block-start: 1px solid var(--qj-border); }
+  .item {
+    min-width: 0;
+    height: auto;
+    justify-content: space-between;
+    padding: var(--qj-space-2) 0;
+    white-space: normal;
+    line-height: 1.55;
+    text-align: start;
+    svg { flex: none; }
+    span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  }
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--qj-text-secondary);
+}

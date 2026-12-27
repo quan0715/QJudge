@@ -1,4 +1,7 @@
-import type { CopilotActiveSessionState } from "@/core/copilot";
+import type {
+  CopilotActiveSessionState,
+  CopilotApprovalSubmission,
+} from "@/core/copilot";
 
 const sessionFixture = {
   id: "session-1",
@@ -50,3 +53,14 @@ const invalidEmpty: CopilotActiveSessionState = {
   error: null,
 };
 void invalidEmpty;
+
+const submissions: CopilotApprovalSubmission[] = [
+  "approve",
+  "reject",
+  { decisions: [{ type: "edit", args: { score: 5 } }], pauseSequence: 12 },
+];
+void submissions;
+
+// @ts-expect-error decisions must name the pause they answer
+const unboundDecisions: CopilotApprovalSubmission = { decisions: [{ type: "approve" }] };
+void unboundDecisions;

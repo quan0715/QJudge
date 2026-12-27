@@ -10,6 +10,7 @@ from typing import Any
 from uuid import UUID, uuid4
 
 from sqlalchemy import delete, func, select, update
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -23,13 +24,20 @@ from domain.models import (
     RunStatus,
     Session,
     SessionDetail,
+    SessionKind,
     StreamEvent,
     Usage,
     UsageSummary,
 )
 from domain.run_state import ACTIVE_EXECUTION_STATUSES
 
-from .models import MessageRow, RunEventRow, RunRow, SessionRow
+from .models import (
+    ACTIVE_AGENT_SESSION,
+    MessageRow,
+    RunEventRow,
+    RunRow,
+    SessionRow,
+)
 
 _STREAM_TAIL_MAX_CHARS = 4096
 _TERMINAL_EVENT_TYPES = frozenset(
@@ -46,6 +54,8 @@ def _session_from_row(row: SessionRow, *, message_count: int = 0) -> Session:
         created_at=row.created_at,
         updated_at=row.updated_at,
         message_count=message_count,
+        kind=SessionKind(row.kind),
+        archived_at=row.archived_at,
     )
 
 
@@ -86,6 +96,17 @@ def _message_from_row(row: MessageRow, *, tail_only: bool = False) -> Message:
         content=("" if tail_only else row.content) + tail.get("content", ""),
         metadata=metadata,
         created_at=row.created_at,
+    )
+
+
+async def _latest_assistant_message(
+    db_session: AsyncSession, run_id: UUID
+) -> MessageRow | None:
+    return await db_session.scalar(
+        select(MessageRow)
+        .where(MessageRow.run_id == run_id, MessageRow.role == "assistant")
+        .order_by(MessageRow.ordinal.desc())
+        .limit(1)
     )
 
 
@@ -148,6 +169,7 @@ class SqlAlchemySessionRepository:
             owner_subject=session.owner.subject,
             title=session.title,
             context=dict(session.context),
+            kind=session.kind.value,
         )
         self._db_session.add(row)
         await self._db_session.flush()
@@ -161,6 +183,7 @@ class SqlAlchemySessionRepository:
                 .where(
                     SessionRow.owner_issuer == principal.issuer,
                     SessionRow.owner_subject == principal.subject,
+                    SessionRow.kind == SessionKind.CHAT.value,
                 )
                 .group_by(SessionRow.session_id)
                 .order_by(SessionRow.updated_at.desc(), SessionRow.session_id)
@@ -233,6 +256,8 @@ class SqlAlchemySessionRepository:
                 SessionRow.owner_subject == principal.subject,
             )
             .with_for_update(key_share=True)
+            # The row may have changed while this statement waited for its lock.
+            .execution_options(populate_existing=True)
         )
         return _session_from_row(row) if row is not None else None
 
@@ -260,6 +285,132 @@ class SqlAlchemySessionRepository:
                 SessionRow.owner_issuer == principal.issuer,
                 SessionRow.owner_subject == principal.subject,
             )
+        )
+
+    async def get_agent(self, principal: Principal) -> Session | None:
+        row = await self._db_session.scalar(
+            select(SessionRow).where(
+                SessionRow.owner_issuer == principal.issuer,
+                SessionRow.owner_subject == principal.subject,
+                SessionRow.kind == SessionKind.AGENT.value,
+                SessionRow.archived_at.is_(None),
+            )
+        )
+        return _session_from_row(row) if row is not None else None
+
+    async def get_or_create_agent(self, principal: Principal) -> Session:
+        # A concurrent insert makes this wait, then do nothing; the SELECT below
+        # starts after that commit, so READ COMMITTED sees the winner's row.
+        await self._db_session.execute(
+            insert(SessionRow)
+            .values(
+                session_id=uuid4(),
+                owner_issuer=principal.issuer,
+                owner_subject=principal.subject,
+                title="Agent",
+                kind=SessionKind.AGENT.value,
+            )
+            .on_conflict_do_nothing(
+                index_elements=[SessionRow.owner_issuer, SessionRow.owner_subject],
+                index_where=ACTIVE_AGENT_SESSION,
+            )
+        )
+        session = await self.get_agent(principal)
+        if session is None:
+            raise LookupError("Agent session missing after insert")
+        return session
+
+    async def delegation_source(
+        self, session_id: UUID, run_id: UUID, epoch: int
+    ) -> tuple[Session, dict[str, Any] | None]:
+        """Fence a model tool call exactly as the worker fences streamed events."""
+        parent = await self._db_session.scalar(
+            select(SessionRow).where(
+                SessionRow.session_id == session_id,
+                SessionRow.kind == SessionKind.AGENT.value,
+                SessionRow.archived_at.is_(None),
+            ).with_for_update(key_share=True)
+        )
+        if parent is None:
+            raise LookupError("Main conversation no longer active")
+        run = await self._db_session.scalar(
+            select(RunRow).where(
+                RunRow.run_id == run_id,
+                RunRow.session_id == session_id,
+                RunRow.execution_epoch == epoch,
+                RunRow.status == RunStatus.RUNNING.value,
+                RunRow.cancel_requested.is_(False),
+                RunRow.repair_pending.is_(False),
+            ).with_for_update(key_share=True)
+        )
+        if run is None:
+            raise LookupError("Main run no longer active")
+        source = (await self._db_session.execute(
+            select(MessageRow.metadata_).where(
+                MessageRow.session_id == session_id,
+                MessageRow.run_id == run_id,
+                MessageRow.role == "user",
+            ).order_by(MessageRow.ordinal.desc()).limit(1)
+        )).scalar_one()
+        return _session_from_row(parent), source.get("page_context")
+
+    async def agent_tasks(
+        self, principal: Principal, *, session_id: UUID | None = None,
+        run_id: UUID | None = None, limit: int = 100, preview: bool = False,
+    ):
+        """Read one latest run per task, never matching an ordinary chat's context."""
+        from application.agent_tasks import AgentTask, task_title
+
+        latest = (
+            select(RunRow.run_id)
+            .where(RunRow.session_id == SessionRow.session_id)
+            .order_by(RunRow.created_at.desc(), RunRow.run_id.desc())
+            .correlate(SessionRow).limit(1).scalar_subquery()
+        )
+        query = (
+            select(SessionRow, RunRow)
+            .join(RunRow, RunRow.session_id == SessionRow.session_id)
+            .where(
+                SessionRow.owner_issuer == principal.issuer,
+                SessionRow.owner_subject == principal.subject,
+                SessionRow.kind == SessionKind.TASK.value,
+                SessionRow.archived_at.is_(None),
+                RunRow.run_id == (run_id if run_id is not None else latest),
+            )
+        )
+        if session_id is not None:
+            query = query.where(SessionRow.session_id == session_id)
+        if preview:
+            text = (select(func.left(MessageRow.content, 320))
+                    .where(MessageRow.run_id == RunRow.run_id, MessageRow.role == "assistant")
+                    .order_by(MessageRow.ordinal.desc()).limit(1).scalar_subquery())
+            query = query.add_columns(text)
+        query = query.order_by(RunRow.updated_at.desc(), SessionRow.session_id).limit(limit)
+        items = []
+        for session, run, *extra in (await self._db_session.execute(query)).all():
+            meta = session.context["agent_task"]
+            items.append(AgentTask(
+                session_id=session.session_id, run_id=run.run_id,
+                kind=meta["kind"], title=task_title(meta["kind"], session.title),
+                status=RunStatus(run.status), model_id=run.model_id,
+                created_at=session.created_at, updated_at=run.updated_at,
+                error_code=run.error_code,
+                page_context=meta.get("page_context"),
+                summary=(extra[0] or "") if extra and run.status == RunStatus.COMPLETED.value else "",
+            ))
+        return items
+
+    async def archive_agent(self, principal: Principal, session_id: UUID) -> None:
+        await self._db_session.execute(
+            update(SessionRow)
+            .where(
+                SessionRow.session_id == session_id,
+                SessionRow.owner_issuer == principal.issuer,
+                SessionRow.owner_subject == principal.subject,
+                SessionRow.kind == SessionKind.AGENT.value,
+                SessionRow.archived_at.is_(None),
+            )
+            .values(archived_at=func.now())
         )
 
 
@@ -439,6 +590,27 @@ class SqlAlchemyRunRepository:
             return None
         return await self.oldest_queued(terminal.session_id, excluding=run_id)
 
+    async def active_for_session(self, session_id: UUID) -> Run | None:
+        row = await self._session.scalar(
+            select(RunRow)
+            .where(
+                RunRow.session_id == session_id,
+                RunRow.status.in_(
+                    [
+                        RunStatus.QUEUED.value,
+                        *(status.value for status in ACTIVE_EXECUTION_STATUSES),
+                    ]
+                ),
+            )
+            .order_by(
+                RunRow.status == RunStatus.QUEUED.value,
+                RunRow.created_at,
+                RunRow.run_id,
+            )
+            .limit(1)
+        )
+        return run_from_row(row) if row is not None else None
+
     async def update(self, run: Run) -> Run:
         row = await self._session.get(RunRow, run.id)
         if row is None:
@@ -449,14 +621,6 @@ class SqlAlchemyRunRepository:
         row.last_sequence = run.last_sequence
         await self._session.flush()
         return run_from_row(row)
-
-    async def _latest_assistant_message(self, run_id: UUID) -> MessageRow | None:
-        return await self._session.scalar(
-            select(MessageRow)
-            .where(MessageRow.run_id == run_id, MessageRow.role == "assistant")
-            .order_by(MessageRow.ordinal.desc())
-            .limit(1)
-        )
 
     async def _latest_event(self, run_id: UUID) -> RunEventRow | None:
         return await self._session.scalar(
@@ -491,7 +655,7 @@ class SqlAlchemyRunRepository:
             )
 
         sequence = run_row.last_sequence + 1
-        assistant_row = await self._latest_assistant_message(run_id)
+        assistant_row = await _latest_assistant_message(self._session, run_id)
         buffer_text = event.get("type") in {"thinking_delta", "agent_message_delta"}
         assistant = (
             _message_from_row(assistant_row, tail_only=buffer_text)
@@ -582,6 +746,19 @@ class SqlAlchemyMessageRepository:
         ).all()
         return [_message_from_row(row) for row in rows]
 
+    async def list_page(
+        self, session_id: UUID, *, before: int | None, limit: int
+    ) -> list[Message]:
+        statement = select(MessageRow).where(MessageRow.session_id == session_id)
+        if before is not None:
+            statement = statement.where(MessageRow.ordinal < before)
+        rows = (
+            await self._session.scalars(
+                statement.order_by(MessageRow.ordinal.desc()).limit(limit)
+            )
+        ).all()
+        return [_message_from_row(row) for row in reversed(rows)]
+
     async def append_pair(
         self,
         session: Session,
@@ -618,3 +795,23 @@ class SqlAlchemyMessageRepository:
         self._session.add_all([user_row, assistant_row])
         await self._session.flush()
         return _message_from_row(user_row), _message_from_row(assistant_row)
+
+    async def record_decisions(
+        self, run_id: UUID, decisions: list[dict[str, Any]]
+    ) -> None:
+        """Append one approval round. The caller must hold the run's row lock."""
+        row = await _latest_assistant_message(self._session, run_id)
+        if row is None:
+            raise LookupError(f"Assistant message not found for run: {run_id}")
+        # Stored outside stream_tail, which is dropped or replaced on every flush.
+        row.metadata_ = {
+            **row.metadata_,
+            "approval_history": [
+                *row.metadata_.get("approval_history", []),
+                {
+                    "content_offset": len(_message_from_row(row).content),
+                    "decisions": decisions,
+                },
+            ],
+        }
+        await self._session.flush()

@@ -16,6 +16,7 @@ on:
           - exam
           - contest
           - coding
+          - agent
       record_video:
         description: "Keep successful E2E videos for PR review"
         required: false
@@ -184,6 +185,21 @@ jobs:
       packages: read
     env:
       E2E_GROUP: contest
+    steps: *browser-steps
+
+  e2e-agent:
+    needs: [images, compiler]
+    name: "E2E: Agent workspace"
+    if: github.event_name != 'workflow_dispatch' || inputs.group == 'all' || inputs.group == 'agent'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: read
+    env:
+      E2E_GROUP: agent
+      # Real OAuth and MCP: only the model is scripted.
+      E2E_OVERLAY: ci/compose.agent.yml
     steps: *browser-steps
 
   e2e-coding:

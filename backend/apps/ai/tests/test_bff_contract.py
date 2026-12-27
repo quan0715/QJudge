@@ -282,6 +282,16 @@ def test_session_create_preserves_ai_owned_summary_fields(
     assert created.json()["message_count"] == 0
 
 
+def _agent_session_payload() -> dict[str, object]:
+    return {
+        "session_id": SESSION_ID,
+        "created_at": "2026-08-05T00:00:00Z",
+        "updated_at": "2026-08-05T00:00:00Z",
+        "messages": [],
+        "active_run": None,
+    }
+
+
 @pytest.mark.parametrize(
     ("method", "gateway_path", "upstream_path", "upstream_status", "payload"),
     [
@@ -378,6 +388,27 @@ def test_session_create_preserves_ai_owned_summary_fields(
             _run_payload("running"),
         ),
         ("get", "/api/v1/ai/models/", "/v1/models", 200, {"models": []}),
+        (
+            "post",
+            "/api/v1/ai/agent-session/",
+            "/v1/agent-session",
+            200,
+            _agent_session_payload(),
+        ),
+        (
+            "post",
+            "/api/v1/ai/agent-session/restart/",
+            "/v1/agent-session/restart",
+            200,
+            _agent_session_payload(),
+        ),
+        (
+            "get",
+            "/api/v1/ai/agent-session/messages/?before=5",
+            "/v1/agent-session/messages",
+            200,
+            {"messages": []},
+        ),
     ],
 )
 def test_routes_delegate_to_ai_service(
@@ -405,6 +436,124 @@ def test_routes_delegate_to_ai_service(
     expected_status = upstream_status
     assert response.status_code == expected_status
     assert ai_transport.requests[0].url.path == upstream_path
+
+
+@pytest.mark.parametrize("before", [1, 2147483647])
+def test_message_cursor_is_forwarded(api_client, teacher, ai_transport, before) -> None:
+    ai_transport.respond_json(200, {"messages": []})
+    api_client.force_authenticate(teacher)
+
+    response = api_client.get(f"/api/v1/ai/agent-session/messages/?before={before}")
+
+    assert response.status_code == 200
+    upstream = ai_transport.requests[0]
+    assert upstream.method == "GET"
+    assert dict(upstream.url.params) == {"before": str(before)}
+
+
+@pytest.mark.parametrize(
+    "query", ["", "?before=", "?before=abc", "?before=0", "?before=2147483648"]
+)
+def test_message_cursor_must_be_a_bounded_integer(
+    api_client, teacher, ai_transport, query
+) -> None:
+    api_client.force_authenticate(teacher)
+
+    response = api_client.get(f"/api/v1/ai/agent-session/messages/{query}")
+
+    assert response.status_code == 400
+    assert ai_transport.requests == []
+
+
+def test_legacy_decision_is_forwarded_unchanged(
+    api_client, teacher, ai_transport
+) -> None:
+    ai_transport.respond_json(200, _run_payload("running"))
+    api_client.force_authenticate(teacher)
+
+    api_client.post(
+        f"/api/v1/ai/runs/{RUN_ID}/approval/", {"decision": "reject"}, format="json"
+    )
+
+    assert json.loads(ai_transport.requests[0].content) == {"decision": "reject"}
+
+
+def test_decisions_are_forwarded_unchanged(api_client, teacher, ai_transport) -> None:
+    body = {
+        "decisions": [
+            {"type": "approve"},
+            {"type": "reject", "message": "  harder, please  "},
+            {"type": "edit", "args": {"items": [{"title": "", "score": None}]}},
+        ],
+        "pause_sequence": 7,
+    }
+    ai_transport.respond_json(200, _run_payload("running"))
+    api_client.force_authenticate(teacher)
+
+    response = api_client.post(
+        f"/api/v1/ai/runs/{RUN_ID}/approval/", body, format="json"
+    )
+
+    assert response.status_code == 200
+    assert ai_transport.requests[0].url.path == f"/v1/runs/{RUN_ID}/approve"
+    assert json.loads(ai_transport.requests[0].content) == body
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {},
+        {"decisions": [], "pause_sequence": 1},
+        {
+            "decision": "approve",
+            "decisions": [{"type": "approve"}],
+            "pause_sequence": 1,
+        },
+        {"decisions": [{"type": "approve"}]},
+        {"decisions": [{"type": "approve"}], "pause_sequence": 0},
+        {"decisions": [{"type": "approve"}], "pause_sequence": None},
+        {"decision": "approve", "pause_sequence": 1},
+        {"decisions": ["approve"], "pause_sequence": 1},
+        {"pause_sequence": 1},
+    ],
+)
+def test_approval_needs_exactly_one_form(
+    api_client, teacher, ai_transport, body
+) -> None:
+    api_client.force_authenticate(teacher)
+
+    response = api_client.post(
+        f"/api/v1/ai/runs/{RUN_ID}/approval/", body, format="json"
+    )
+
+    assert response.status_code == 400
+    assert ai_transport.requests == []
+
+
+def test_stale_pause_conflict_reaches_the_client(
+    api_client, teacher, ai_transport
+) -> None:
+    ai_transport.respond_json(
+        409,
+        {
+            "error": {
+                "code": "RUN_STATE_CONFLICT",
+                "message": "Run state changed.",
+                "retryable": False,
+                "request_id": "upstream-request",
+            }
+        },
+    )
+    api_client.force_authenticate(teacher)
+
+    response = api_client.post(
+        f"/api/v1/ai/runs/{RUN_ID}/approval/",
+        {"decisions": [{"type": "approve"}], "pause_sequence": 3},
+        format="json",
+    )
+
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "RUN_STATE_CONFLICT"
 
 
 def test_upstream_error_preserves_safe_contract_fields(
@@ -644,3 +793,42 @@ def test_artifact_content_and_download_preserve_content_and_download(
     assert download.json()["url"] == "https://objects.example/artifact?signature=safe"
     assert ai_transport.requests[0].url.path == f"/v1/artifacts/{ARTIFACT_ID}/content"
     assert ai_transport.requests[1].url.path == f"/v1/artifacts/{ARTIFACT_ID}/download"
+
+
+def test_work_list_cannot_be_used_to_dispatch_a_task(api_client, teacher, ai_transport):
+    api_client.force_authenticate(teacher)
+    result = api_client.post("/api/v1/ai/agent-session/tasks/", {
+        "kind": "revise", "instruction": "調整第二題", "request_id": "task-1"
+    }, format="json")
+    assert result.status_code == 405
+    assert not ai_transport.requests
+
+
+@pytest.mark.parametrize("method,suffix,body", [
+    ("get", "access", None),
+    ("get", "tasks", None),
+    ("get", f"tasks/{SESSION_ID}", None),
+    ("get", f"tasks/{SESSION_ID}/messages", None),
+    ("post", f"tasks/{SESSION_ID}/retry", {"request_id": "retry-1"}),
+    ("get", "preferences", None),
+    ("patch", "preferences", {"instructions": "使用繁體中文"}),
+])
+def test_agent_work_routes(api_client, teacher, student, ai_transport, method, suffix, body):
+    path = f"/api/v1/ai/agent-session/{suffix}/"
+    if suffix.endswith("messages"):
+        path += "?before=5"
+    send = getattr(api_client, method)
+    api_client.force_authenticate(student)
+    assert send(path, body, format="json").status_code == 403
+    assert not ai_transport.requests
+    api_client.force_authenticate(teacher)
+    ai_transport.respond_json(200, {"ok": True})
+    response = send(path, body, format="json")
+    assert response.status_code == 200
+    forwarded = ai_transport.requests[0]
+    assert forwarded.url.path == f"/v1/agent-session/{suffix}"
+    assert forwarded.method == method.upper()
+    if body:
+        assert json.loads(forwarded.content) == body
+    if suffix.endswith("messages"):
+        assert forwarded.url.params["before"] == "5"

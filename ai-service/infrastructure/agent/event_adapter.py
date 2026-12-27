@@ -6,6 +6,7 @@ Layer 2: Internal event dataclasses       ->  SSE-serialisable dicts
 
 from __future__ import annotations
 
+import json
 import logging
 from dataclasses import asdict, dataclass, field
 from typing import Any, Iterable, Union
@@ -146,6 +147,38 @@ _TYPE_NAME_MAP: dict[type, str] = {
 # ---------------------------------------------------------------------------
 
 
+def _tool_result_failed(name: str, content: Any) -> bool:
+    """Read tool error envelopes without interpreting user data as a status."""
+    # StructuredTool serializes returned dicts to JSON with status=success.
+    # File reads and subagent prose can themselves be arbitrary JSON.
+    mcp = name.startswith("qjudge_")
+    if not isinstance(content, dict):
+        if not (mcp or name.startswith("artifact_") or name in {
+            "delegate_work", "get_grading_unit", "save_grading_draft",
+            "submit_grading_unit", "verify_grading_unit",
+        }):
+            return False
+        if isinstance(content, list) and len(content) == 1:
+            block = content[0]
+            if isinstance(block, dict) and block.get("type") == "text":
+                content = block.get("text")
+        if not isinstance(content, str):
+            return False
+        try:
+            content = json.loads(content)
+        except (ValueError, RecursionError):
+            return False
+    # FastMCP may wrap a result in a single-field object. Never walk arbitrary
+    # nested data, which can include answer content and metadata.
+    if mcp and isinstance(content, dict) and content.keys() == {"result"}:
+        content = content["result"]
+    if not isinstance(content, dict):
+        return False
+    if content.get("is_error") is True:
+        return True
+    return mcp and content.get("error") is True
+
+
 def adapt_langgraph_event(event: dict[str, Any]) -> list[InternalEvent] | None:
     """Convert a LangGraph astream_events v2 event to internal event(s).
 
@@ -155,6 +188,11 @@ def adapt_langgraph_event(event: dict[str, Any]) -> list[InternalEvent] | None:
     """
     kind: str = event.get("event", "")
     data: dict[str, Any] = event.get("data", {})
+
+    # The compactor runs under the same trace as the teacher-facing answer.
+    # Keep usage accounting, but never persist internal text or reasoning.
+    if (event.get("metadata") or {}).get("lc_source") == "summarization":
+        return None
 
     # Chat model token stream
     if kind == "on_chat_model_stream":
@@ -264,8 +302,6 @@ def adapt_langgraph_event(event: dict[str, Any]) -> list[InternalEvent] | None:
         is_error = getattr(output, "status", None) == "error"
         if hasattr(output, "content"):
             output = output.content
-        if isinstance(output, dict):
-            is_error = is_error or output.get("is_error", False)
         # Ensure output is JSON-serialisable
         if isinstance(output, bytes):
             output = output.decode()
@@ -274,7 +310,7 @@ def adapt_langgraph_event(event: dict[str, Any]) -> list[InternalEvent] | None:
         return [ToolCallFinished(
             tool_call_id=run_id,
             result=output,
-            is_error=is_error,
+            is_error=is_error or _tool_result_failed(event.get("name") or "", output),
         )]
 
     # Note: on_chain_start → RunStarted removed.
@@ -385,6 +421,9 @@ class SubagentEventTracker:
 
     def __init__(self) -> None:
         self._open_tasks: set[str] = set()
+
+    def is_nested(self, event: dict[str, Any]) -> bool:
+        return any(str(pid) in self._open_tasks for pid in event.get("parent_ids") or [])
 
     def annotate(
         self,

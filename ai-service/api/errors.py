@@ -11,16 +11,19 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from application.approval_decisions import InvalidApprovalDecision
 from application.artifacts import ArtifactNotFound, InvalidArtifact
 from application.run_service import (
     InvalidRunState,
     RunCancellationRequested,
     RunNotFound,
+    StaleApproval,
 )
 from application.run_service import (
     SessionNotFound as RunSessionNotFound,
 )
 from application.session_service import SessionBusy, SessionNotFound
+from domain.agent_access import AgentAccessDenied
 from domain.model_catalog import ModelConfigInvalid, ModelNotAvailable
 from domain.ports import McpReadinessError
 from infrastructure.artifacts.s3_artifact_store import ArtifactStorageError
@@ -75,6 +78,18 @@ def error_response(
 
 
 def install_error_handlers(app: FastAPI) -> None:
+    from application.agent_policy import AgentLimitExceeded
+
+    @app.exception_handler(AgentAccessDenied)
+    async def agent_denied(request: Request, _exc: AgentAccessDenied) -> JSONResponse:
+        return error_response(request, status_code=403, code="AGENT_ACCESS_DENIED",
+                              message="The workspace is not enabled for this account.")
+
+    @app.exception_handler(AgentLimitExceeded)
+    async def agent_limit(request: Request, _exc: AgentLimitExceeded) -> JSONResponse:
+        return error_response(request, status_code=429, code="AGENT_LIMIT_EXCEEDED",
+                              message="Daily usage or concurrent task limit reached.")
+
     @app.exception_handler(SessionBusy)
     async def session_busy(request: Request, _exc: SessionBusy) -> JSONResponse:
         return error_response(
@@ -147,12 +162,24 @@ def install_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(InvalidRunState)
     @app.exception_handler(RunCancellationRequested)
+    @app.exception_handler(StaleApproval)
     async def run_conflict(request: Request, _exc: Exception) -> JSONResponse:
         return error_response(
             request,
             status_code=409,
             code="RUN_STATE_CONFLICT",
             message="Run state does not allow this operation.",
+        )
+
+    @app.exception_handler(InvalidApprovalDecision)
+    async def invalid_approval_decision(
+        request: Request, _exc: InvalidApprovalDecision
+    ) -> JSONResponse:
+        return error_response(
+            request,
+            status_code=422,
+            code="INVALID_APPROVAL_DECISION",
+            message="Approval decisions do not match the pending tool calls.",
         )
 
     @app.exception_handler(InvalidArtifact)

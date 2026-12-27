@@ -1,0 +1,821 @@
+@use "../../../../styles/arrange";
+@use "../../../../styles/focus";
+
+.pane {
+  --gutter: clamp(var(--qj-space-4), 3vw, var(--qj-space-7));
+  position: relative;
+  container-type: inline-size;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) max-content;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  background: radial-gradient(
+    ellipse 65% 18rem at 50% 0%,
+    color-mix(in srgb, var(--qj-brand) 5%, transparent),
+    transparent
+  );
+}
+
+.pane .tools {
+  position: absolute;
+  inset-block-start: var(--qj-space-2);
+  inset-inline: var(--qj-space-3);
+  border: 0;
+  z-index: 1;
+  pointer-events: none;
+
+  button {
+    pointer-events: auto;
+    border-radius: 24px;
+    box-shadow: 0 1px 5px color-mix(in srgb, var(--qj-text) 6%, transparent);
+    border: 1px solid color-mix(in srgb, var(--qj-border) 64%, transparent);
+  }
+
+  .exam { padding-inline: var(--qj-space-3); gap: 2px; }
+  .exam[aria-expanded="false"] svg:last-child { rotate: 180deg; }
+  @media (max-width: 672px) {
+    button { min-height: 44px; }
+  }
+}
+
+.identity {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: var(--qj-space-1);
+  padding: var(--qj-space-2) var(--gutter) var(--qj-space-2);
+
+  h1 {
+    margin: 0;
+    font-size: 18px;
+    line-height: 1.4;
+    font-weight: 550;
+  }
+
+  p {
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.6;
+    color: var(--qj-text-secondary);
+  }
+}
+
+.pane[data-welcome] {
+  overflow-y: auto;
+  grid-template-rows: auto 0 auto;
+  align-content: start;
+  background: radial-gradient(
+    ellipse 80% 70% at 50% 0%,
+    color-mix(in srgb, var(--qj-brand) 9%, transparent),
+    transparent
+  );
+
+  .identity {
+    padding-block-start: clamp(32px, 15dvh, 12rem);
+    padding-block-end: var(--qj-space-5);
+    gap: var(--qj-space-2);
+  }
+
+  h1 {
+    font-size: 26px;
+    font-weight: 550;
+  }
+
+  --mascot-size: 164px;
+
+  .footer {
+    max-height: none;
+    overflow: visible;
+  }
+}
+
+@media (max-height: 640px) {
+  .pane:not([data-welcome]) .identity {
+    padding-block: var(--qj-space-1);
+    h1 { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+
+    --mascot-size: 46px;
+  }
+
+  .pane[data-welcome] .identity {
+    padding-block-start: 56px;
+
+    --mascot-size: 92px;
+  }
+}
+
+// A long name gives way; the assistant's own name and the menu do not.
+.pane .exam {
+  flex: 0 1 auto;
+  min-width: 0;
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  svg,
+  [data-status-tone] {
+    flex: none;
+  }
+}
+
+// The menu lies outside the page, where the sizes for touch are not set.
+.touchMenu {
+  --pt-bar: 44px;
+}
+
+.body {
+  position: relative;
+  min-height: 0;
+}
+
+.scroll {
+  position: relative;
+  box-sizing: border-box;
+  height: 100%;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+  // useConversationScroll keeps the place itself; Safari has no scroll anchoring.
+  overflow-anchor: none;
+  mask-image: linear-gradient(transparent, black 12px);
+
+  @include focus.ring(-2px);
+}
+
+// Lies over the messages, so that it does not move them.
+.loading {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: var(--qj-space-3);
+  inset-inline: 0;
+  justify-content: center;
+  color: var(--qj-text-secondary);
+  pointer-events: none;
+}
+
+.messages,
+.footerContent {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: calc(46rem + 2 * var(--gutter));
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.messages {
+  @include arrange.stack(var(--qj-space-5));
+  padding-block: var(--qj-space-5);
+  font-size: 16px;
+  line-height: 1.65;
+}
+
+.message {
+  @include arrange.stack(var(--qj-space-4));
+  min-width: 0;
+
+  // A reply that has no text yet.
+  &:empty {
+    display: none;
+  }
+}
+
+.teacher {
+  align-self: flex-end;
+  max-width: 85%;
+  padding: var(--qj-space-3) var(--qj-space-4);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--qj-brand) 8%, var(--qj-surface-muted));
+  border-end-end-radius: 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.waiting {
+  @include arrange.stack(var(--qj-space-1));
+  min-width: 0;
+}
+
+.waitingState {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--qj-space-1);
+}
+
+.announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+// What the teacher said and what came of one round of decisions.
+.round {
+  @include arrange.stack(var(--qj-space-2));
+  min-width: 0;
+}
+
+.note {
+  @include arrange.stack(var(--qj-space-1));
+  margin: 0;
+  padding: 0;
+  color: var(--qj-text-secondary);
+  font-size: 13px;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.progress {
+  @include arrange.stack(var(--qj-space-2));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--qj-space-2);
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  li > :first-child {
+    flex: none;
+    height: 22px;
+  }
+}
+
+.findings {
+  // All rows share these columns, so that the messages line up whatever the labels are.
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: var(--qj-space-3);
+  margin: 0;
+  // The text of the rows lines up with the reply; only their hover reaches out.
+  margin-inline: calc(-1 * var(--qj-space-2));
+  padding: 0;
+  list-style: none;
+
+  li,
+  button {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
+
+  button {
+    align-items: baseline;
+    align-content: center;
+    gap: 0 var(--qj-space-3);
+    height: auto;
+    min-height: 32px;
+    padding: var(--qj-space-1) var(--qj-space-2);
+    text-align: start;
+  }
+
+  span:first-child {
+    color: var(--qj-text-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  span:nth-child(2) {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  // On a touch screen no hover tells that a row can be pressed.
+  &[data-leads-away] {
+    grid-template-columns: max-content minmax(0, 1fr) 16px;
+
+    // With its border one line comes to 44px, and longer rows keep the same distance.
+    button {
+      padding-block: calc((42px - 1lh) / 2);
+    }
+
+    svg {
+      align-self: start;
+      margin-block-start: calc((1lh - 16px) / 2);
+      color: var(--qj-text-muted);
+    }
+  }
+}
+
+.show {
+  align-self: flex-start;
+}
+
+
+.review {
+  min-width: 0;
+  p { margin: 0 0 var(--qj-space-3); font-weight: 500; }
+}
+
+.changes {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  li + li { margin-block-start: var(--qj-space-2); }
+  button {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 16px;
+    width: 100%;
+    height: auto;
+    padding: var(--qj-space-3);
+    gap: var(--qj-space-1) var(--qj-space-3);
+    text-align: start;
+    border-radius: 16px;
+    background: var(--qj-surface-muted);
+    &:focus-visible { outline-offset: -3px; }
+    &[aria-current="true"] {
+      background: color-mix(in srgb, var(--qj-brand) 6%, var(--qj-surface));
+      .itemName { color: var(--qj-brand); }
+    }
+    > svg { grid-column: 2; grid-row: 1 / 3; color: var(--qj-text-muted); }
+  }
+  .detail {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--qj-space-1) var(--qj-space-3);
+    color: var(--qj-text-secondary);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    line-height: 20px;
+  }
+  .itemName { color: var(--qj-text); font-weight: 600; }
+  .points { margin-inline-start: auto; }
+  .outcome { font-weight: 500; }
+  .preview {
+    grid-column: 1;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    min-width: 0;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    font-size: 15px;
+    line-height: 1.55;
+  }
+}
+
+.receipt {
+  align-self: flex-end;
+  margin-block-start: calc(var(--qj-space-1) - var(--qj-space-4));
+  font-size: 12px;
+  color: var(--qj-text-secondary);
+}
+
+.portrait {
+  position: relative;
+
+  .poke {
+    display: flex;
+    width: auto;
+    height: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    &:hover { background: transparent; }
+    &:active { scale: .96; }
+  }
+}
+
+.steps {
+  position: absolute;
+  z-index: 3;
+  inset-block-start: 100%;
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  text-align: start;
+  box-sizing: border-box;
+  width: min(304px, 84vw);
+  max-height: 32dvh;
+  overflow: auto;
+  border: 1px solid var(--qj-border);
+  border-radius: 16px;
+  box-shadow: var(--qj-shadow);
+  background: var(--qj-surface);
+  padding: var(--qj-space-4);
+
+}
+
+.pane:not([data-welcome]) h1 {
+  padding: 2px 12px;
+  border-radius: 24px;
+  background: var(--qj-surface-muted);
+  font-size: 15px;
+}
+
+.aside {
+  position: absolute;
+  inset-inline-end: calc(100% - 4px);
+  top: 28%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: clamp(64px, 50cqi - 106px, 156px);
+  pointer-events: none;
+  padding: 7px 12px;
+  border: 1px solid var(--qj-border);
+  border-radius: 16px 16px 3px 16px;
+  background: var(--qj-surface);
+  color: var(--qj-text-secondary);
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.pane[data-welcome] .aside { max-width: none; top: 54%; }
+.dots {
+  display: flex;
+  gap: 3px;
+  i { width: 4px; height: 4px; border-radius: 50%; background: var(--qj-brand); }
+}
+@media (max-width: 672px) {
+  .pane:not([data-welcome]) {
+    --mascot-size: clamp(46px, 8dvh, 68px);
+    .identity { gap: 0; }
+    .identity h1 { font-size: 16px; }
+    .messages { padding-block: var(--qj-space-4); gap: var(--qj-space-4); }
+    .footerContent { padding-block-end: max(var(--qj-space-2), env(safe-area-inset-bottom)); }
+    .context { gap: var(--qj-space-1); }
+    .context > span:first-of-type { display: none; }
+    .aside { top: 16%; font-size: 12px; gap: 5px; padding: 6px 8px; }
+    .changes button { padding-inline: var(--qj-space-2); }
+  }
+}
+@media (max-height: 640px) {
+  .pane:not([data-welcome]) .aside {
+    top: 25%;
+    padding: 6px;
+    border-radius: 12px;
+    &:has(.dots) > span:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; }
+  }
+
+}
+
+.progress {
+  font-size: 14px;
+  color: var(--qj-text-secondary);
+  li:has(> [data-status-tone="accent"]) { color: var(--qj-text); font-weight: 500; }
+}
+.body .latest {
+  position: absolute;
+  inset-block-end: var(--qj-space-3);
+  left: 50%;
+  translate: -50% 0;
+  border-radius: 50%;
+  box-shadow: var(--qj-shadow);
+  svg { transform: rotate(90deg); }
+}
+.suggestions {
+  display: flex;
+  justify-content: center;
+  gap: var(--qj-space-2);
+  flex-wrap: wrap;
+}
+.suggestions .suggestion {
+  height: auto;
+  min-height: 34px;
+  border-radius: 20px;
+  border-color: var(--qj-border);
+  padding-block: var(--qj-space-1);
+  color: var(--qj-text-secondary);
+  text-align: start;
+  overflow-wrap: anywhere;
+  svg { color: var(--qj-brand); flex: none; }
+}
+.context .adjust {
+  flex: none;
+  font-size: 13px;
+  color: var(--qj-brand);
+}
+.actions .sending {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dots i {
+    animation: dot 1.1s ease-in-out infinite;
+    &:nth-child(2) { animation-delay: .14s; }
+    &:nth-child(3) { animation-delay: .28s; }
+  }
+  .progress li > [data-status-tone="accent"] { animation: pulse 1.4s ease-in-out infinite; }
+  .message[data-enter] .teacher, .review, .options, .waiting, .aside {
+    animation: arrive .24s cubic-bezier(.19, 1, .3, 1) both;
+  }
+  .changes button, .suggestion, .options button, .actions button {
+    transition: background-color .16s, color .16s, scale .16s;
+    &:active:enabled { scale: .98; }
+  }
+  .changes button > svg { transition: translate .16s; }
+  .changes button:hover > svg { translate: 2px 0; }
+  .composer { transition: border-color .16s, box-shadow .16s; }
+  .actions svg { animation: appear .17s ease-out; }
+}
+@keyframes dot {
+  0%, 60%, 100% { opacity: .32; }
+  30% { transform: translateY(-3px); opacity: 1; }
+}
+@keyframes pulse { 50% { opacity: .35; } }
+@keyframes arrive {
+  from { opacity: 0; transform: translateY(9px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes appear { from { opacity: 0; scale: .65; } }
+
+
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--qj-space-2);
+
+  // An option can be a sentence.
+  button {
+    height: auto;
+    min-height: 32px;
+    padding-block: var(--qj-space-1);
+    text-align: start;
+  }
+}
+
+// Keep the composer reachable above a short viewport or an on-screen keyboard.
+.footer {
+  min-width: 0;
+  max-height: 60dvh;
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+
+.footerContent {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--qj-space-2);
+  // Room for the focus ring, which the footer would cut off.
+  padding-block-start: var(--qj-space-1);
+  padding-block-end: max(var(--qj-space-5), env(safe-area-inset-bottom));
+}
+
+.noticeAction {
+  margin-block-start: var(--qj-space-2);
+}
+
+.suggestion {
+  justify-self: center;
+  max-width: 100%;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.composer {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--qj-space-1);
+  padding: 4px;
+  border: 1px solid var(--qj-border);
+  border-radius: 27px;
+  box-shadow: 0 3px 14px color-mix(in srgb, var(--qj-text) 6%, transparent);
+  background: var(--qj-surface);
+
+  button {
+    min-width: 40px;
+    min-height: 40px;
+    border-radius: 50%;
+    @media (max-width: 672px) { min-width: 44px; min-height: 44px; }
+  }
+
+  > button {
+    align-self: end;
+    &[aria-expanded="true"] svg { rotate: 45deg; }
+  }
+
+  .input { grid-column: 2; min-width: 0; }
+  .input:first-child { padding-inline-start: var(--qj-space-2); }
+
+  &:focus-within {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--qj-focus) 10%, transparent);
+    border-color: var(--qj-focus);
+  }
+}
+
+.context {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: var(--qj-space-2);
+  min-height: 32px;
+  padding-inline: var(--qj-space-3);
+  color: var(--qj-text-secondary);
+  font-size: 13px;
+  white-space: nowrap;
+
+  svg {
+    flex: none;
+    color: var(--qj-brand);
+  }
+
+  strong {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--qj-text);
+    font-weight: 500;
+  }
+
+  strong + span {
+    margin-inline-start: auto;
+  }
+}
+
+.composer .input textarea {
+  min-height: 32px;
+  max-height: min(160px, 24dvh);
+  background: transparent;
+  resize: none;
+  field-sizing: content;
+  border: 0;
+  outline: none;
+  padding: var(--qj-space-1);
+  line-height: 24px;
+  font-size: 16px;
+}
+
+.actions {
+  align-self: end;
+  display: flex;
+}
+
+.sendArrow {
+  transform: rotate(-90deg);
+}
+
+// The shared renderer is sized for documents; a reply reads as one column of text.
+// Both classes are needed to win over `.markdown-body` whatever loads last.
+.messages .markdown {
+  min-width: 0;
+  box-sizing: border-box;
+  max-width: 90%;
+  width: fit-content;
+  padding: var(--qj-space-3) var(--qj-space-4);
+  background: var(--qj-surface-muted);
+  border-radius: 20px 20px 20px 8px;
+  color: var(--qj-text);
+  font: inherit;
+  overflow-wrap: anywhere;
+
+  :global {
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6 {
+      margin: var(--qj-space-4) 0 var(--qj-space-1);
+      color: var(--qj-text);
+      font-size: 18px;
+      font-weight: 550;
+      line-height: 1.5;
+      letter-spacing: 0;
+    }
+
+    p,
+    li {
+      color: var(--qj-text);
+      font-size: inherit;
+      line-height: inherit;
+      letter-spacing: 0;
+    }
+
+    p,
+    ul,
+    ol {
+      margin-block: 0 var(--qj-space-3);
+    }
+
+    ul,
+    ol {
+      padding-inline-start: var(--qj-space-5);
+    }
+
+    li {
+      margin-bottom: var(--qj-space-1);
+    }
+
+    a,
+    a:hover,
+    a:visited {
+      color: var(--qj-text);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    p code,
+    li code {
+      white-space: normal;
+    }
+
+    blockquote {
+      padding-inline-start: var(--qj-space-3);
+      border: 0;
+      color: var(--qj-text-secondary);
+    }
+
+    .markdown-table th,
+    .markdown-table td {
+      height: auto;
+      padding: var(--qj-space-2) var(--qj-space-2) var(--qj-space-2) 0;
+      border-top: 0;
+      border-bottom: 1px solid var(--qj-border);
+      background: transparent;
+      color: var(--qj-text);
+      font-size: 13px;
+      line-height: 20px;
+      vertical-align: top;
+    }
+
+    .markdown-table th {
+      color: var(--qj-text-secondary);
+      font-weight: 500;
+    }
+  }
+
+  > :first-child {
+    margin-block-start: 0;
+  }
+
+  > :last-child {
+    margin-block-end: 0;
+  }
+}
+
+.examApproval {
+  padding: var(--qj-space-4) 0;
+  border-block: 1px solid var(--qj-border);
+  overflow-wrap: anywhere;
+
+  h2 {
+    font-size: 16px;
+    font-weight: 500;
+  }
+
+  dl {
+    margin-block: var(--qj-space-4);
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  dl > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: var(--qj-space-3);
+    padding-block: var(--qj-space-1);
+  }
+
+  dt { color: var(--qj-text-secondary); }
+
+  dd {
+    margin: 0;
+    white-space: pre-wrap;
+  }
+
+  footer {
+    display: flex;
+    justify-content: end;
+    gap: var(--qj-space-2);
+  }
+}
+
+.identity .activity {
+  height: auto;
+  min-height: 28px;
+  color: var(--qj-text-secondary);
+  border-radius: 16px;
+  font-size: 13px;
+  gap: var(--qj-space-1);
+  @media (max-width: 672px) { min-height: 36px; }
+}
+.reactions {
+  display: flex;
+  align-self: flex-start;
+  margin-block-start: calc(-1 * var(--qj-space-3));
+  button {
+    padding: 0;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    font-size: 15px;
+    @media (max-width: 672px) { width: 44px; height: 44px; }
+  }
+}

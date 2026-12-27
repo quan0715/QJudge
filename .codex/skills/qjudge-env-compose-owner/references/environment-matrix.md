@@ -65,7 +65,7 @@ Never run `dev down -v`: it deletes the dev database and MinIO data.
 | MCP Server Tests | `mcp-server` `pytest tests` (integration tests skip without a backend) |
 | AI Service Tests | AI unit and PostgreSQL persistence tests |
 | Integrity Service Tests | `integrity-service` `pytest` on the runner Python, as root for the secret bootstrap tests |
-| `e2e.yml` | every pull request to `main` (no path filter) and manual dispatch: all Playwright groups (auth, exam, contest, coding); coding calls `e2e-coding.yml` |
+| `e2e.yml` | every PR to `main`, PRs to `dev` changing `.github/workflows/e2e*.yml`, `.github/actions/` or `ci/`, and manual dispatch: all Playwright groups (auth, exam, contest, coding, agent); coding calls `e2e-coding.yml`; agent sets `E2E_OVERLAY=ci/compose.agent.yml` (real OAuth and MCP, scripted model) |
 
 `ci/e2e-stack.sh` runs `deploy/qjudge init --non-interactive` (origin `http://localhost:8080`, bundled storage), `addon storage up|init`, `upgrade <HEAD>`, restarts with `ci/compose.e2e.yml` (test settings, asynchronous Celery, fake AI adapters), seeds with `seed_e2e_data`, and exports the stack's compose command as `QJ_DC`. Extra `--set KEY=VALUE` arguments override the `init` defaults.
 

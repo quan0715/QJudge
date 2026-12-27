@@ -2,15 +2,19 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Callable
 from contextvars import ContextVar, Token
 from dataclasses import replace
 from typing import Any
 from uuid import UUID
 
+from application import agent_policy
+from application.approval_decisions import InvalidApprovalDecision, resolve_decisions
 from application.credential_service import CredentialService
+from domain.agent_access import require_agent_access
 from domain.errors import RepositoryConflict
-from domain.models import Principal, Run, RunKind, RunStatus
+from domain.models import Principal, Run, RunKind, RunStatus, SessionKind
 from domain.ports import RunDispatcher, TraceContext, UnitOfWork
 from domain.task_manifest import RUN_TASK_MANIFEST, snapshot_task_manifest
 
@@ -65,6 +69,14 @@ class RunCancellationRequested(ValueError):
         super().__init__(f"Run {run_id} is already being cancelled")
 
 
+class StaleApproval(ValueError):
+    """The decisions answer an earlier pause than the one now waiting."""
+
+    def __init__(self, run_id: UUID) -> None:
+        self.run_id = run_id
+        super().__init__(f"Run {run_id} is waiting on a different approval request")
+
+
 class RunService:
     def __init__(
         self,
@@ -94,17 +106,39 @@ class RunService:
         try:
             async with self._uow_factory() as uow:
                 session = await uow.sessions.get_for_update(principal, session_id)
-                if session is None:
+                if session is None or session.archived_at is not None:
                     raise SessionNotFound(session_id)
+                workspace = session.kind in (SessionKind.AGENT, SessionKind.TASK)
+                if workspace:
+                    require_agent_access(principal)
                 existing = await uow.runs.get_by_idempotency_key(
                     session.id, idempotency_key
                 )
                 if existing is not None:
                     return existing
+                if workspace:
+                    task = session.kind is SessionKind.TASK
+                    await agent_policy.check_budget(uow.session, principal, task=task)
+                    # An independent task retains its original role and tool policy
+                    # for follow-ups, regardless of the model named by the client.
+                    role = session.context["agent_task"]["kind"] if task else "orchestrator"
+                    model_id = await asyncio.to_thread(agent_policy.model_for, role)
                 run = await uow.runs.create_queued(
                     session.id, model_id, idempotency_key
                 )
                 metadata = {RUN_TASK_MANIFEST: snapshot_task_manifest(session.context)}
+                if session.kind is SessionKind.TASK:
+                    # A follow-up can select another question on the same paper,
+                    # but must never redirect an existing task to a different exam.
+                    original = session.context["agent_task"].get("page_context")
+                    bound = next((segment["ids"].get("contest_id")
+                                  for segment in (original or {}).get("segments", [])
+                                  if segment["type"] == "contest"), None)
+                    if bound and not any(
+                        segment["type"] == "contest" and segment["ids"].get("contest_id") == bound
+                        for segment in (page_context or {}).get("segments", [])
+                    ):
+                        page_context = original
                 if page_context:
                     metadata["page_context"] = page_context
                 await uow.messages.append_pair(
@@ -149,6 +183,8 @@ class RunService:
             session = await uow.sessions.get_for_owner(principal, session_id)
             if session is None:
                 return None
+            if session.kind in (SessionKind.AGENT, SessionKind.TASK):
+                require_agent_access(principal)
             return await uow.runs.get_by_idempotency_key(session.id, idempotency_key)
 
     async def get(self, principal: Principal, run_id: UUID) -> Run:
@@ -188,15 +224,32 @@ class RunService:
         self,
         principal: Principal,
         run_id: UUID,
-        decision: str,
+        decision: str | None,
         subject_token: str,
+        *,
+        decisions: list[dict[str, Any]] | None = None,
+        pause_sequence: int | None = None,
     ) -> Run:
+        """Resume with one decision for every call, or with one per call.
+
+        ``pause_sequence`` is the sequence of the ``awaiting_approval`` event
+        that ``decisions`` answer.
+        """
+        if (decision is None) == (decisions is None):
+            raise InvalidApprovalDecision("Send either decision or decisions")
+        if (decisions is None) != (pause_sequence is None):
+            raise InvalidApprovalDecision("pause_sequence belongs with decisions")
+        command: dict[str, Any] = {"type": "approval"}
+        if decision is not None:
+            command["decision"] = decision
         return await self._resume(
             principal,
             run_id,
             expected=RunStatus.AWAITING_APPROVAL,
-            command={"type": "approval", "decision": decision},
+            command=command,
             subject_token=subject_token,
+            decisions=decisions,
+            pause_sequence=pause_sequence,
         )
 
     async def answer(
@@ -243,8 +296,10 @@ class RunService:
         run_id: UUID,
         *,
         expected: RunStatus,
-        command: dict[str, str],
+        command: dict[str, Any],
         subject_token: str,
+        decisions: list[dict[str, Any]] | None = None,
+        pause_sequence: int | None = None,
     ) -> Run:
         # Readiness is deliberately established before the transaction that
         # mutates HITL state. A failed probe leaves the pause untouched.
@@ -257,6 +312,32 @@ class RunService:
                 raise InvalidRunState(run_id, expected, run.status)
             if run.cancel_requested:
                 raise RunCancellationRequested(run_id)
+            session = await uow.sessions.get_for_owner(principal, run.session_id)
+            if session is None:
+                raise SessionNotFound(run.session_id)
+            if session.kind in (SessionKind.AGENT, SessionKind.TASK):
+                # A review resumes a run already admitted against the budget.
+                require_agent_access(principal)
+                if expected is RunStatus.AWAITING_APPROVAL and (not decisions or pause_sequence is None):
+                    # The legacy chat verdict is unversioned and applies to every
+                    # write. Workspace teachers review a specific set of changes.
+                    raise InvalidApprovalDecision("Workspace approvals require decisions and pause_sequence")
+            if decisions is not None:
+                # Nothing is appended while a run is paused, so its last
+                # sequence is the pause event the teacher has to have seen.
+                if pause_sequence != run.last_sequence:
+                    raise StaleApproval(run_id)
+                resolved = resolve_decisions(
+                    run.pause_payload.get("action_requests", []), decisions
+                )
+                command = {**command, "decisions": resolved}
+                await uow.messages.record_decisions(
+                    run_id,
+                    [
+                        {key: item[key] for key in ("type", "message") if key in item}
+                        for item in resolved
+                    ],
+                )
             updated = await uow.runs.update(
                 replace(
                     run,

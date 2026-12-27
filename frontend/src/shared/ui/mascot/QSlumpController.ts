@@ -153,8 +153,8 @@ export class QSlumpController {
 
   private applyEyeSpacing(spacing: number): void {
     this.lastEyeSpacing = spacing;
-    const leftProj = this.rig.projectToHeadFront(-spacing, 0.35, 0.008);
-    const rightProj = this.rig.projectToHeadFront(spacing, 0.35, 0.008);
+    const leftProj = this.rig.projectToHeadFront(-spacing, this.rig.eyeHeight, 0.008);
+    const rightProj = this.rig.projectToHeadFront(spacing, this.rig.eyeHeight, 0.008);
     this.rig.leftEyeSlot.position.copy(leftProj.position);
     this.rig.leftEyeSlot.quaternion.copy(leftProj.quaternion);
     this.rig.rightEyeSlot.position.copy(rightProj.position);
@@ -308,12 +308,12 @@ export class QSlumpController {
     const eyeY = this.eyeLookY.step(eyeTargetY, 85, 12, dt);
     const leftBase = this.rig.projectToHeadFront(
       -this.tuning.eyeSpacing + eyeX,
-      0.35 + eyeY,
+      this.rig.eyeHeight + eyeY,
       0.008,
     );
     const rightBase = this.rig.projectToHeadFront(
       this.tuning.eyeSpacing + eyeX,
-      0.35 + eyeY,
+      this.rig.eyeHeight + eyeY,
       0.008,
     );
     this.rig.leftEyeSlot.position.copy(leftBase.position);
@@ -434,5 +434,6 @@ export class QSlumpController {
     const wagTarget = -0.18 + Math.sin(t * wagSpeed) * wagAmp + tailSpinInertia;
     const wag = this.tailWag.step(wagTarget, 85, 6.2, dt);
     this.rig.tailPivot.rotation.set(-0.08, wag * 0.5, wag);
+    this.rig.pose?.(this.mood, t, dt);
   }
 }

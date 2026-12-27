@@ -1,0 +1,365 @@
+@use "../../../../styles/arrange";
+@use "../../../../styles/focus";
+
+.pane {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+}
+
+.pane .examBar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  padding: var(--qj-space-3) var(--qj-space-2) 0;
+}
+
+.examBar .title {
+  grid-column: 2;
+  padding-inline: var(--qj-space-2);
+  font-size: 18px;
+  line-height: var(--qj-bar);
+  font-weight: 500;
+}
+
+.examBar .stripArea {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  padding-inline: var(--qj-space-2);
+}
+
+.strip > button {
+  min-width: var(--qj-bar);
+  border-start-start-radius: var(--qj-radius-sm);
+  border-start-end-radius: var(--qj-radius-sm);
+}
+
+@media (min-width: 673px) {
+  .pane .examBar {
+    padding: var(--qj-space-4) var(--qj-space-4) 0;
+  }
+
+  .examBar .title {
+    padding-inline-start: var(--qj-space-3);
+  }
+
+  .examBar .stripArea {
+    margin-block-start: var(--qj-space-2);
+  }
+}
+
+.titleLink,
+.editorLink {
+  color: inherit;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  @include focus.ring(-2px);
+}
+
+/* As tall as the bar, with the text in its middle. */
+.titleLink {
+  display: block;
+  overflow: hidden;
+  line-height: var(--qj-bar);
+  text-overflow: ellipsis;
+}
+
+.editorLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--pt-control-md);
+  color: var(--qj-brand);
+  font-size: 13px;
+}
+
+.stripArea {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.strip {
+  display: flex;
+  width: max-content;
+  font-variant-numeric: tabular-nums;
+}
+
+.body {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+}
+
+.loading {
+  place-self: center;
+}
+
+.question {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-width: 0;
+  min-height: 0;
+  outline: none;
+
+  @include focus.ring(-2px);
+}
+
+.scroll {
+  min-width: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+}
+
+.footer {
+  max-height: 50dvh;
+  padding: var(--qj-space-3) var(--qj-space-4);
+  padding-block-end: max(var(--qj-space-3), env(safe-area-inset-bottom));
+  overflow-y: auto;
+  border-block-start: 1px solid var(--qj-border);
+}
+
+.footer > fieldset {
+  margin-block-end: var(--qj-space-3);
+}
+
+/* The status takes the space that is left; without enough of it, the buttons go below. */
+.decision {
+  @include arrange.row(var(--qj-space-2));
+  flex-wrap: wrap;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.decisionStatus {
+  flex: 1 1 8rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.decisionReason {
+  flex: 1 0 100%;
+  margin: 0;
+  color: var(--qj-text-secondary);
+  font-size: 13px;
+}
+
+.fields,
+.group {
+  @include arrange.stack(var(--qj-space-5));
+  box-sizing: border-box;
+  width: 100%;
+  min-inline-size: 0;
+  border: 0;
+  max-width: 880px;
+  margin-inline: auto;
+  padding: clamp(var(--qj-space-4), 2.25vw, var(--qj-space-6));
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.group {
+  gap: var(--qj-space-2);
+  padding-block-end: 0;
+
+  h3 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+  }
+}
+
+.fieldsHead {
+  @include arrange.row(var(--qj-space-3));
+  flex-wrap: wrap;
+}
+
+.score {
+  @include arrange.inline-row(var(--qj-space-2));
+  margin-inline-start: auto;
+}
+
+.scoreInput {
+  width: 72px;
+
+  > :has([aria-invalid="true"]) {
+    border-color: var(--qj-danger);
+  }
+}
+
+.block {
+  @include arrange.stack(var(--qj-space-2));
+  min-width: 0;
+}
+
+.blockHead {
+  @include arrange.row(var(--qj-space-3));
+  min-height: 32px;
+
+  h3 {
+    margin: 0;
+    margin-inline-end: auto;
+    font-size: 14px;
+    font-weight: 600;
+  }
+}
+
+.error {
+  margin: 0;
+  color: var(--qj-danger);
+  font-size: 13px;
+}
+
+.finding {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--qj-space-2);
+  min-width: 0;
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+
+  &[data-at-end] {
+    justify-content: flex-end;
+  }
+
+  > :first-child {
+    flex: none;
+    height: 20px;
+  }
+}
+
+.options {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Everything in the row centres its first line in --option-line, so a long option keeps its letter beside its first line. */
+.option {
+  --option-line: max(38px, calc(var(--pt-control-md) + 2px));
+  display: flex;
+  align-items: flex-start;
+  gap: var(--qj-space-3);
+  padding-block: var(--qj-space-2);
+  border-block-end: 1px solid var(--qj-border);
+
+  > label {
+    padding-block: calc((var(--option-line) - 1lh) / 2);
+    border-bottom: 0;
+  }
+
+  > button {
+    margin-block: calc((var(--option-line) - var(--pt-control-sm)) / 2);
+  }
+}
+
+.optionText {
+  flex: 1 1 0;
+  display: grid;
+  align-content: center;
+  min-width: 0;
+  min-height: var(--option-line);
+
+  /* The text without its 1px box, in ClickToEditMarkdown. */
+  [id$="-preview"] {
+    padding-block: calc((var(--option-line) - 2px - 1lh) / 2);
+  }
+
+  /* Without a change above it, the text stays in line with its letter. */
+  > .after {
+    padding-block: 0;
+  }
+}
+
+.addOption {
+  align-self: flex-start;
+}
+
+.answerChange {
+  @include arrange.row(var(--qj-space-2));
+  flex-wrap: wrap;
+  margin: 0;
+}
+
+.document {
+  min-width: 0;
+}
+
+.before,
+.after {
+  display: block;
+  min-width: 0;
+  padding: var(--qj-space-1) var(--qj-space-2);
+  border-radius: var(--qj-radius-sm);
+  text-decoration: none;
+
+  &[data-inline] {
+    display: inline-block;
+  }
+}
+
+.before {
+  background: var(--qj-danger-soft);
+  color: var(--qj-text-secondary);
+  text-decoration: line-through;
+}
+
+.after {
+  background: var(--qj-success-soft);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.paperHead {
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.paperHead .paperTools {
+  padding: var(--qj-space-2) var(--qj-space-4);
+  border-bottom: 1px solid var(--qj-border);
+  align-items: center;
+  height: auto;
+}
+
+.addQuestion {
+  flex: 0 0 auto;
+  width: max-content;
+
+  [role="menu"] {
+    left: auto;
+    right: 0;
+    width: min(210px, 70cqi);
+  }
+}
+
+.total {
+  padding-inline: var(--qj-space-2);
+  font-size: 13px;
+  color: var(--qj-text-secondary);
+  white-space: nowrap;
+}
+
+@container (max-width: 370px) {
+  .paperHead .paperTools {
+    padding-inline: var(--qj-space-1);
+  }
+  .total {
+    padding: 0;
+  }
+}
