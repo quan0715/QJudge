@@ -11,6 +11,7 @@ export type ConversationProblemKind =
   | "runFailed"
   | "accessDenied"
   | "agentLimit"
+  | "stepLimit"
   | "quotaExhausted"
   | "modelUnavailable";
 
@@ -23,6 +24,7 @@ export interface ConversationProblem {
 const CODE_KINDS: Record<string, ConversationProblemKind> = {
   AGENT_ACCESS_DENIED: "accessDenied",
   AGENT_LIMIT_EXCEEDED: "agentLimit",
+  AGENT_STEP_LIMIT: "stepLimit",
   MODEL_QUOTA_EXHAUSTED: "quotaExhausted",
   MODEL_NOT_AVAILABLE: "modelUnavailable",
   MODEL_CONFIG_INVALID: "modelUnavailable",

@@ -7,7 +7,7 @@ from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request
-from pydantic import BaseModel, ConfigDict, StringConstraints
+from pydantic import AwareDatetime, BaseModel, ConfigDict, StringConstraints
 
 from api.dependencies import current_bearer_token, current_principal, get_agent_session_service
 from api.errors import ERROR_RESPONSES
@@ -32,12 +32,29 @@ async def open_agent_session(
     return AgentSessionResponse.from_domain(await service.open(principal))
 
 
+class ConfirmRestart(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    expected_session_id: UUID
+
+
+@router.get("/identity")
+async def agent_session_identity(
+    principal: Annotated[Principal, Depends(current_principal)],
+    service: Annotated[Any, Depends(get_agent_session_service)],
+) -> dict[str, UUID | None]:
+    return {"session_id": await service.identity(principal)}
+
+
 @router.post("/restart", response_model=AgentSessionResponse)
 async def restart_agent_session(
     principal: Annotated[Principal, Depends(current_principal)],
     service: Annotated[Any, Depends(get_agent_session_service)],
+    confirmation: ConfirmRestart | None = None,
 ) -> AgentSessionResponse:
-    return AgentSessionResponse.from_domain(await service.restart(principal))
+    detail = await service.restart(
+        principal, expected_session_id=confirmation.expected_session_id if confirmation else None,
+    )
+    return AgentSessionResponse.from_domain(detail)
 
 
 @router.get("/messages", response_model=AgentSessionMessagesResponse)
@@ -62,6 +79,13 @@ class TaskRetryRequest(BaseModel):
     request_id: RequestID
 
 
+class TaskQuestion(BaseModel):
+    question: str
+    options: list[str]
+    input_type: str
+    pause_sequence: int
+
+
 class AgentTaskResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -75,6 +99,11 @@ class AgentTaskResponse(BaseModel):
     updated_at: datetime
     page_context: PageContext | None = None
     error_code: str | None = None
+    parent_session_id: UUID | None = None
+    parent_run_id: UUID | None = None
+    result_text: str | None = None
+    result_truncated: bool = False
+    pending_question: TaskQuestion | None = None
 
 
 class AgentTaskListResponse(BaseModel):
@@ -91,8 +120,10 @@ Bearer = Annotated[str, Depends(current_bearer_token)]
 
 
 @router.get("/tasks", response_model=AgentTaskListResponse)
-async def list_agent_tasks(principal: Caller, service: TaskService) -> AgentTaskListResponse:
-    return AgentTaskListResponse(tasks=await service.list_tasks(principal))
+async def list_agent_tasks(
+    principal: Caller, service: TaskService, results_since: AwareDatetime | None = None,
+) -> AgentTaskListResponse:
+    return AgentTaskListResponse(tasks=await service.list_tasks(principal, results_since=results_since))
 
 
 @router.get("/tasks/{session_id}", response_model=AgentSessionResponse)

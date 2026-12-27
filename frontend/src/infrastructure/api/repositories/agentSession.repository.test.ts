@@ -76,6 +76,17 @@ describe("agentSessionRepository", () => {
     expect(restarted.activeRun).toBeNull();
   });
 
+  it.each([SESSION_ID, null])("targets only the confirmed conversation (%s)", async (known) => {
+    const get = vi.spyOn(httpClient, "get").mockResolvedValue(json({ session_id: SESSION_ID }));
+    const post = vi.spyOn(httpClient, "post").mockResolvedValue(json(snapshot()));
+    await agentSessionRepository.restart(known);
+    if (known) expect(get).not.toHaveBeenCalled();
+    else expect(get).toHaveBeenCalledWith("/api/v1/ai/agent-session/identity/", { suppressGlobalError: true });
+    expect(post).toHaveBeenCalledExactlyOnceWith(
+      "/api/v1/ai/agent-session/restart/", { expected_session_id: SESSION_ID }, { suppressGlobalError: true },
+    );
+  });
+
   it("identifies older messages by the conversation the server read them from", async () => {
     const get = vi.spyOn(httpClient, "get").mockResolvedValue(
       json({ messages: [backendMessage("restarted", 1), backendMessage("restarted", 2)] }),
@@ -147,6 +158,17 @@ describe("background tasks", () => {
     const get = vi.spyOn(httpClient, "get").mockResolvedValue(json(snapshot()));
     await expect(taskSessionRepository("..").open()).rejects.toThrow();
     expect(get).toHaveBeenCalledWith(url + "invalid/", opts);
+  });
+
+  it("requests only changed results and guards inline answers with the pause sequence", async () => {
+    const since = "2026-12-25T09:05:07.001002+08:00";
+    const get = vi.spyOn(httpClient, "get").mockResolvedValue(json({ tasks: [] }));
+    const post = vi.spyOn(httpClient, "post").mockResolvedValue(json({}));
+    await activity.list(since);
+    expect(get).toHaveBeenCalledWith(url + "?results_since=" + encodeURIComponent(since), opts);
+    await activity.answer(RUN_ID, "第 2 題", 17);
+    expect(post).toHaveBeenCalledWith("/api/v1/ai/runs/" + RUN_ID + "/answer/",
+      { answer: "第 2 題", pause_sequence: 17 }, opts);
   });
 
   it("retries the requested task idempotently and cancels only its own run", async () => {

@@ -58,6 +58,7 @@ describe("conversationProblem", () => {
   it.each([
     ["AGENT_ACCESS_DENIED", "accessDenied"],
     ["AGENT_LIMIT_EXCEEDED", "agentLimit"],
+    ["AGENT_STEP_LIMIT", "stepLimit"],
     ["MODEL_QUOTA_EXHAUSTED", "quotaExhausted"],
     ["MODEL_NOT_AVAILABLE", "modelUnavailable"],
     ["MODEL_CONFIG_INVALID", "modelUnavailable"],

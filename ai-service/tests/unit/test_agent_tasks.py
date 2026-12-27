@@ -136,6 +136,26 @@ async def test_delegated_work_is_durable_independent_and_idempotent(setup):
         await s.service.delegate(s.command, s.lease.value, TraceContext(), **args)
 
 
+async def test_delegation_can_narrow_a_missing_exam_but_never_switch_selected_exam(setup):
+    s = setup
+    delegate = tool_map(s)["delegate_work"]
+    args = {"kind": "verify", "instruction": "核對試卷", "contest_id": str(uuid4())}
+    assert (await delegate.ainvoke(args))["is_error"]
+    s.repo.delegation_source.return_value = (s.parent, None)
+    assert (await delegate.ainvoke({**args, "contest_id": "unknown"}))["is_error"]
+    assert not s.tasks
+    first = await delegate.ainvoke(args)
+    assert await delegate.ainvoke(args) == first
+    second = await delegate.ainvoke({**args, "contest_id": str(uuid4())})
+    assert first["session_id"] != second["session_id"]
+    sid = next(iter(s.tasks))
+    manifest = s.messages[sid][0].metadata[RUN_TASK_MANIFEST]
+    scope = manifest["tool_policy"]["task_scope"]
+    assert scope["contest_id"] == args["contest_id"]
+    assert scope["direct_verify"] is True
+    assert s.dispatcher.dispatch.await_count == 2
+
+
 async def test_task_preview_hides_internal_brief_without_shortening_teacher_replies(setup):
     s = setup
     brief = "翻譯第 2 題\n目標考卷：期中考，contest_id=c1"

@@ -4,7 +4,7 @@ import asyncio
 import sys
 import types
 from types import SimpleNamespace
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import httpx2
 import pytest
@@ -19,6 +19,7 @@ _openai_stub.ChatOpenAI = type("ChatOpenAI", (), {})
 sys.modules.setdefault("langchain_deepseek", _deepseek_stub)
 sys.modules.setdefault("langchain_openai", _openai_stub)
 
+from domain.models import SessionKind
 from infrastructure.agent.deepagent_adapter import AgentCommand, AgentOperation
 from infrastructure.agent.deepagent_adapter import DeepAgentAdapter
 
@@ -60,7 +61,7 @@ class _FakeRecursionHandler:
     def fallback_recursion_summary() -> str:
         return "fallback"
 
-    async def summarize_interruption(self, *, agent, config) -> str:
+    async def summarize_interruption(self, *, agent, config, summary_model, usage) -> str:
         assert agent is not None
         assert config is not None
         return "recursion summary"
@@ -240,6 +241,74 @@ def test_stream_events_recursion_path_emits_summary_then_usage_then_completed():
     assert types.index("usage_report") < types.index("run_completed")
 
 
+@pytest.mark.parametrize("kind", [SessionKind.AGENT, SessionKind.TASK])
+@pytest.mark.parametrize("writer", ["same", "separate", "offline", "slow"])
+async def test_workspace_step_limit_preserves_incomplete_status_and_selected_model(monkeypatch, kind, writer):
+    from infrastructure.agent import deepagent_adapter as module
+
+    runner = _build_runner()._runner
+    primary = str(uuid4())
+    selected = primary if writer == "same" else str(uuid4())
+    marker = str(uuid4())
+    models = []
+    invoked = []
+
+    class Writer:
+        def __init__(self, name):
+            self.name = name
+
+        async def ainvoke(self, prompt):
+            invoked.append(self.name)
+            if writer == "offline":
+                raise RuntimeError("summary provider offline")
+            if writer == "slow":
+                await asyncio.Event().wait()
+            return SimpleNamespace(
+                content=[{"type": "reasoning", "text": "private"}, {"type": "text", "text": marker}],
+                usage_metadata={"input_tokens": 3, "output_tokens": 7},
+            )
+
+    class Interrupted(_FakeAgent):
+        async def astream_events(self, *args, **kwargs):
+            yield {"event": "on_chat_model_end", "data": {
+                "output": _UsageOutput({"input_tokens": 2, "output_tokens": 5}),
+            }}
+            raise GraphRecursionError()
+
+    def create(model_id=None):
+        models.append(model_id)
+        return Writer(model_id)
+
+    command = AgentCommand(
+        run_id=uuid4(), session_id=uuid4(), operation=AgentOperation.START,
+        prompt="review", model_id=primary, mcp_token="", approval=None, answer=None,
+        session_kind=kind,
+    )
+    agent = Interrupted([], SimpleNamespace(values={"messages": [SimpleNamespace(content=command.prompt)]}))
+    monkeypatch.setattr(module.agent_policy, "model_for", {"summarize": selected}.__getitem__)
+    monkeypatch.setattr(module.ModelFactory, "create_model", staticmethod(create))
+    monkeypatch.setattr(runner, "_build_agent", lambda **kwargs: agent)
+    if writer == "slow":
+        monkeypatch.setattr(module, "_INTERRUPTION_SUMMARY_TIMEOUT_SECONDS", 0.01)
+    events = [event async for event in runner.execute(
+        command=command, tools=[],
+        configurable={"thread_id": str(command.session_id), "run_id": str(command.run_id)},
+    )]
+    assert models == list(dict.fromkeys([primary, selected]))
+    assert invoked == [selected]
+    assert events[-1]["type"] == "run_failed"
+    assert events[-1]["error_code"] == "AGENT_STEP_LIMIT"
+    assert "run_completed" not in _event_types(events)
+    [summary] = [event["content"] for event in events if event["type"] == "agent_message_delta"]
+    usage = [(e["input_tokens"], e["output_tokens"]) for e in events if e["type"] == "usage_report"]
+    if writer in ("offline", "slow"):
+        assert summary == runner._recursion_handler.fallback_recursion_summary()
+        assert usage == [(2, 5)]
+    else:
+        assert summary == marker
+        assert usage == [(2, 5), (5, 12)]
+
+
 def test_runner_execute_uses_caller_configurable_ids(monkeypatch):
     runner = _build_runner()
     captured: dict = {}
@@ -255,7 +324,7 @@ def test_runner_execute_uses_caller_configurable_ids(monkeypatch):
     )
 
     async def fake_stream_events(
-        agent, agent_input, config, run_id, thread_id, model_id, event_queue=None
+        agent, agent_input, config, run_id, thread_id, model_id, event_queue=None, summary_model=None
     ):
         captured.update(
             agent_input=agent_input,
@@ -356,7 +425,7 @@ def test_runner_resume_operations_keep_caller_ids(
     )
 
     async def fake_stream_events(
-        agent, agent_input, config, run_id, thread_id, model_id, event_queue=None
+        agent, agent_input, config, run_id, thread_id, model_id, event_queue=None, summary_model=None
     ):
         captured.update(
             agent_input=agent_input,

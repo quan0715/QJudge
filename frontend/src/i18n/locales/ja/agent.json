@@ -67,9 +67,10 @@
   "you": "あなた",
   "menu": "メニュー",
   "backToClassrooms": "クラスに戻る",
+  "advanced": "詳細設定",
   "restart": "最初から始める",
-  "restartTitle": "新しい会話を始めますか？",
-  "restartBody": "現在の会話は開けなくなります。",
+  "restartTitle": "メインの会話を最初から始めますか？",
+  "restartBody": "現在の返信を中止し、この会話で未送信のレビューを破棄します。元の会話は再度開けません。バックグラウンドのタスクと保存済みの設定は残ります。",
   "restartFailed": "最初から始められませんでした",
   "cancel": "キャンセル",
   "conversation": "会話",
@@ -195,6 +196,7 @@
     }
   },
   "problem": {
+    "stepLimit": "手順が多すぎて、今回は完了できませんでした。",
     "loadFailed": "会話を読み込めませんでした",
     "replaced": "会話は別の端末で最初から始められました",
     "disconnected": "接続が切れました",
@@ -231,6 +233,9 @@
     }
   },
   "tasks": {
+    "details": "詳細を見る",
+    "readMore": "回答の全文を見る",
+    "answer": "この質問に答える",
     "tasks": "小米のタスク",
     "preferences": "設定",
     "loginAgain": "認証の有効期限が切れました。再度ログインしてからもう一度お試しください。",

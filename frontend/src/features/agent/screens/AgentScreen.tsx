@@ -39,7 +39,7 @@ export default function AgentScreen() {
   const navigation = useReviewNavigation(workspace, review, panes.showInput, explicitWorkbench);
   const isCalling = useConversationCall(navigation);
   const [isExamCalling, setExamCalling] = useState(false);
-  const { send, sending } = useAgentSend({ prepare: workspace.prepareSend, reply: review.reply });
+  const { send, sending, pendingText } = useAgentSend({ prepare: workspace.prepareSend, reply: review.reply });
   const history = useMessageHistory();
   const { returned } = useAgentSession();
   const queue = useMessageQueue({
@@ -101,6 +101,7 @@ export default function AgentScreen() {
               <ConversationPane
                 onSend={onSend}
                 sending={sending}
+                pendingText={pendingText}
                 queue={queue}
                 history={history}
                 workspace={workspace}

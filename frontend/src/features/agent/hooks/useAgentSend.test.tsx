@@ -37,6 +37,7 @@ async function renderSend(options: FakeAgentOptions, prepare: Prepare = async ()
   await waitFor(() => expect(latest.isReady).toBe(true));
   return {
     isSending: () => latest.send?.sending,
+    pendingText: () => latest.send?.pendingText,
     /** The promise is wrapped, or `act` would wait for it and hold back its renders. */
     start: async (text: string) => {
       const result = { accepted: undefined as Promise<boolean> | undefined };
@@ -90,4 +91,38 @@ it("can send again after something unexpected went wrong", async () => {
   const second = await start("第二次");
   await expect(second.accepted).resolves.toBe(true);
   expect(startRun).toHaveBeenCalledTimes(1);
+});
+
+it("shows the teacher's text before the workspace save and refuses duplicate sends", async () => {
+  let save = () => {};
+  const saving = new Promise<void>((resolve) => (save = resolve));
+  const startRun = vi.fn(async () => agentRun("running"));
+  const { start, pendingText } = await renderSend({ base: { startRun } }, async () => {
+    await saving;
+    return {};
+  });
+  const first = await start("檢查考卷");
+  expect(pendingText()).toBe("檢查考卷");
+  const duplicate = await start("檢查考卷");
+  await expect(duplicate.accepted).resolves.toBe(false);
+  expect(startRun).not.toHaveBeenCalled();
+  expect(pendingText()).toBe("檢查考卷");
+  await act(async () => save());
+  await expect(first.accepted).resolves.toBe(true);
+  expect(startRun).toHaveBeenCalledTimes(1);
+  expect(pendingText()).toBeNull();
+});
+
+it("does not dispatch after the conversation changed during preparation", async () => {
+  let save = () => {};
+  const startRun = vi.fn();
+  const { start, leave } = await renderSend(
+    { base: { startRun } },
+    () => new Promise((resolve) => (save = () => resolve({}))),
+  );
+  const { accepted } = await start("檢查考卷");
+  leave();
+  await act(async () => save());
+  await expect(accepted).resolves.toBe(false);
+  expect(startRun).not.toHaveBeenCalled();
 });

@@ -25,9 +25,9 @@ from deepagents.backends.composite import CompositeBackend
 from deepagents.backends.filesystem import FilesystemBackend
 from deepagents.backends.state import StateBackend
 from deepagents.middleware import summarization as _summarization_module
-from deepagents.middleware.subagents import GENERAL_PURPOSE_SUBAGENT
+from deepagents.middleware.subagents import GENERAL_PURPOSE_SUBAGENT, SubAgentMiddleware
 from deepagents.middleware.summarization import SummarizationMiddleware
-from langchain.agents.middleware import ModelRetryMiddleware, TodoListMiddleware
+from langchain.agents.middleware import AgentMiddleware, ModelRetryMiddleware, TodoListMiddleware
 from langchain_core.callbacks import AsyncCallbackHandler
 from langchain_core.messages import trim_messages
 from langchain_core.tracers.context import register_configure_hook
@@ -294,6 +294,17 @@ def _create_qjudge_backend() -> CompositeBackend:
 # multi-tool plans routinely burn 30-40 iterations, so keep headroom. Past
 # scratch-space loops (write_file/read_file churn) used to hit 60 easily.
 _AGENT_RECURSION_LIMIT = 100
+_INTERRUPTION_SUMMARY_TIMEOUT_SECONDS = 10
+
+
+class _DirectVerification(AgentMiddleware):
+    """Replace the built-in task tool and its prompt only for scoped verification.
+
+    DeepAgents auto-registers a general-purpose worker even for subagents=[].
+    A per-run middleware replacement keeps other concurrent runs unchanged.
+    """
+
+    name = SubAgentMiddleware.__name__
 
 
 def _fixed_size_chunks(text: str, size: int = 1_000) -> list[str]:
@@ -569,6 +580,7 @@ class _DeepAgentRuntime:
         event_queue: asyncio.Queue | None = None,
         session_kind: SessionKind = SessionKind.CHAT,
         summarizer: Any | None = None,
+        direct_verify: bool = False,
     ):
         """Build a DeepAgent with tools around an already-built chat model.
 
@@ -709,6 +721,15 @@ class _DeepAgentRuntime:
             ],
             "checkpointer": self._checkpointer,
         }
+        if session_kind is SessionKind.TASK and direct_verify:
+            agent_kwargs["subagents"] = []
+            agent_kwargs["middleware"].insert(0, _DirectVerification())
+            agent_kwargs["system_prompt"] += (
+                "\n\nVerify the assigned problems directly. Reuse each problem read. "
+                "Report confirmed findings and any unchecked items separately. "
+                "If the available data cannot resolve something, explain the limitation "
+                "instead of repeating the same calls."
+            )
         # Middleware reads these values during construction only.
         writer_token = _AGENT_SUMMARIZER.set(summarizer)
         queue_token = _SUMMARIZATION_EVENT_QUEUE.set(event_queue)
@@ -776,8 +797,15 @@ class _DeepAgentRuntime:
             summary_id = await asyncio.to_thread(agent_policy.model_for, "summarize")
             if summary_id != command.model_id:
                 summarizer = await asyncio.to_thread(ModelFactory.create_model, summary_id)
+        scope = (command.tool_policy or {}).get("task_scope")
         agent = self._build_agent(
             model=model,
+            # Existing tasks may be paused inside task -> ask_user. Use the
+            # same tool graph from the manifest on every turn, including resume.
+            direct_verify=(
+                isinstance(scope, dict) and scope.get("kind") == "verify"
+                and scope.get("direct_verify") is True
+            ),
             system_prompt=None,
             tools=[*tools, *session_tools],
             event_queue=event_queue,
@@ -798,6 +826,7 @@ class _DeepAgentRuntime:
             str(command.session_id),
             command.model_id,
             event_queue=event_queue,
+            summary_model=(summarizer if summarizer is not None else model) if workspace else None,
         ):
             yield event
 
@@ -938,31 +967,34 @@ class _DeepAgentRuntime:
         agent: Any,
         config: dict[str, Any],
         run_id: str,
-        usage_event: UsageReport,
+        usage: UsageAccumulator,
+        summary_model: Any | None,
     ) -> list[dict[str, Any]]:
-        """Build fallback events when recursion budget is exhausted."""
+        """Explain an interrupted run without marking unfinished work complete."""
         try:
-            summary = await self._recursion_handler.summarize_interruption(
-                agent=agent,
-                config=config,
+            async with asyncio.timeout(_INTERRUPTION_SUMMARY_TIMEOUT_SECONDS):
+                summary = await self._recursion_handler.summarize_interruption(
+                    agent=agent, config=config, summary_model=summary_model, usage=usage,
+                )
+        except Exception as exc:
+            logger.warning("Interruption summary unavailable: %s", type(exc).__name__)
+            summary = self._recursion_handler.fallback_recursion_summary()
+        if config.get("metadata", {}).get("workspace_agent"):
+            terminal = RunFailed(
+                run_id=run_id,
+                error_code="AGENT_STEP_LIMIT",
+                message="這一輪已達步驟上限，工作還沒完成。可以在原對話繼續。",
             )
-            if not summary:
-                summary = self._recursion_handler.fallback_recursion_summary()
-            recursion_options = [
+        else:
+            terminal = RunCompleted(run_id=run_id, next_turn_options=[
                 {"label": "繼續任務", "message": "繼續任務"},
                 {"label": "重新開始", "message": "請重新開始這個任務，用不同的方法試試"},
-            ]
-            return [
-                to_sse_dict(AgentMessageDelta(content=summary)),
-                to_sse_dict(usage_event),
-                to_sse_dict(RunCompleted(
-                    run_id=run_id,
-                    next_turn_options=recursion_options,
-                )),
-            ]
-        except Exception:
-            logger.exception("Failed to emit recursion summary event")
-            return []
+            ])
+        return [
+            to_sse_dict(AgentMessageDelta(content=summary)),
+            to_sse_dict(usage.build_usage_report()),
+            to_sse_dict(terminal),
+        ]
 
     async def _stream_events(
         self,
@@ -973,6 +1005,7 @@ class _DeepAgentRuntime:
         thread_id: str,
         model_id: str,
         event_queue: asyncio.Queue | None = None,
+        summary_model: Any | None = None,
     ) -> AsyncGenerator[dict[str, Any], None]:
         """Stream agent execution events as SSE-serialisable dicts.
 
@@ -982,7 +1015,7 @@ class _DeepAgentRuntime:
         yield to_sse_dict(RunStarted(run_id=run_id, thread_id=thread_id))
 
         usage_accumulator = UsageAccumulator()
-        usage_streamed = False
+        last_usage: dict[str, Any] | None = None
         recovery_manager = CheckpointRecoveryManager(
             checkpointer=self._checkpointer,
         )
@@ -1008,7 +1041,7 @@ class _DeepAgentRuntime:
                     or self._recursion_handler.is_graph_recursion_error(error),
                 ):
                     if sse_dict.get("type") == "usage_report":
-                        usage_streamed = True
+                        last_usage = sse_dict
                     yield sse_dict
             except Exception as exc:
                 if self._recursion_handler.is_graph_recursion_error(exc):
@@ -1016,14 +1049,13 @@ class _DeepAgentRuntime:
                         agent=agent,
                         config=config,
                         run_id=run_id,
-                        usage_event=_build_usage_event(),
+                        usage=usage_accumulator,
+                        summary_model=summary_model,
                     )
-                    if handled_events:
-                        for recursion_event in handled_events:
-                            if usage_streamed and recursion_event.get("type") == "usage_report":
-                                continue
+                    for recursion_event in handled_events:
+                        if recursion_event != last_usage:
                             yield recursion_event
-                        return
+                    return
                 raise
 
             async for sse_dict in self._finalize_stream_events(
@@ -1033,7 +1065,7 @@ class _DeepAgentRuntime:
                 thread_id=thread_id,
                 usage_event=_build_usage_event(),
             ):
-                if usage_streamed and sse_dict.get("type") == "usage_report":
+                if sse_dict == last_usage:
                     continue
                 yield sse_dict
 

@@ -22,7 +22,7 @@ export interface AgentSessionSnapshot {
 
 export interface AgentSessionRepository {
   open(): Promise<AgentSessionSnapshot>;
-  restart(): Promise<AgentSessionSnapshot>;
+  restart(expectedSessionId?: string | null): Promise<AgentSessionSnapshot>;
   /**
    * Older messages of the teacher's current conversation. Another device may
    * have restarted it: the message ids (`${sessionId}:${ordinal}`) then carry a
@@ -63,10 +63,20 @@ const agentSessionRepository: AgentSessionRepository = {
     );
   },
 
-  async restart() {
+  async restart(expectedSessionId) {
+    // Resolve the current ID without loading a broken message history.
+    if (expectedSessionId === null) {
+      const identity = await requestAiJson<{ session_id: string | null }>(
+        httpClient.get(BASE_URL + "/identity/", { suppressGlobalError: true }),
+        "無法確認目前的對話",
+      );
+      if (!identity.session_id) return agentSessionRepository.open();
+      expectedSessionId = identity.session_id;
+    }
+    const confirmation = expectedSessionId ? { expected_session_id: expectedSessionId } : undefined;
     return convertSnapshot(
       await requestAiJson<BackendAgentSession>(
-        httpClient.post(`${BASE_URL}/restart/`, undefined, { suppressGlobalError: true }),
+        httpClient.post(`${BASE_URL}/restart/`, confirmation, { suppressGlobalError: true }),
         "無法重新開始對話",
       ),
     );
@@ -107,6 +117,16 @@ export interface AgentTask {
   updated_at: string;
   page_context?: PageContext | null;
   error_code?: string | null;
+  parent_session_id?: string | null;
+  parent_run_id?: string | null;
+  result_text?: string | null;
+  result_truncated?: boolean;
+  pending_question?: {
+    question: string;
+    options?: string[] | null;
+    input_type: "text" | "choice";
+    pause_sequence: number;
+  } | null;
 }
 
 export interface AgentPreferences {
@@ -123,9 +143,17 @@ const localErrors = { suppressGlobalError: true };
 const taskUrl = (id: string) => tasksUrl + (/^[a-zA-Z0-9_-]+$/.test(id) ? id : "invalid") + "/";
 
 export const agentActivityRepository = {
-  async list() {
-    const result = await requestAiJson<{ tasks: AgentTask[] }>(httpClient.get(tasksUrl, localErrors), "無法讀取任務");
+  async list(resultsSince?: string) {
+    const url = resultsSince ? tasksUrl + "?results_since=" + encodeURIComponent(resultsSince) : tasksUrl;
+    const result = await requestAiJson<{ tasks: AgentTask[] }>(httpClient.get(url, localErrors), "無法讀取任務");
     return result.tasks ?? [];
+  },
+  async answer(runId: string, answer: string, pauseSequence: number) {
+    await requestAiJson<BackendRun>(
+      httpClient.post(AI_BASE + "/runs/" + encodeURIComponent(runId) + "/answer/", {
+        answer, pause_sequence: pauseSequence,
+      }, localErrors), "無法送出回答",
+    );
   },
   retry(id: string, requestId: string) {
     return requestAiJson<AgentTask>(httpClient.post(taskUrl(id) + "retry/", {

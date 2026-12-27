@@ -183,7 +183,7 @@ def _credentials(
 
 
 def _task_tools(service, command, lease_key: str, trace: TraceContext):
-    """The model supplies only instructions. Scope comes from the fenced parent run."""
+    """A selected exam always takes precedence over a model-supplied target."""
     from langchain_core.tools import StructuredTool
 
     if command.session_kind != SessionKind.AGENT:
@@ -199,12 +199,16 @@ def _task_tools(service, command, lease_key: str, trace: TraceContext):
     async def delegate_work(
         kind: Literal["generate", "revise", "verify", "translate", "grade", "analyze"],
         instruction: str,
+        contest_id: str | None = None,
     ):
-        """Start an independent teacher task immediately. Do not wait or poll."""
+        """Delegate now. Pass the known contest_id for the target exam. Do not wait or poll."""
         from application.agent_policy import AgentLimitExceeded
+        from application.agent_tasks import InvalidTaskTarget
 
         try:
-            task = await service.delegate(command, lease_key, trace, kind, instruction)
+            task = await service.delegate(command, lease_key, trace, kind, instruction, contest_id=contest_id)
+        except InvalidTaskTarget:
+            return {"is_error": True, "detail": "請確認考試代碼，且不可變更目前已選定的考試。"}
         except AgentLimitExceeded:
             return {"is_error": True, "detail": "暫時無法開始新工作，請先處理待審項目或稍後再試。"}
         return brief(task)

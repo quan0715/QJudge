@@ -258,12 +258,15 @@ class RunService:
         run_id: UUID,
         answer: str,
         subject_token: str,
+        *,
+        pause_sequence: int | None = None,
     ) -> Run:
         return await self._resume(
             principal,
             run_id,
             expected=RunStatus.AWAITING_USER_ANSWER,
             command={"type": "answer", "answer": answer},
+            pause_sequence=pause_sequence,
             subject_token=subject_token,
         )
 
@@ -322,11 +325,10 @@ class RunService:
                     # The legacy chat verdict is unversioned and applies to every
                     # write. Workspace teachers review a specific set of changes.
                     raise InvalidApprovalDecision("Workspace approvals require decisions and pause_sequence")
+            # A delayed reply from a second device must not answer a newer question.
+            if pause_sequence is not None and pause_sequence != run.last_sequence:
+                raise StaleApproval(run_id)
             if decisions is not None:
-                # Nothing is appended while a run is paused, so its last
-                # sequence is the pause event the teacher has to have seen.
-                if pause_sequence != run.last_sequence:
-                    raise StaleApproval(run_id)
                 resolved = resolve_decisions(
                     run.pause_payload.get("action_requests", []), decisions
                 )

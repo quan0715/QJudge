@@ -91,6 +91,7 @@ class FakeUnitOfWork:
         self.runs = SimpleNamespace(
             has_blocking_run=AsyncMock(return_value=False),
             oldest_queued=AsyncMock(return_value=None),
+            cancel_for_restart=AsyncMock(),
             active_for_session=AsyncMock(return_value=None),
         )
 
@@ -228,3 +229,24 @@ async def test_restart_that_lost_the_race_returns_the_winners_session(
 
     assert detail.session.id != first.session.id
     assert len(sessions.sessions) == 2
+
+
+async def test_confirmed_recovery_skips_broken_history_and_fences_stale_tabs(service, uow, teacher):
+    assert await service.identity(teacher) is None
+    original = (await service.open(teacher)).session
+    uow.runs.has_blocking_run.return_value = True
+    read = uow.messages.list_page
+
+    async def broken(session_id, **kwargs):
+        if session_id == original.id:
+            raise ValueError("Unreadable history")
+        return await read(session_id, **kwargs)
+
+    uow.messages.list_page = broken
+    assert await service.identity(teacher) == original.id
+    recovered = await service.restart(teacher, expected_session_id=original.id)
+    assert not recovered.messages and recovered.session.id != original.id
+    with pytest.raises(SessionBusy):
+        await service.restart(teacher, expected_session_id=original.id)
+    assert await service.identity(teacher) == recovered.session.id
+    uow.runs.cancel_for_restart.assert_awaited_once_with(original.id)

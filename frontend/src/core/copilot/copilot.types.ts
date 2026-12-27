@@ -275,4 +275,6 @@ export interface CopilotPendingAttachment {
 
 export interface CopilotRequestOptions {
   signal?: AbortSignal;
+  /** Shared only by the initial list, selected conversation and its active run. */
+  initialLoad?: object;
 }

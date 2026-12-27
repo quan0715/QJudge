@@ -1,7 +1,10 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { userEvent } from "storybook/test";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n";
+import { openAdvanced, openRestartDialog } from "../../__tests__/restart";
+import { ActivityFixture } from "../../__tests__/ActivityFixture";
 import type { ChatMessage, ChatRun, ChatRunStatus } from "@/core/types/chatbot.types";
 import { ToastProvider } from "@/shared/contexts";
 import {
@@ -50,9 +53,11 @@ async function renderConversation(options: FakeAgentOptions = {}) {
           <Route
             path="/agent"
             element={
-              <AgentCopilotBoundary repository={agent.repository} transport={agent.transport} ownerKey="7">
-                <AgentScreen />
-              </AgentCopilotBoundary>
+              <ActivityFixture>
+                <AgentCopilotBoundary repository={agent.repository} transport={agent.transport} ownerKey="7">
+                  <AgentScreen />
+                </AgentCopilotBoundary>
+              </ActivityFixture>
             }
           />
           <Route path="/classrooms" element={<p>Classrooms page</p>} />
@@ -81,14 +86,6 @@ async function openMenu() {
 function scrollToTop() {
   conversation().scrollTop = 0;
   fireEvent.scroll(conversation());
-}
-
-const menuTrigger = () => screen.getByRole("button", { name: "選單" });
-
-async function openRestartDialog() {
-  menuTrigger().focus();
-  fireEvent.click(within(await openMenu()).getByRole("menuitem", { name: "重新開始" }));
-  return screen.findByRole("alertdialog");
 }
 
 /** Puts the reader `top` pixels into a conversation that is 5000px high. */
@@ -301,7 +298,7 @@ describe("a lost connection", () => {
     type("下一件事");
     expect(screen.queryByRole("button", { name: "停止" })).not.toBeInTheDocument();
     expect(sendButton()).toBeEnabled();
-    expect(within(await openMenu()).getByRole("menuitem", { name: "重新開始" })).toHaveAttribute("aria-disabled", "true");
+    expect(await openAdvanced()).toBeEnabled();
   });
 
   it("can be stopped once the connection is back", async () => {
@@ -436,8 +433,8 @@ describe("a run that ends while the page loads", () => {
   const reply = (content: string, runStatus?: ChatRunStatus) =>
     storedMessage(2, "assistant", content, { runId: "run-1", runStatus });
   const whole = reply("看完了，沒有問題。", "completed");
-  /** The page lists the conversation, loads it and looks for its run, each with a request of its own. */
-  const LOAD = 3;
+  /** The first render reads the conversation and its run from the same snapshot. */
+  const LOAD = 1;
 
   /** `loaded` is what the page gets while it loads, without a run by then; `later` what every request after that gets. */
   async function load(loaded: ChatMessage, later: () => Promise<ChatMessage>, activeRun: ChatRun | null = null) {
@@ -574,19 +571,19 @@ describe("keyboard focus", () => {
   it.each([
     ["Cancel", (dialog: HTMLElement) => fireEvent.click(within(dialog).getByRole("button", { name: "取消" }))],
     ["Escape", (dialog: HTMLElement) => fireEvent.keyDown(dialog, { key: "Escape" })],
-  ])("returns to the menu after %s", async (_case, close) => {
+  ])("returns to the advanced setting after %s", async (_case, close) => {
     await renderConversation({ messages: storedTurns(1, 2) });
     close(await openRestartDialog());
 
     await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
-    await waitFor(() => expect(menuTrigger()).toHaveFocus());
+    await waitFor(() => expect(screen.getByRole("button", { name: "重新開始" })).toHaveFocus());
   });
 
-  it("returns to the menu when restarting failed", async () => {
+  it("returns to the advanced setting when restarting failed", async () => {
     await renderConversation({ agent: { restart: () => Promise.reject(new Error("busy")) } });
     fireEvent.click(within(await openRestartDialog()).getByRole("button", { name: "重新開始" }));
 
-    await waitFor(() => expect(menuTrigger()).toHaveFocus());
+    await waitFor(() => expect(screen.getByRole("button", { name: "重新開始" })).toHaveFocus());
   });
 
   it("goes to the input after loading the conversation again", async () => {
@@ -706,6 +703,39 @@ describe("sending", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("訊息沒有送出");
     expect(input()).toHaveValue("檢查期中考");
     expect(spoken()).toEqual([]);
+  });
+
+  it("keeps Shift+Enter as a line break and sends both lines together with Enter", async () => {
+    const startRun = vi.fn(async () => agentRun("running"));
+    await renderConversation({ base: { startRun } });
+    input().focus();
+    await userEvent.keyboard("第一題{Shift>}{Enter}{/Shift}第二題");
+    expect(input()).toHaveValue("第一題\n第二題");
+    expect(startRun).not.toHaveBeenCalled();
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(startRun).toHaveBeenCalledExactlyOnceWith(SESSION_ID, "第一題\n第二題", expect.anything()));
+    expect(input()).toHaveValue("");
+  });
+
+  it("allows a soft keyboard to insert a line break and sends by tapping the button", async () => {
+    const matchMedia = window.matchMedia;
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      ...matchMedia(query),
+      matches: query === "(pointer: coarse)",
+    }));
+    try {
+      const startRun = vi.fn(async () => agentRun("running"));
+      await renderConversation({ base: { startRun } });
+      input().focus();
+      await userEvent.keyboard("第一題{Enter}第二題");
+      expect(input()).toHaveValue("第一題\n第二題");
+      expect(startRun).not.toHaveBeenCalled();
+      fireEvent.click(sendButton());
+      await waitFor(() => expect(startRun).toHaveBeenCalledExactlyOnceWith(SESSION_ID, "第一題\n第二題", expect.anything()));
+      expect(input()).toHaveValue("");
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("does not send while the text is still being composed", async () => {
@@ -845,7 +875,7 @@ describe("the menu", () => {
   it("goes back to the classrooms", async () => {
     await renderConversation();
     const menu = await openMenu();
-    expect(within(menu).getAllByRole("menuitem").map((item) => item.textContent)).toEqual(["回到教室", "重新開始"]);
+    expect(within(menu).queryByRole("menuitem", { name: "重新開始" })).toBeNull();
     fireEvent.click(within(menu).getByRole("menuitem", { name: "回到教室" }));
 
     expect(await screen.findByText("Classrooms page")).toBeInTheDocument();
@@ -854,19 +884,18 @@ describe("the menu", () => {
   it.each([
     ["a run is active", agentRun("running")],
     ["a decision is awaited", agentRun("awaiting_approval", { pauseSequence: 3, approvalPayload: { action_requests: [] } })],
-  ])("does not restart while %s", async (_case, activeRun) => {
+  ])("can start over after confirmation while %s", async (_case, activeRun) => {
     await renderConversation({ messages: storedTurns(1, 2), activeRun });
     await screen.findByRole("button", { name: "停止" });
-    const menu = await openMenu();
-
-    expect(within(menu).getByRole("menuitem", { name: "重新開始" })).toHaveAttribute("aria-disabled", "true");
+    const dialog = await openRestartDialog();
+    fireEvent.click(within(dialog).getByRole("button", { name: "重新開始" }));
+    await waitFor(() => expect(spoken()).toEqual([]));
   });
 
   it("restarts only after confirmation", async () => {
     const agent = await renderConversation({ messages: storedTurns(1, 2) });
     const restart = vi.spyOn(agent.repository, "restart");
-    fireEvent.click(within(await openMenu()).getByRole("menuitem", { name: "重新開始" }));
-    const dialog = await screen.findByRole("alertdialog");
+    const dialog = await openRestartDialog();
     expect(restart).not.toHaveBeenCalled();
     fireEvent.click(within(dialog).getByRole("button", { name: "重新開始" }));
 
@@ -879,10 +908,12 @@ describe("the menu", () => {
       messages: storedTurns(1, 2),
       agent: { restart: () => Promise.reject(new Error("busy")) },
     });
-    fireEvent.click(within(await openMenu()).getByRole("menuitem", { name: "重新開始" }));
-    fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "重新開始" }));
+    type("還沒送出的草稿");
+    fireEvent.click(within(await openRestartDialog()).getByRole("button", { name: "重新開始" }));
 
-    expect(await screen.findByText("無法重新開始")).toBeInTheDocument();
+    expect(await screen.findByText("無法重新開始")).toBeVisible();
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "關閉" }));
+    await waitFor(() => expect(input()).toHaveValue("還沒送出的草稿"));
     expect(spoken()).toHaveLength(2);
   });
 });
