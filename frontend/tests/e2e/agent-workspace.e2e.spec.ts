@@ -286,6 +286,8 @@ test("two tasks can wait for separate reviews while chat stays available", async
     const pending = await jobs();
     expect(new Set(pending.map((row) => row.session_id)).size).toBe(2);
     expect(await exam.questions()).toMatchObject(QUESTIONS);
+    // Send with both review notifications on screen, not just present on the server.
+    await expect(page.getByRole("button", { name: /2 件等你確認/ })).toBeVisible(REPLY);
     await say(page, "謝謝");
     await expect(said(page, "小米", "收到。")).toBeVisible(REPLY);
 

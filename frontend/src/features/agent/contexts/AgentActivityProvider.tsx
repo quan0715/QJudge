@@ -1,15 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { useTranslation } from "react-i18next";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
 import {
   agentActivityRepository as api,
   type AgentTask,
   type PreferencesChange,
 } from "@/infrastructure/api/repositories/agentSession.repository";
-import { useToast } from "@/shared/contexts";
-import { isRunning, mainSearch, needsLogin, needsTeacher, taskSearch } from "../domain/tasks";
+import { isRunning, mainSearch, needsTeacher, taskSearch } from "../domain/tasks";
 import { AgentActivityContext, type ActivityPanel } from "./agentActivity";
 
 export function AgentActivityProvider({ children }: { children: ReactNode }) {
@@ -18,8 +16,7 @@ export function AgentActivityProvider({ children }: { children: ReactNode }) {
 }
 
 function Activity({ owner, children }: { owner: string; children: ReactNode }) {
-  const { t } = useTranslation("agent");
-  const { showToast } = useToast();
+  const [notice, setNotice] = useState<AgentTask>();
   const navigate = useNavigate();
   const { search } = useLocation();
   const [params] = useSearchParams();
@@ -47,13 +44,16 @@ function Activity({ owner, children }: { owner: string; children: ReactNode }) {
     const changed = inbox.data.find((task) => task.session_id !== currentId &&
       before.get(task.session_id) !== task.status &&
       (needsTeacher(task) || task.status === "completed" || task.status === "failed"));
-    if (changed) showToast({
-      kind: changed.status === "failed" ? "warning" : "info",
-      title: t(needsLogin(changed) ? "tasks.loginAgain" : "tasks.status." + changed.status),
-      subtitle: changed.title,
-      action: { label: t("tasks.check"), onClick: () => display("tasks") },
-    });
-  }, [inbox.data, currentId, showToast, t]);
+    if (changed) setNotice(changed);
+  }, [inbox.data, currentId]);
+
+  // A toast at the bottom can intercept the next press on Send. The avatar
+  // announces one change at a time, and the review count stays in the header.
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(undefined), 4500);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
 
   const visit = (task: AgentTask | null) => {
     display(null);
@@ -81,6 +81,7 @@ function Activity({ owner, children }: { owner: string; children: ReactNode }) {
   return (
     <AgentActivityContext.Provider value={{
       tasks, preferences: settings.data, currentId,
+      notice: notice?.session_id === currentId ? undefined : notice,
       tasksError: inbox.isError, preferencesError: settings.isError, loading: inbox.isLoading,
       panel, display, visit, refresh, save, retried,
     }}>

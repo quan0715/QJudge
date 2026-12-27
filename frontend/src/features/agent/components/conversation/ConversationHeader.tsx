@@ -91,7 +91,9 @@ export function ConversationHeader({ mood, aside, reaction, switchingDisabled, s
     const timer = window.setTimeout(() => setPoked(false), 1800);
     return () => window.clearTimeout(timer);
   }, [poked]);
-  const bubble = aside ?? reaction ?? (poked ? t("here") : null);
+  const notice = activity?.notice;
+  const taskUpdate = notice ? t("tasks.kinds." + notice.kind) + " · " + t("tasks.status." + notice.status) : null;
+  const bubble = aside ?? reaction ?? (poked ? t("here") : taskUpdate);
 
   return (
     <>
@@ -121,7 +123,7 @@ export function ConversationHeader({ mood, aside, reaction, switchingDisabled, s
         </div>
         <h1>{task ? t("tasks.kinds." + task.kind) : t(welcome ? "welcome" : "name")}</h1>
         {activity && action && (
-          <Button kind="ghost" size="sm" className={styles.activity}
+          <Button kind="ghost" size="sm" className={styles.activity} aria-live="polite"
             disabled={!!activity.currentId && switchingDisabled}
             onClick={() => activity.currentId ? returnToMain() : activity.display("tasks")}>
             {!activity.currentId && (pausedTasks > 0 || activeTasks > 0) && (

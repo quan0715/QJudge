@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -37,9 +37,10 @@ beforeEach(async () => {
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 function open(path = "/agent") {
+  const client = new QueryClient();
   render(
     <MemoryRouter initialEntries={[path]}>
-      <QueryClientProvider client={new QueryClient()}>
+      <QueryClientProvider client={client}>
         <ToastProvider>
           <AgentActivityProvider>
             <AgentCopilotProvider><AgentScreen /></AgentCopilotProvider>
@@ -48,7 +49,23 @@ function open(path = "/agent") {
       </QueryClientProvider>
     </MemoryRouter>,
   );
+  return client;
 }
+
+it("announces a review beside Xiaomi while the teacher is typing and leaves Send available", async () => {
+  vi.mocked(api.list).mockResolvedValue([{ ...task, status: "running" }]);
+  const client = open();
+  await screen.findByRole("button", { name: /正在幫你做 1 件事/ });
+  fireEvent.change(input(), { target: { value: "謝謝" } });
+  await act(async () => {
+    client.setQueryData(["xiaomi", "7", "tasks"], [{ ...task, status: "awaiting_approval" }]);
+  });
+  expect(await screen.findByText("翻譯 · 等你審核")).toBeVisible();
+  expect(screen.getByRole("button", { name: /1 件等你確認/ })).toBeVisible();
+  expect(screen.queryByRole("button", { name: "查看" })).toBeNull();
+  expect(input()).toHaveValue("謝謝");
+  expect(screen.getByRole("button", { name: "送出" })).toBeEnabled();
+});
 
 it("reopens task detail with a separate message cursor and restores the unsent primary draft", async () => {
   const get = vi.spyOn(httpClient, "get").mockImplementation(async () => new Response(JSON.stringify({

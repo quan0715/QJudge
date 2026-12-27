@@ -5,6 +5,7 @@ export type ActivityPanel = "tasks" | "preferences";
 export interface AgentActivity {
   currentId: string | null;
   tasks: AgentTask[];
+  notice?: AgentTask;
   preferences?: AgentPreferences;
   tasksError: boolean;
   preferencesError: boolean;
