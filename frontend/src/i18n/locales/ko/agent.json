@@ -203,7 +203,7 @@
     "notStopped": "중지하지 못했습니다",
     "runFailed": "처리를 완료하지 못했습니다",
     "accessDenied": "이 계정에서는 샤오미를 사용할 수 없습니다. 관리자에게 문의하세요.",
-    "agentLimit": "한도에 도달했습니다. 오늘 사용량을 확인하거나 대기 중인 검토를 마쳐 주세요.",
+    "agentLimit": "지금은 새 작업을 시작할 수 없습니다. 대기 중인 검토를 마치거나 잠시 후 다시 시도해 주세요.",
     "quotaExhausted": "AI 사용 한도를 모두 사용했습니다",
     "modelUnavailable": "현재 AI 모델을 사용할 수 없습니다"
   },
@@ -232,7 +232,7 @@
   },
   "tasks": {
     "tasks": "샤오미의 작업",
-    "preferences": "환경설정 및 사용량",
+    "preferences": "환경설정",
     "loginAgain": "인증이 만료되었습니다. 다시 로그인한 후 재시도해 주세요.",
     "back": "샤오미로 돌아가기",
     "refresh": "새로고침",
@@ -244,7 +244,6 @@
     "instructions": "샤오미가 기억할 내용",
     "example": "예시. 각 문제에 짧은 해설을 포함해 주세요.",
     "usage": "오늘 사용량 {{used}} / {{limit}} 토큰",
-    "unlimited": "무제한",
     "save": "저장",
     "saved": "저장했습니다",
     "waiting": "확인 대기 {{number}}개",
