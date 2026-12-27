@@ -209,6 +209,36 @@ class MCPToolProvider:
         description = tool_def.description or f"MCP tool: {tool_def.name}"
         args_schema = tool_def.input_schema or {"type": "object", "properties": {}}
 
+        verify = self._task_scope is not None and self._task_scope.get("kind") == "verify"
+        verify_problem = verify and tool_def.name == "qjudge_coding_problems"
+        if verify_problem:
+            description = (
+                "Read one coding problem with action=get, contest_id and binding_id "
+                "(the id from qjudge_contest_manager list_problems). Includes public "
+                "sample previews and test_case_summary. Some small non-sample cases include "
+                "complete I/O in details. Hidden and large case I/O is omitted by design. "
+                "Do not refetch. Use qjudge_code_runner for execution if requested."
+            )
+            # Omit authoring arguments only in this read-only tool binding.
+            fields = args_schema.get("properties", {})
+            args_schema = {
+                "type": "object",
+                "properties": {
+                    "action": {"type": "string", "enum": ["get"]},
+                    **{key: fields.get(key, {"type": "string"}) for key in ("contest_id", "binding_id")},
+                },
+                "required": ["action", "contest_id", "binding_id"],
+                "additionalProperties": False,
+            }
+        elif verify and tool_def.name == "qjudge_code_runner":
+            description = (
+                "Run source code (cpp, c, python, java) against public samples and up to "
+                "20 custom_test_cases (input, optional expected_output) on QJudge. "
+                "Use problem_id, not binding_id. For non-sample cases, only pass complete "
+                "input_data and output_data from test_case_summary.details. Do not claim "
+                "to have executed hidden, truncated, or omitted cases."
+            )
+
         async def _invoke(**kwargs: Any) -> Any:
             policy_error = self._policy_error(tool_def.name, kwargs or {})
             if policy_error is not None:
@@ -238,7 +268,9 @@ class MCPToolProvider:
             formatted = _format_tool_result(result)
             if self._task_scope is not None:
                 # Filter here, before both the model and the run's tool history.
-                if tool_def.name in {"qjudge_grading", "qjudge_results"}:
+                if verify_problem and kwargs.get("action") == "get":
+                    formatted = _verification_problem_view(formatted)
+                elif tool_def.name in {"qjudge_grading", "qjudge_results"}:
                     formatted = _grading_task_view(formatted)
                 elif (tool_def.name == "qjudge_contest_manager" and kwargs.get("action") == "get_detail"
                       and self._task_scope.get("kind") in {"grade", "analyze"}):
@@ -272,6 +304,8 @@ class MCPToolProvider:
             # Enforce this on older tasks as well as on new manifests. No
             # classroom-wide result, individual submission or appeal is needed.
             denied |= tool_name == "qjudge_appeals"
+            if tool_name == "qjudge_coding_problems" and self._task_scope.get("kind") == "verify":
+                denied |= action != "get"
             if tool_name == "qjudge_results":
                 denied |= (self._task_scope.get("kind") not in {"grade", "analyze"}
                            or action not in ("standings", "list_submissions"))
@@ -312,6 +346,82 @@ class MCPToolProvider:
         if self._session is None:
             raise RuntimeError("MCP session is not initialized")
         return self._session
+
+
+# Keep the per-problem evidence bounded even if every case is public.
+_MAX_SAMPLE_PREVIEWS = 5
+_MAX_SAMPLE_CHARS = 512
+_MAX_CASE_DETAILS = 24
+_MAX_CASE_BYTES = 512
+_MAX_CASES_TOTAL_BYTES = 4096
+
+
+def _verification_problem_view(payload: Any) -> dict[str, Any]:
+    """Project staff problem detail before it enters the model or tool history."""
+    if isinstance(payload, str):
+        try:
+            payload = json.loads(payload)
+        except ValueError:
+            payload = None
+    if isinstance(payload, dict) and "result" in payload and not payload.get("is_error"):
+        payload = payload["result"]
+    if isinstance(payload, dict) and (payload.get("is_error") or payload.get("error")):
+        return payload
+    unavailable = {"is_error": True, "detail": "Coding problem detail unavailable"}
+    if not isinstance(payload, dict):
+        return unavailable
+    cases = payload.get("test_cases")
+    samples = payload.get("samples", [])
+    if not isinstance(cases, list) or not isinstance(samples, list):
+        return unavailable
+    if not all(isinstance(row, dict) for rows in (cases, samples) for row in rows):
+        return unavailable
+
+    def describe(row: dict[str, Any], *, preview: bool = False) -> dict[str, Any]:
+        info = {key: row[key] for key in ("order", "is_sample", "is_hidden", "weight_percent") if key in row}
+        for key in ("input_data", "output_data"):
+            value = row.get(key)
+            if isinstance(value, str):
+                info[key + "_chars"] = len(value)
+                if preview:
+                    info[key] = value[:_MAX_SAMPLE_CHARS]
+                    if len(value) > _MAX_SAMPLE_CHARS:
+                        info["truncated"] = True
+        return info
+
+    # Only send complete pairs the runner can reproduce. A truncated input
+    # paired with the original output could invalidate the verification.
+    remaining = _MAX_CASES_TOTAL_BYTES
+    details = []
+    for case in cases[:_MAX_CASE_DETAILS]:
+        info = describe(case)
+        source, expected = case.get("input_data"), case.get("output_data")
+        if (
+            case.get("is_sample") is False and case.get("is_hidden") is False
+            and isinstance(source, str) and isinstance(expected, str)
+            and len(source) + len(expected) <= min(_MAX_CASE_BYTES, remaining)
+        ):
+            size = len(source.encode()) + len(expected.encode())
+            if size <= min(_MAX_CASE_BYTES, remaining):
+                info.update(input_data=source, output_data=expected)
+                remaining -= size
+        details.append(info)
+
+    public = [row for row in samples if row.get("is_hidden") is False]
+    return {
+        **{key: value for key, value in payload.items() if key not in {"samples", "test_cases"}},
+        "samples": [describe(row, preview=True) for row in public[:_MAX_SAMPLE_PREVIEWS]],
+        "test_case_summary": {
+            "count": len(cases),
+            "public_sample_count": len(public),
+            "hidden_count": sum(bool(row.get("is_hidden")) for row in cases),
+            "empty_output_count": sum(row.get("output_data") == "" for row in cases),
+            "weight_percent_total": sum(row["weight_percent"] for row in cases
+                                        if isinstance(row.get("weight_percent"), int)),
+            "details": details,
+            "omitted_details": max(0, len(cases) - _MAX_CASE_DETAILS),
+        },
+    }
 
 
 # The public MCP projections include usernames even in projection="grading".

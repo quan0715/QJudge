@@ -32,6 +32,7 @@ def test_openapi_contains_only_canonical_public_surfaces() -> None:
         "/v1/agent-session/tasks/{session_id}",
         "/v1/agent-session/tasks/{session_id}/messages",
         "/v1/agent-session/tasks/{session_id}/retry",
+        "/v1/agent-session/identity",
         "/v1/agent-session/restart",
         "/v1/agent-session/messages",
         "/v1/runs",

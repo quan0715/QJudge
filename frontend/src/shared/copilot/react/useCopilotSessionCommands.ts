@@ -3,6 +3,7 @@ import type {
   CopilotCreateSessionInput,
   CopilotRemoveSessionResult,
   CopilotRenameSessionResult,
+  CopilotRequestOptions,
   CopilotSession,
   CopilotSessionLocation,
   CopilotStorage,
@@ -110,7 +111,7 @@ export function useCopilotSessionCommands(
   }, [activeIdRef, closeRunSubscription, revisionRef, setActiveError, setRuntime, storage]);
 
   const selectSession = useCallback(
-    async (id: string, source: "ui" | "location" | "initial" = "ui") => {
+    async (id: string, source: "ui" | "location" | "initial" = "ui", load?: CopilotRequestOptions) => {
       if (!enabledRef.current) return;
       newSessionIntentRef.current = false;
       const ownershipEpoch = ownershipEpochRef.current;
@@ -131,7 +132,7 @@ export function useCopilotSessionCommands(
       }));
       if (source !== "location") writeLocation(id);
       try {
-        const session = await transport.getSession(id);
+        const session = load ? await transport.getSession(id, load) : await transport.getSession(id);
         if (!isCurrent()) return;
         setRuntime((previous) => ({
           ...previous,
@@ -139,7 +140,7 @@ export function useCopilotSessionCommands(
           sessions: { ...previous.sessions, [id]: session },
         }));
         storage?.set(LAST_SESSION_KEY, id);
-        await restoreRun(id, revision, true);
+        await restoreRun(id, revision, true, load);
       } catch (error) {
         if (!isCurrent()) return;
         const loadError = toCopilotError("load-session", error);
@@ -314,7 +315,9 @@ export function useCopilotSessionCommands(
 
     const pending = (async () => {
       try {
-        const listed = await transport.listSessions({ signal });
+        // A new identity for each bootstrap. Reconnects and manual reads are independent.
+        const options = initial ? { signal, initialLoad: {} } : { signal };
+        const listed = await transport.listSessions(options);
         if (!isCurrent()) return;
         listedLoaded = true;
         replaceSessions(listed, runRevisionSnapshot);
@@ -336,7 +339,7 @@ export function useCopilotSessionCommands(
             locatedId: located,
             storedId: stored,
             strategy: initialSession,
-            load: (id) => transport.getSession(id, { signal }),
+            load: (id) => transport.getSession(id, options),
           });
         } catch (cause) {
           if (!isSelectionCurrent()) return;
@@ -356,9 +359,9 @@ export function useCopilotSessionCommands(
         if (initial && bootstrap.selectedSession) {
           const session = bootstrap.selectedSession;
           const activeRevision = activateSession(session);
-          await restoreRun(session.id, activeRevision, true);
+          await restoreRun(session.id, activeRevision, true, options);
         } else if (bootstrap.selectedId) {
-          await selectSession(bootstrap.selectedId, "initial");
+          await selectSession(bootstrap.selectedId, "initial", initial ? options : undefined);
         } else if (bootstrap.create) {
           await create();
         }

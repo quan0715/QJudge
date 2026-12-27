@@ -1,18 +1,10 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { Menu, OverflowMenuHorizontal } from "@popcornt/ui";
-import { useToast } from "@/shared/contexts";
 import {
   Button,
   ChevronRight,
-  Dialog,
-  DialogAction,
-  DialogBar,
-  DialogBody,
-  DialogCancel,
-  DialogFooter,
-  DialogTitle,
   PanelBar,
   StatusIndicator,
   ToolbarSegment,
@@ -24,7 +16,7 @@ import { useWorkbench } from "../workspace/WorkbenchContext";
 import { ProgressList } from "./ProgressList";
 import type { ProgressItem } from "../../domain/messageProgress";
 import { Xiaomi, type XiaomiMood } from "./Xiaomi";
-import { useAgentDraft, useAgentSession } from "../../contexts/agentSession";
+import { useAgentDraft } from "../../contexts/agentSession";
 import styles from "./Conversation.module.scss";
 
 interface ConversationHeaderProps {
@@ -35,7 +27,6 @@ interface ConversationHeaderProps {
   steps?: readonly ProgressItem[];
   welcome: boolean;
   hasPaper: boolean;
-  canRestart: boolean;
   onLeave(go: () => void): void;
   /** Only this pane is on screen. */
   isSingle: boolean;
@@ -43,7 +34,7 @@ interface ConversationHeaderProps {
   exam: { expanded?: boolean; name: string; show(): void; isCalling: boolean } | null;
 }
 
-export function ConversationHeader({ mood, aside, reaction, switchingDisabled, steps = [], welcome, hasPaper, canRestart, onLeave, isSingle, exam }: ConversationHeaderProps) {
+export function ConversationHeader({ mood, aside, reaction, switchingDisabled, steps = [], welcome, hasPaper, onLeave, isSingle, exam }: ConversationHeaderProps) {
   const { t } = useTranslation("agent");
   const bench = useWorkbench();
   const activity = useAgentActivity();
@@ -58,34 +49,12 @@ export function ConversationHeader({ mood, aside, reaction, switchingDisabled, s
     : null;
   const navigate = useNavigate();
   const [draft] = useAgentDraft();
-  const { showToast } = useToast();
-  const { restart } = useAgentSession();
-  const [confirming, setConfirming] = useState(false);
-  const [restarting, setRestarting] = useState(false);
-  const menuRef = useRef<HTMLButtonElement>(null);
-  const cancelRef = useRef<HTMLButtonElement>(null);
-  const bodyId = useId();
-
-  const handleRestart = async () => {
-    setRestarting(true);
-    try {
-      await restart();
-    } catch {
-      showToast({ kind: "error", title: t("restartFailed") });
-    } finally {
-      setRestarting(false);
-      setConfirming(false);
-    }
-  };
-
   const showExam = t(exam?.expanded ? "fold" : "workspace.showNamed", { name: exam?.name });
   const [poked, setPoked] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const pointer = useRef<[number, number] | null>(null);
   const hasSteps = steps.length > 0;
-  useEffect(() => {
-    if (!hasSteps) setExpanded(false);
-  }, [hasSteps]);
+  if (!hasSteps && expanded) setExpanded(false);
   useEffect(() => {
     if (!poked) return;
     const timer = window.setTimeout(() => setPoked(false), 1800);
@@ -140,7 +109,7 @@ export function ConversationHeader({ mood, aside, reaction, switchingDisabled, s
           label={t("menu")}
           className={isSingle ? styles.touchMenu : undefined}
           trigger={
-            <ToolbarSegment square ref={menuRef} aria-label={t("menu")}>
+            <ToolbarSegment square aria-label={t("menu")}>
               <OverflowMenuHorizontal size={16} aria-hidden="true" />
             </ToolbarSegment>
           }
@@ -154,9 +123,6 @@ export function ConversationHeader({ mood, aside, reaction, switchingDisabled, s
               label: t("backToClassrooms"),
               onSelect: () => onLeave(() => navigate("/classrooms")),
             },
-            ...(activity?.currentId ? [] : [
-              { key: "restart", label: t("restart"), disabled: !canRestart, onSelect: () => setConfirming(true) },
-            ]),
           ]}
         />
         <ToolbarSpacer />
@@ -177,31 +143,6 @@ export function ConversationHeader({ mood, aside, reaction, switchingDisabled, s
           </ToolbarSegment>
         )}
       </PanelBar>
-      {/* ConfirmDialog returns the focus to its opener, a menu item that is gone by then. */}
-      <Dialog
-        open={confirming}
-        onClose={() => setConfirming(false)}
-        size="sm"
-        role="alertdialog"
-        describedBy={bodyId}
-        initialFocusRef={cancelRef}
-        returnFocusRef={menuRef}
-        preventCloseOnEscape={restarting}
-        preventCloseOnClickOutside={restarting}
-      >
-        <DialogBar>
-          <DialogTitle>{t("restartTitle")}</DialogTitle>
-        </DialogBar>
-        <DialogBody id={bodyId}>{t("restartBody")}</DialogBody>
-        <DialogFooter>
-          <DialogCancel ref={cancelRef} disabled={restarting} onClick={() => setConfirming(false)}>
-            {t("cancel")}
-          </DialogCancel>
-          <DialogAction loading={restarting} onClick={() => void handleRestart()}>
-            {t("restart")}
-          </DialogAction>
-        </DialogFooter>
-      </Dialog>
     </>
   );
 }

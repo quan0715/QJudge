@@ -22,6 +22,11 @@ export function useArrivedComment(): void {
     const round = reply && approvalHistory(reply).at(own.index);
     if (!round?.decisions.some(({ message }) => message === comment)) return;
     unconfirmedRef.current = null;
-    setDraft((current) => (current.trim() === comment ? "" : current));
+    setDraft((current) => {
+      if (current.trim() === comment) return "";
+      // putBack may already have restored it ahead of a newer draft.
+      const restored = comment + "\n\n";
+      return current.startsWith(restored) ? current.slice(restored.length) : current;
+    });
   }, [messages, setDraft, unconfirmedRef]);
 }

@@ -21,11 +21,12 @@ import { useMissedEnding } from "../../hooks/useMissedEnding";
 import type { Panes } from "../../hooks/usePanes";
 import type { ReviewNavigation } from "../../hooks/useReviewNavigation";
 import type { Workspace } from "../../hooks/useWorkspace";
-import { canRetry, delegatedTaskIds, needsLogin } from "../../domain/tasks";
+import { canRetry, delegatedTaskIds, needsLogin, reachedStepLimit, taskReplies } from "../../domain/tasks";
 import { useAgentActivity } from "../../contexts/agentActivity";
 import { ActivityDialog } from "./ActivityDialog";
 import { AgentComposer } from "./AgentComposer";
-import { AgentMessage } from "./AgentMessage";
+import { AgentMessage, TeacherText } from "./AgentMessage";
+import { TaskResponse } from "./TaskResponse";
 import { AgentQuestion } from "./AgentQuestion";
 import { useWorkbench } from "../workspace/WorkbenchContext";
 import { ConversationHeader } from "./ConversationHeader";
@@ -52,6 +53,7 @@ interface ConversationPaneProps {
   onSend(text: string, onQueued?: () => void): Promise<boolean>;
   /** Something is on its way; `onSend` refuses anything else until it settles. */
   sending: boolean;
+  pendingText?: string | null;
   /** The message that waits until the agent is done. */
   queue: Pick<MessageQueueState, "queued" | "isSending" | "cancel">;
   history: MessageHistory;
@@ -69,6 +71,7 @@ interface ConversationPaneProps {
 export function ConversationPane({
   onSend,
   sending,
+  pendingText,
   queue,
   history,
   workspace,
@@ -119,11 +122,18 @@ export function ConversationPane({
   );
   // Positions, unlike ids, stay the same when a stored message replaces a sent one.
   const positions = useMemo(() => messagePositions(messages).map(String), [messages]);
-  const scrollMessages = useMemo(
-    () => messages.map(({ role }, index) => ({ id: positions[index], role })),
-    [messages, positions],
-  );
   const last = messages.at(-1);
+  const lastRequest = messages.filter(({ role }) => role === "user").at(-1);
+  const pendingVisible = !!pendingText && !queue.isSending && queue.queued !== pendingText &&
+    !(lastRequest?.metadata?.optimistic && messageText(lastRequest) === pendingText) &&
+    !(review.submitting && review.sent.some(({ position, entry }) =>
+      String(position) === positions.at(-1) && entry.decisions.some(({ message }) => message === pendingText)));
+  const scrollMessages = useMemo(() => {
+    const rows = messages.map(({ role }, index) => ({ id: positions[index], role }));
+    // The stored user turn will take the same position, so it must not scroll the reader twice.
+    if (pendingVisible) rows.push({ id: String(Number(positions.at(-1) ?? 0) + 1), role: "user" });
+    return rows;
+  }, [messages, positions, pendingVisible]);
   const delegated = useMemo(() => messages.map(delegatedTaskIds), [messages]);
   const latestTaskId = delegated.at(-1)?.at(-1);
   const refresh = activity?.refresh;
@@ -136,7 +146,9 @@ export function ConversationPane({
   useEffect(() => {
     if (latestTaskId) refresh?.();
   }, [refresh, latestTaskId]);
-  const latestTask = activity?.tasks.find((task) => task.session_id === latestTaskId);
+  const replies = useMemo(() => taskReplies(
+    messages, delegated, activity?.tasks ?? [], activity?.currentId ? null : activeSession.id,
+  ), [messages, delegated, activity?.tasks, activity?.currentId, activeSession.id]);
   const retryable = currentTask && !active && !loading && canRetry(currentTask);
   // Text can arrive while a newly started run still has the submitted status.
   const replying = working && last?.role === "assistant" && last.parts.some(
@@ -193,7 +205,6 @@ export function ConversationPane({
     else workspace.reveal();
   };
 
-  const lastRequest = messages.filter(({ role }) => role === "user").at(-1);
   /** On its way, the waiting message is a sent one too, before the server has taken it. */
   const isOut =
     queue.isSending &&
@@ -224,13 +235,13 @@ export function ConversationPane({
     extraRows:
       (check ? findings.length : 0) +
       (offered ? 1 : 0) +
-      (latestTask ? 1 : 0) +
+      [...replies.values()].reduce((sum, rows) => sum + rows.length + rows.filter((row) => row.text).length, 0) +
       (review.pending ? Math.max(navigation.items.length, 1) : 0),
     queue,
     onReachTop: () => void history.loadOlder(),
   });
 
-  const welcome = !loading && !problem && !active && !messages.length && waitingText === null;
+  const welcome = !loading && !problem && !active && !messages.length && !pendingVisible && waitingText === null;
   const paper = workspace.paper.status === "ready" ? workspace.paper.contest : null;
   const commentingElsewhere = review.pending?.kind === "workspace" && review.pending.contestId !== workspace.examId;
   const currentLabel = workspace.question && labels.get(workspace.question.id);
@@ -248,7 +259,6 @@ export function ConversationPane({
         steps={working ? progress : []}
         welcome={welcome}
         hasPaper={!!paper}
-        canRestart={activeSession.status === "ready" && !active && !sending}
         onLeave={workspace.leave}
         isSingle={isSingle}
         exam={
@@ -262,7 +272,13 @@ export function ConversationPane({
             : null
         }
       />
-      {activity?.panel && <ActivityDialog workspace={workspace} switchingDisabled={switchingDisabled} />}
+      {activity?.panel && (
+        <ActivityDialog
+          workspace={workspace}
+          switchingDisabled={switchingDisabled || !!question?.interactionPending}
+          sessionId={activeSession.id}
+        />
+      )}
       <div className={styles.body}>
         {(loading || history.loadingOlder) && (
           <Spinner className={styles.loading} label={t(loading ? "loading" : "loadingOlder")} hideLabel />
@@ -274,7 +290,7 @@ export function ConversationPane({
           tabIndex={welcome ? -1 : 0}
           onScroll={onScroll}
         >
-          {(messages.length > 0 || waitingText !== null) && (
+          {(messages.length > 0 || pendingVisible || waitingText !== null) && (
             <div className={styles.messages}>
               {messages.map((message, index) => (
                 <div key={positions[index]} data-message-id={positions[index]} className={styles.message}
@@ -284,17 +300,16 @@ export function ConversationPane({
                     isRunning={active && message === last}
                     {...decisions[index]}
                   />
-                  {activity && delegated[index].map((id) => {
-                    const task = activity.tasks.find((item) => item.session_id === id);
-                    if (!task) return null;
-                    return (
-                      <Button key={id} className={styles.show} disabled={switchingDisabled}
-                        onClick={() => workspace.leave(() => activity.visit(task))}>
-                        {t("tasks.kinds." + task.kind)} · {t("tasks.status." + task.status)}
-                        <ArrowRight size={16} aria-hidden />
-                      </Button>
-                    );
-                  })}
+                  {activity && replies.get(index)?.map(({ task, text }) => (
+                    <TaskResponse
+                      key={task.session_id}
+                      task={task}
+                      text={text}
+                      disabled={switchingDisabled}
+                      onOpen={() => workspace.leave(() => activity.visit(task))}
+                      refresh={activity.refresh}
+                    />
+                  ))}
                   {activity && message === last && message.role === "assistant" && !working &&
                     messageText(message).trim() && (
                     <div className={styles.reactions} role="group" aria-label={t("tasks.react")}>
@@ -327,6 +342,7 @@ export function ConversationPane({
               {question && (
                 <AgentQuestion
                   request={question.request}
+                  pendingText={pendingText}
                   disabled={sending || (question.interactionPending ?? false)}
                   onAnswer={(answer) => void onSend(answer)}
                 />
@@ -338,6 +354,11 @@ export function ConversationPane({
                   pending={sending || review.submitting}
                   onSubmit={(verdict) => void navigation.decideCard(verdict)}
                 />
+              )}
+              {pendingVisible && (
+                <div className={styles.message} data-enter data-message-id={scrollMessages.at(-1)?.id}>
+                  <TeacherText text={pendingText} />
+                </div>
               )}
               {waitingText !== null && (
                 <WaitingMessage
@@ -360,7 +381,8 @@ export function ConversationPane({
       <div className={styles.footer}>
         <div className={styles.footerContent}>
           {retryable && !loadError ? (
-            <Notice tone="warning" title={t(needsLogin(currentTask) ? "tasks.loginAgain" : "tasks.status." + currentTask.status)}>
+            <Notice tone="warning" title={t(needsLogin(currentTask) ? "tasks.loginAgain"
+              : reachedStepLimit(currentTask) ? "problem.stepLimit" : "tasks.status." + currentTask.status)}>
               <Button size="sm" className={styles.noticeAction} onClick={() => activity?.display("tasks")}>
                 {t("tasks.tasks")}
               </Button>
@@ -388,7 +410,7 @@ export function ConversationPane({
             adjusting={adjusting}
             reviewing={!!approval}
             processing={working}
-            sending={sending && !active}
+            sending={sending || review.submitting || !!question?.interactionPending}
             suggestions={!active && !problem ? suggestionsFor(last) : []}
             suggest={!activity?.currentId && (welcome || (!!(paper || bench?.label) && !active && !problem && !check))}
             inputRef={inputRef}

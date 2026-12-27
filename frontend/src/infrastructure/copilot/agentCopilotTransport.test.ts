@@ -129,6 +129,40 @@ describe("createAgentCopilotTransport", () => {
     expect(base.getActiveRuns).not.toHaveBeenCalled();
   });
 
+  it("bootstraps from one snapshot and checks the server again on reattach", async () => {
+    const open = vi.fn()
+      .mockResolvedValueOnce({ session, activeRun: pausedRun })
+      .mockResolvedValue({ session, activeRun: null });
+    const { transport } = setup({ agent: { open } });
+    const options = { initialLoad: {} };
+    const [listed] = await transport.listSessions(options);
+    const loaded = await transport.getSession(listed.id, options);
+    const run = await transport.getActiveRun!(loaded.id, options);
+    expect(open).toHaveBeenCalledOnce();
+    expect(loaded.metadata?.restoredApproval).toBe("run-1:12");
+    expect(run).toMatchObject({ id: pausedRun.id, lastSequence: 9 });
+    expect(await transport.getActiveRun!(loaded.id)).toBeNull();
+    expect(open).toHaveBeenCalledTimes(2);
+  });
+
+  it("isolates overlapping initial loads and refreshes the same conversation after sending", async () => {
+    const newer = { ...session, id: "agent-2" };
+    const open = vi.fn()
+      .mockResolvedValueOnce({ session, activeRun: pausedRun })
+      .mockResolvedValueOnce({ session: newer, activeRun: null })
+      .mockResolvedValue({ session, activeRun: resumedRun });
+    const { transport } = setup({ agent: { open } });
+    const first = { initialLoad: {} };
+    const second = { initialLoad: {} };
+    await Promise.all([transport.listSessions(first), transport.listSessions(second)]);
+    expect((await transport.getSession(newer.id, second)).id).toBe(newer.id);
+    expect((await transport.getSession(session.id, first)).id).toBe(session.id);
+    expect(open).toHaveBeenCalledTimes(2);
+    await transport.startRun({ sessionId: session.id, text: "再看一次" });
+    expect((await transport.getSession(session.id)).metadata?.restoredApproval).toBeUndefined();
+    expect(open).toHaveBeenCalledTimes(3);
+  });
+
   it("reads the conversation again for each later request", async () => {
     const { agent, transport } = setup();
 

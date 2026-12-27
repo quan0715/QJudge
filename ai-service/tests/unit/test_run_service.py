@@ -414,6 +414,25 @@ async def test_start_is_refused_on_an_archived_session(
     assert run_service.dispatcher.calls == []
 
 
+async def test_earlier_question_cannot_resume_a_new_pause(
+    run_service: RunService, principal: Principal, state: FakeState
+) -> None:
+    session = next(iter(state.sessions.values()))
+    paused = Run(
+        id=uuid4(), session_id=session.id, status=RunStatus.AWAITING_USER_ANSWER,
+        kind=RunKind.CHAT, model_id="example", last_sequence=19,
+        pause_payload={"question": "Which question?"},
+    )
+    state.runs[paused.id] = paused
+    with pytest.raises(StaleApproval):
+        await run_service.answer(principal, paused.id, "old", "token", pause_sequence=12)
+    assert state.runs[paused.id] == paused
+    assert not run_service.dispatcher.calls
+    resumed = await run_service.answer(principal, paused.id, "Q2", "token", pause_sequence=paused.last_sequence)
+    assert resumed.status is RunStatus.QUEUED
+    assert resumed.pause_payload["command"] == {"type": "answer", "answer": "Q2"}
+
+
 async def test_approve_and_answer_resume_the_same_run_after_preflight(
     run_service: RunService, principal: Principal, state: FakeState
 ) -> None:

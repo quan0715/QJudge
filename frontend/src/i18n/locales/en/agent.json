@@ -67,9 +67,10 @@
   "you": "You",
   "menu": "Menu",
   "backToClassrooms": "Back to classrooms",
+  "advanced": "Advanced",
   "restart": "Start over",
-  "restartTitle": "Start a new conversation?",
-  "restartBody": "You will not be able to open the current conversation again.",
+  "restartTitle": "Start a new main conversation?",
+  "restartBody": "Xiaomi will stop the current reply and discard any unsent reviews in this conversation. You won’t be able to reopen it. Background tasks and saved preferences will be kept.",
   "restartFailed": "Could not start over",
   "cancel": "Cancel",
   "conversation": "Conversation",
@@ -195,6 +196,7 @@
     }
   },
   "problem": {
+    "stepLimit": "There were too many steps to finish this task.",
     "loadFailed": "Could not load the conversation",
     "replaced": "The conversation was restarted on another device",
     "disconnected": "Connection lost",
@@ -231,6 +233,9 @@
     }
   },
   "tasks": {
+    "details": "Details",
+    "readMore": "Read full reply",
+    "answer": "Reply to this question",
     "tasks": "Tasks",
     "preferences": "Preferences",
     "loginAgain": "Access has expired. Sign in again, then retry.",

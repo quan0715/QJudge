@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator, Callable, Iterator
 from typing import Any
+from urllib.parse import urlencode
 
 from asgiref.sync import sync_to_async
 from django.http import StreamingHttpResponse
@@ -50,19 +51,21 @@ async def _as_async_sse_chunks(chunks: Iterator[bytes]) -> AsyncIterator[bytes]:
     chat streaming. Keep the existing synchronous client boundary (including
     pre-header upstream error handling) but make the response body native async.
     """
+    # Django gives each ASGI request its own thread-sensitive executor.
+    # Cancelling the await cannot interrupt a sync read. Queue close behind
+    # that read so it can never close a generator still executing next().
     iterator = iter(chunks)
+    read = sync_to_async(_next_stream_chunk, thread_sensitive=True)
     try:
         while True:
-            chunk = await sync_to_async(_next_stream_chunk, thread_sensitive=False)(
-                iterator
-            )
+            chunk = await read(iterator)
             if chunk is _STREAM_EXHAUSTED:
                 return
             yield chunk
     finally:
         close = getattr(iterator, "close", None)
         if callable(close):
-            await sync_to_async(close, thread_sensitive=False)()
+            await sync_to_async(close, thread_sensitive=True)()
 
 
 def _invalid_response(request) -> Response:
@@ -249,7 +252,10 @@ class AgentSessionViewSet(viewsets.ViewSet):
     @action(detail=False, methods=["get"])
     def tasks(self, request):
         # Only the assistant can originate work, using the live parent turn.
-        return _proxy_json(request, method="GET", path="/v1/agent-session/tasks")
+        path = "/v1/agent-session/tasks"
+        if "results_since" in request.query_params:
+            path += "?" + urlencode({"results_since": request.query_params["results_since"]})
+        return _proxy_json(request, method="GET", path=path)
 
     @action(detail=False, methods=["get"], url_path=r"tasks/(?P<task_id>[0-9a-fA-F-]{36})")
     def open_task(self, request, task_id=None):
@@ -271,9 +277,16 @@ class AgentSessionViewSet(viewsets.ViewSet):
             json_body=request.data,
         )
 
+    @action(detail=False, methods=["get"])
+    def identity(self, request):
+        return _proxy_json(request, method="GET", path="/v1/agent-session/identity")
+
     @action(detail=False, methods=["post"])
     def restart(self, request):
-        return _proxy_json(request, method="POST", path="/v1/agent-session/restart")
+        return _proxy_json(
+            request, method="POST", path="/v1/agent-session/restart",
+            json_body=request.data if request.data else None,
+        )
 
     @action(detail=False, methods=["get"])
     def messages(self, request):
@@ -370,7 +383,7 @@ class ChatRunViewSet(viewsets.ViewSet):
             request,
             method="POST",
             path=f"/v1/runs/{pk}/answer",
-            json_body={"answer": serializer.validated_data["answer"]},
+            json_body=serializer.validated_data,
         )
 
 

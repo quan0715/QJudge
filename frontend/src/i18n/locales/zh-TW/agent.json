@@ -67,9 +67,10 @@
   "you": "你",
   "menu": "選單",
   "backToClassrooms": "回到教室",
+  "advanced": "進階",
   "restart": "重新開始",
-  "restartTitle": "重新開始對話？",
-  "restartBody": "目前的對話結束後無法再打開。",
+  "restartTitle": "重新開始主對話？",
+  "restartBody": "小米會停止目前的回覆，尚未送出的審核意見也會捨棄。原對話無法再開啟。背景任務和已儲存的偏好設定會保留。",
   "restartFailed": "無法重新開始",
   "cancel": "取消",
   "conversation": "對話",
@@ -195,6 +196,7 @@
     }
   },
   "problem": {
+    "stepLimit": "工作步驟過多，這次沒能完成。",
     "loadFailed": "對話載入失敗",
     "replaced": "對話已在其他裝置重新開始",
     "disconnected": "連線中斷",
@@ -231,6 +233,9 @@
     }
   },
   "tasks": {
+    "details": "查看內容",
+    "readMore": "看完整回覆",
+    "answer": "回覆這個問題",
     "tasks": "小米的任務",
     "preferences": "偏好設定",
     "loginAgain": "授權已過期，請重新登入後再試一次。",

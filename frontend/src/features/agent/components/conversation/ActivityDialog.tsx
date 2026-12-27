@@ -7,12 +7,12 @@ import {
 } from "@/infrastructure/api/repositories/agentSession.repository";
 import { useToast } from "@/shared/contexts";
 import {
-  Button, ChevronRight, Dialog, DialogBar, DialogBody, DialogClose,
+  Button, ChevronRight, ConfirmDialog, Dialog, DialogBar, DialogBody, DialogClose, Disclosure,
   DialogTitle, Spinner, StatusIndicator, TextArea, type StatusTone,
 } from "@/shared/ui/kit";
 import { useAgentSession } from "../../contexts/agentSession";
 import { useAgentActivity, type AgentActivity } from "../../contexts/agentActivity";
-import { canRetry, isRunning, needsLogin, needsTeacher } from "../../domain/tasks";
+import { canRetry, isRunning, needsLogin, needsTeacher, reachedStepLimit } from "../../domain/tasks";
 import type { Workspace } from "../../hooks/useWorkspace";
 import styles from "./Activity.module.scss";
 
@@ -24,13 +24,17 @@ const tones: Record<ChatRunStatus, StatusTone> = {
 interface Props {
   workspace: Pick<Workspace, "leave">;
   switchingDisabled: boolean;
+  sessionId: string | null;
 }
 
-export function ActivityDialog({ workspace, switchingDisabled }: Props) {
+export function ActivityDialog({ workspace, switchingDisabled, sessionId }: Props) {
   const activity = useAgentActivity();
   const { t } = useTranslation("agent");
   const { showToast } = useToast();
-  const { reopen, hold } = useAgentSession();
+  const { reopen, hold, restart } = useAgentSession();
+  // Keep the identity we actually showed the teacher, even if another tab starts over.
+  const [target, setTarget] = useState<{ id: string | null }>();
+  const [restartFailed, setRestartFailed] = useState(false);
   const [confirmStop, setConfirmStop] = useState<string>();
   const [busy, setBusy] = useState(false);
   const posting = useRef(false);
@@ -41,7 +45,7 @@ export function ActivityDialog({ workspace, switchingDisabled }: Props) {
   };
   if (!activity?.panel) return null;
   const { tasks, display, panel, preferences, retried } = activity;
-  const execute = async (perform: () => Promise<void>) => {
+  const execute = async (perform: () => Promise<void>, onError?: () => void) => {
     if (posting.current) return;
     const release = hold();
     posting.current = true;
@@ -50,7 +54,8 @@ export function ActivityDialog({ workspace, switchingDisabled }: Props) {
       await perform();
       previous.current = null;
     } catch (error) {
-      showToast({ kind: "error", title: t("tasks.error"), subtitle: (error as Error).message });
+      if (onError) onError();
+      else showToast({ kind: "error", title: t("tasks.error"), subtitle: (error as Error).message });
     } finally {
       posting.current = false;
       setBusy(false);
@@ -72,6 +77,17 @@ export function ActivityDialog({ workspace, switchingDisabled }: Props) {
     retried(next);
     if (next.session_id === activity.currentId) reopen();
   });
+  const mainSettings = panel === "preferences" && !activity.currentId;
+  const confirmRestart = () => {
+    if (!mainSettings || !target || switchingDisabled || posting.current) return;
+    void execute(async () => {
+      await restart(target.id);
+      display(null);
+    }, () => {
+      setTarget(undefined);
+      setRestartFailed(true);
+    });
+  };
   const error = panel === "tasks" ? activity.tasksError : activity.preferencesError;
   const rows = [...tasks].sort((a, b) => Number(needsTeacher(b)) - Number(needsTeacher(a))
     || Number(isRunning(b)) - Number(isRunning(a)) || b.updated_at.localeCompare(a.updated_at));
@@ -109,6 +125,7 @@ export function ActivityDialog({ workspace, switchingDisabled }: Props) {
                       )
                     ) : null}
                   </div>
+                  {reachedStepLimit(task) && <span>{t("problem.stepLimit")}</span>}
                   {needsLogin(task) && <span>{t("tasks.loginAgain")}</span>}
                 </li>
               ))}
@@ -117,6 +134,31 @@ export function ActivityDialog({ workspace, switchingDisabled }: Props) {
         ) : preferences ? (
           <PersonalSettings preferences={preferences} busy={busy} execute={execute} activity={activity} />
         ) : <Spinner label={t("loading")} />}
+        {mainSettings && (
+          <div className={styles.advanced}>
+            <Disclosure compact label="" panelLabel={t("advanced")} summary={t("advanced")} disabled={busy}>
+              <Button kind="danger" size="sm" disabled={busy || switchingDisabled} onClick={() => {
+                setRestartFailed(false);
+                setTarget({ id: sessionId });
+              }}>
+                {t("restart")}
+              </Button>
+              {restartFailed && <div role="alert">{t("restartFailed")}</div>}
+            </Disclosure>
+            <ConfirmDialog
+              danger
+              open={!!target}
+              title={t("restartTitle")}
+              body={t("restartBody")}
+              confirmLabel={t("restart")}
+              cancelLabel={t("cancel")}
+              confirmDisabled={switchingDisabled}
+              loading={busy && !!target}
+              onConfirm={confirmRestart}
+              onCancel={() => { if (!posting.current) setTarget(undefined); }}
+            />
+          </div>
+        )}
       </DialogBody>
     </Dialog>
   );

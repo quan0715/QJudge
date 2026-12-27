@@ -10,6 +10,32 @@ import {
 import { isRunning, mainSearch, needsTeacher, taskSearch } from "../domain/tasks";
 import { AgentActivityContext, type ActivityPanel } from "./agentActivity";
 
+/** Old answers can be long. Reuse only the exact completed run from this owner's cache. */
+async function loadTasks(previous: AgentTask[] = []) {
+  const since = previous.reduce<string | undefined>((latest, task) =>
+    !latest || Date.parse(task.updated_at) > Date.parse(latest) ? task.updated_at : latest, undefined);
+  const tasks = await api.list(since);
+  if (!since) return tasks;
+  const cached = new Map(previous.map((task) => [task.session_id, task]));
+  const merged: AgentTask[] = [];
+  for (const task of tasks) {
+    if (task.status !== "completed" || task.result_text != null) {
+      merged.push(task);
+      continue;
+    }
+    const old = cached.get(task.session_id);
+    if (old?.run_id === task.run_id && old.updated_at === task.updated_at && old.status === "completed") {
+      merged.push({ ...task, result_text: old.result_text, result_truncated: old.result_truncated });
+    } else if (Date.parse(task.updated_at) <= Date.parse(since)) {
+      // An older task can re-enter the window, or complete during a concurrent refresh.
+      return api.list();
+    } else {
+      merged.push(task);
+    }
+  }
+  return merged;
+}
+
 export function AgentActivityProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   return user ? <Activity key={user.id} owner={String(user.id)}>{children}</Activity> : null;
@@ -27,8 +53,10 @@ function Activity({ owner, children }: { owner: string; children: ReactNode }) {
   const taskKey = ["xiaomi", owner, "tasks"];
   const prefKey = ["xiaomi", owner, "preferences"];
   const inbox = useQuery({
-    queryKey: taskKey, queryFn: api.list, retry: false, gcTime: 0,
-    refetchInterval: ({ state }) => panel === "tasks" || state.data?.some(isRunning) ? 3000 : 12000,
+    queryKey: taskKey,
+    queryFn: ({ queryKey }) => loadTasks(queryClient.getQueryData<AgentTask[]>(queryKey)),
+    retry: false, gcTime: 0,
+    refetchInterval: ({ state }) => state.data?.some(isRunning) ? 1500 : panel === "tasks" ? 3000 : 12000,
   });
   const settings = useQuery({
     queryKey: prefKey, queryFn: api.preferences, retry: false, gcTime: 0, refetchInterval: 60000,

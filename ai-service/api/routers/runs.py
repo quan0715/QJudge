@@ -253,5 +253,5 @@ async def answer_run(
     service: Annotated[Any, Depends(get_run_service)],
 ) -> RunResponse:
     return RunResponse.from_domain(
-        await service.answer(principal, run_id, body.answer, token)
+        await service.answer(principal, run_id, body.answer, token, pause_sequence=body.pause_sequence)
     )

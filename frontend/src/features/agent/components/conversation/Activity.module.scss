@@ -39,3 +39,13 @@
   font-size: 13px;
   color: var(--qj-text-secondary);
 }
+
+.advanced {
+  margin-block-start: var(--qj-space-5);
+  border-block-start: 1px solid var(--qj-border);
+  [role="alert"] {
+    margin-block-start: var(--qj-space-2);
+    color: var(--qj-text-secondary);
+  }
+  @media (max-width: 672px) { button { min-height: 44px; } }
+}

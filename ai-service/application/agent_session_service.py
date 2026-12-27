@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from uuid import UUID
 
 from application.session_service import SessionBusy
 from domain.models import AgentSessionDetail, Message, Principal, Session
@@ -20,14 +21,28 @@ class AgentSessionService:
             session = await uow.sessions.get_or_create_agent(principal)
             return await self._detail(uow, session)
 
-    async def restart(self, principal: Principal) -> AgentSessionDetail:
+    async def identity(self, principal: Principal) -> UUID | None:
+        """Allow recovery even if the conversation history cannot be loaded."""
+        async with self._uow_factory() as uow:
+            current = await uow.sessions.get_agent(principal)
+            return current.id if current else None
+
+    async def restart(
+        self, principal: Principal, *, expected_session_id: UUID | None = None,
+    ) -> AgentSessionDetail:
         async with self._uow_factory() as uow:
             current = await uow.sessions.get_or_create_agent(principal)
+            if expected_session_id is not None and expected_session_id != current.id:
+                raise SessionBusy("Conversation changed before reset")
             locked = await uow.sessions.get_for_update(principal, current.id)
             # Another restart may have archived this session while we waited for
             # the lock. Its replacement is what this request asked for too.
             if locked is not None and locked.archived_at is None:
-                if (
+                if expected_session_id is not None:
+                    # Only a confirmation for this conversation may stop work.
+                    # Its archived checkpoint will never be resumed.
+                    await uow.runs.cancel_for_restart(current.id)
+                elif (
                     await uow.runs.has_blocking_run(current.id)
                     or await uow.runs.oldest_queued(current.id) is not None
                 ):

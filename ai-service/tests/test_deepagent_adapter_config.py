@@ -355,6 +355,141 @@ def _build_adapter_with_ids():
     )
 
 
+@pytest.mark.parametrize("kind", ["verify", "revise"])
+async def test_verification_executes_directly_without_the_deepagents_task_tool(monkeypatch, kind, guides):
+    from langgraph.checkpoint.memory import InMemorySaver
+
+    bound = []
+
+    def bind_tools(self, tools, **kwargs):
+        bound.append({tool.name for tool in tools})
+        return self
+
+    model = GenericFakeChatModel(messages=iter(["done"]))
+    monkeypatch.setattr(GenericFakeChatModel, "bind_tools", bind_tools)
+    monkeypatch.setattr(runner_mod.agent_policy, "model_for", lambda role: "model")
+    monkeypatch.setattr(runner_mod.ModelFactory, "create_model", staticmethod(lambda model_id: model))
+    runner = _build_adapter(skills_paths=[], memory_paths=[])._runner
+    runner._checkpointer = InMemorySaver()
+    command = AgentCommand(
+        run_id=uuid4(), session_id=uuid4(), operation=AgentOperation.START,
+        prompt="check", model_id="model", mcp_token="", approval=None, answer=None,
+        session_kind=SessionKind.TASK, tool_policy={"task_scope": {"kind": kind, "direct_verify": True}},
+    )
+    tools = [StructuredTool.from_function(lambda action: action, name=name, description=name)
+             for name in ("delegate_work", "qjudge_coding_problems")]
+    events = [event async for event in runner.execute(
+        command=command, tools=tools,
+        configurable={"thread_id": str(command.session_id), "run_id": str(command.run_id)},
+    )]
+    assert events[-1]["type"] == "run_completed"
+    assert bound and all("qjudge_coding_problems" in names and "delegate_work" not in names for names in bound)
+    assert all(("task" in names) == (kind != "verify") for names in bound)
+
+
+@pytest.mark.parametrize("legacy", [True, False], ids=["nested", "direct"])
+async def test_verify_resumes_a_question_on_the_original_graph(monkeypatch, guides, legacy):
+    from dataclasses import replace
+
+    from langchain_core.messages import AIMessageChunk, ToolMessage
+    from langchain_core.outputs import ChatGenerationChunk
+    from langgraph.checkpoint.memory import InMemorySaver
+
+    prompt, question, answer = (str(uuid4()) for _ in range(3))
+    received, bound = [], []
+
+    class NestedQuestion(GenericFakeChatModel):
+        def bind_tools(self, tools, **kwargs):
+            bound.append({tool.name for tool in tools})
+            return self
+
+        async def _astream(self, messages, **kwargs):
+            last = messages[-1]
+            if isinstance(last, ToolMessage):
+                if last.name == "ask_user":
+                    received.append(last.content)
+                yield ChatGenerationChunk(message=AIMessageChunk(content="done"))
+                return
+            if legacy and last.content == prompt:
+                name, args = "task", {"subagent_type": "general-purpose", "description": "review"}
+            else:
+                name, args = "ask_user", {"question": question}
+            yield ChatGenerationChunk(message=AIMessageChunk(
+                content="", tool_calls=[{"id": name, "name": name, "args": args}],
+            ))
+
+    model = NestedQuestion(messages=iter([]))
+    monkeypatch.setattr(runner_mod.agent_policy, "model_for", lambda role: "model")
+    monkeypatch.setattr(runner_mod.ModelFactory, "create_model", staticmethod(lambda model_id: model))
+    runner = _build_adapter()._runner
+    runner._checkpointer = InMemorySaver()
+    scope = {"kind": "verify"}
+    if not legacy:
+        scope["direct_verify"] = True
+    command = AgentCommand(
+        run_id=uuid4(), session_id=uuid4(), operation=AgentOperation.START,
+        prompt=prompt, model_id="model", mcp_token="", approval=None, answer=None,
+        session_kind=SessionKind.TASK, tool_policy={"task_scope": scope},
+    )
+
+    async def execute(turn):
+        return [event async for event in runner.execute(
+            command=turn, tools=[],
+            configurable={"thread_id": str(turn.session_id), "run_id": str(turn.run_id)},
+        )]
+
+    paused = await execute(command)
+    assert ("task" in bound[0]) == legacy
+    bound.clear()
+    assert paused[-1]["type"] == "awaiting_user_answer"
+    assert paused[-1]["question"] == question
+    resumed = await execute(replace(command, operation=AgentOperation.ANSWER, prompt=None, answer=answer))
+    assert resumed[-1]["type"] == "run_completed"
+    assert len(received) == 1 and answer in received[0]
+    assert ("task" in bound[-1]) == legacy
+
+
+async def test_verify_followup_can_continue_the_checkpoint_after_step_limit(monkeypatch, guides):
+    from langgraph.checkpoint.memory import InMemorySaver
+
+    received = []
+    generate = GenericFakeChatModel._generate
+
+    def capture(self, messages, *args, **kwargs):
+        received.append([message.content for message in messages if message.type == "human"])
+        return generate(self, messages, *args, **kwargs)
+
+    monkeypatch.setattr(GenericFakeChatModel, "_generate", capture)
+    model = GenericFakeChatModel(messages=iter(["part", "done"]))
+    monkeypatch.setattr(GenericFakeChatModel, "bind_tools", lambda self, tools, **kwargs: self)
+    monkeypatch.setattr(runner_mod.agent_policy, "model_for", lambda role: "model")
+    monkeypatch.setattr(runner_mod.ModelFactory, "create_model", staticmethod(lambda model_id: model))
+    runner = _build_adapter(skills_paths=[], memory_paths=[])._runner
+    runner._checkpointer = InMemorySaver()
+    session_id = uuid4()
+
+    async def turn(prompt):
+        command = AgentCommand(
+            run_id=uuid4(), session_id=session_id, operation=AgentOperation.START,
+            prompt=prompt, model_id="model", mcp_token="", approval=None, answer=None,
+            session_kind=SessionKind.TASK,
+            tool_policy={"task_scope": {"kind": "verify", "direct_verify": True}},
+        )
+        return [event async for event in runner.execute(
+            command=command, tools=[],
+            configurable={"thread_id": str(session_id), "run_id": str(command.run_id)},
+        )]
+
+    original, followup = str(uuid4()), str(uuid4())
+    with monkeypatch.context() as limit:
+        limit.setattr(runner_mod, "_AGENT_RECURSION_LIMIT", 1)
+        interrupted = await turn(original)
+    assert interrupted[-1]["error_code"] == "AGENT_STEP_LIMIT"
+    continued = await turn(followup)
+    assert continued[-1]["type"] == "run_completed"
+    assert received[-1] == [original, followup]
+
+
 async def test_workspace_uses_separate_summary_writer_without_leaking_into_chat(monkeypatch):
     recorder = _RunRecorder(monkeypatch, profile={"max_input_tokens": 100_000})
     factory = runner_mod.ModelFactory.create_model
