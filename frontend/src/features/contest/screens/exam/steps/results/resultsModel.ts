@@ -101,9 +101,6 @@ export function parseResultsState(params: URLSearchParams, fallback: ResultsPers
   return { page: "overview", view: named ?? fallback };
 }
 
-/** Whether the address opens the score table rather than the overview. */
-export const isResultsTableMode = (params: URLSearchParams) => parseResultsState(params).page === "table";
-
 /** Below this share of the points a student or a question needs a look; the same line as passing. */
 export const ATTENTION_RATE = 0.6;
 

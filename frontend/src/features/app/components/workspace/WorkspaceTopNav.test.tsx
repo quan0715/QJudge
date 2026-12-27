@@ -47,9 +47,6 @@ vi.mock("@/shared/contexts/ToastContext", () => ({
 vi.mock("@/features/app/contexts/WorkspaceContext", () => ({
   useWorkspace: () => ({ left: { open: vi.fn() } }),
 }));
-vi.mock("@/features/app/contexts/PageHeaderActionsContext", () => ({
-  usePageHeaderActionsSlot: () => null,
-}));
 vi.mock("@/shared/contexts/PageContext", () => ({ usePublishPageContext: () => {} }));
 // This suite mounts the legacy navigation directly. The teacher page owns its own toolbar.
 vi.mock("./TeacherWorkspaceChrome", () => ({

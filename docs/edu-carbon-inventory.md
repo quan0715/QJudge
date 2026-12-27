@@ -1,17 +1,23 @@
 # EDU 前端 Carbon 使用清單
 
-Phase 6 第二至六批包含題庫 #682 與文件閱讀器 #685（`194d34258`）。從 [main.tsx](../frontend/src/main.tsx) 沿 TypeScript 解析的靜態匯入、轉匯出及字串常值動態匯入追蹤，排除純型別，共可達 833 個 TS / TSX 檔案。下表按直接引用套件的檔案去重，不含套件內部依賴、測試或 Storybook 專用入口。
+Phase 8 第一、二批以 `0b44e2859` 為開發基準。從 [main.tsx](../frontend/src/main.tsx) 沿 TypeScript 解析的靜態匯入、轉匯出及字串常值動態匯入追蹤，排除純型別，共可達 868 個 TS / TSX 檔案。下表按直接引用套件的檔案去重，不含套件內部依賴、測試或 Storybook 專用入口。
 
 | 直接匯入 | 宣告版本 | 檔案數 |
 | --- | --- | ---: |
 | `@carbon/react` | `^1.96.0` | 14 |
 | `@carbon/icons-react` | `^11.92.0` | 14 |
 | `@carbon/charts`、`@carbon/charts-react` | 已移除 | 0 |
-| `@popcornt/ui` | `0.1.0-beta.15` | 193 |
+| `@popcornt/ui` | `0.1.0-beta.16` | 197 |
 
 兩種 Carbon 匯入有 11 個檔案重疊，合計 17 個。這批可達的 `shared/ui/kit` 模組中，19 個直接引用共用 UI，沒有直接引用 Carbon React 或圖示。仍需保留現有樣式對應。
 
 樣式另計。從 `frontend` 執行 `git grep -l '@carbon/' -- 'src/*.scss'` 和 `git grep -l -e '--cds-' -- 'src/*.scss'`，各有 16 個檔案。兩份清單可能重疊，也包含未從主入口載入的樣式。
+
+## 全域樣式
+
+在 frontend 執行 `npm run build`，主樣式表為 1,206,957 bytes，kit 為 356,495 bytes，與本批修改前相同。這是整份壓縮排版後的 CSS 大小，包含其他應用程式樣式，無法用來推算移除 Carbon 可節省的流量。
+
+[globals.scss](../frontend/src/styles/globals.scss) 仍載入完整的 Carbon React 樣式。下列 17 個檔案有 15 個位於聊天介面，另有預覽和主題提供者。調整全域載入前，先逐項核對這三處的樣式依賴，再用明暗兩個主題檢查對話框、浮層和鍵盤焦點。
 
 ## 重新盤點
 
@@ -39,4 +45,4 @@ Phase 6 第二至六批包含題庫 #682 與文件閱讀器 #685（`194d34258`�
 | [src/features/chatbot/components/chat-ui/StepShell.tsx](../frontend/src/features/chatbot/components/chat-ui/StepShell.tsx) | `@carbon/react`、`@carbon/icons-react` |
 | [src/features/chatbot/components/chat-ui/SubagentStep.tsx](../frontend/src/features/chatbot/components/chat-ui/SubagentStep.tsx) | `@carbon/react`、`@carbon/icons-react` |
 | [src/shared/ai/ArtifactPreview.tsx](../frontend/src/shared/ai/ArtifactPreview.tsx) | `@carbon/react` |
-| [src/shared/ui/theme/ThemeContext.tsx](../frontend/src/shared/ui/theme/ThemeContext.tsx) | `@carbon/react` |
+| [src/shared/ui/theme/ThemeProvider.tsx](../frontend/src/shared/ui/theme/ThemeProvider.tsx) | `@carbon/react` |

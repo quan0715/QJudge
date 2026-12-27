@@ -56,7 +56,7 @@ it("collapses highlighted code without truncating the clipboard value", async ()
     <MarkdownRenderer enableHighlight enableCopy>{["```python", source, "```"].join("\n")}</MarkdownRenderer>,
   );
   expect(container.querySelector("pre code")?.textContent).toBe(source.split("\n").slice(0, 15).join("\n"));
-  expect(container.querySelector("pre code span")).toBeInTheDocument();
+  await waitFor(() => expect(container.querySelector("pre code span")).toBeInTheDocument());
   fireEvent.click(screen.getByRole("button", { name: "複製程式碼" }));
   await waitFor(() => expect(writeText).toHaveBeenCalledWith(source));
   fireEvent.click(screen.getByRole("button", { name: /展開更多/ }));
@@ -69,10 +69,10 @@ it("names the Markdown table and hides copying by default", () => {
   expect(screen.queryByRole("button", { name: "複製程式碼" })).toBeNull();
 });
 
-it("typesets inline and block math with the application KaTeX renderer", () => {
+it("typesets inline and block math with the application KaTeX renderer", async () => {
   const { container } = render(
     <MarkdownRenderer enableMath>{"$x^2$\n\n$$\ny=3\n$$"}</MarkdownRenderer>,
   );
-  expect(container.querySelectorAll(".katex")).toHaveLength(2);
+  await waitFor(() => expect(container.querySelectorAll(".katex")).toHaveLength(2));
   expect(container.querySelectorAll(".katex-display")).toHaveLength(1);
 });

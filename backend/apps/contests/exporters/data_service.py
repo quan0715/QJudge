@@ -316,25 +316,6 @@ class ContestDataService:
 
         return stats
 
-    def get_user_best_submission(
-        self,
-        user_id: int,
-        problem_id: str
-    ) -> Optional[SubmissionDTO]:
-        """
-        Get the best submission for a user on a problem.
-        Priority: AC submission > highest score > last submission
-
-        Args:
-            user_id: User ID
-            problem_id: CodingProblem ID
-
-        Returns:
-            Best SubmissionDTO or None if no submissions
-        """
-        submissions = self.get_submissions(user_id)
-        return best_submission([sub for sub in submissions if sub.problem_id == problem_id])
-
     def _get_label(self, binding) -> str:
         """Return the display label for a contest problem binding (A, B, ...)."""
         return binding.label or label_for_contest_problem_order(binding.order)
@@ -353,20 +334,17 @@ class ContestDataService:
         difficulty_display_map = {"easy": "簡單", "medium": "中等", "hard": "困難"}
 
         if problem.question_asset_id:
-            try:
-                from apps.question_bank.question_assets import extract_content_from_payload
-                asset = problem.question_asset
-                title = asset.title or ""
-                payload = asset.payload or {}
-                difficulty = payload.get("difficulty", "medium")
-                difficulty_display = difficulty_display_map.get(difficulty, difficulty)
-                content = extract_content_from_payload(payload)
-                description = content.get("description", "")
-                input_description = content.get("input_description", "")
-                output_description = content.get("output_description", "")
-                hint = content.get("hint", "")
-            except Exception:
-                pass
+            from apps.question_bank.question_assets import extract_content_from_payload
+            asset = problem.question_asset
+            title = asset.title or ""
+            payload = asset.payload if isinstance(asset.payload, dict) else {}
+            difficulty = payload.get("difficulty", "medium")
+            difficulty_display = difficulty_display_map.get(difficulty, difficulty)
+            content = extract_content_from_payload(payload)
+            description = content.get("description", "")
+            input_description = content.get("input_description", "")
+            output_description = content.get("output_description", "")
+            hint = content.get("hint", "")
 
         return ProblemDTO(
             id=str(problem.id),

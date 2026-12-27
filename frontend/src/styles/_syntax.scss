@@ -1,0 +1,25 @@
+@use "sass:list";
+
+// Semantic colors follow the active theme, including nested previews.
+$syntax-groups: (
+  (keyword selector-tag built_in name, brand),
+  (title, ink),
+  (type section "class .hljs-title" "title.class_", teal),
+  (string symbol bullet, success),
+  (number literal variable attr attribute template-variable subst, focus),
+  (params, warning),
+  (comment quote, text-secondary),
+  (meta "meta .hljs-keyword" regexp, ink),
+);
+
+@mixin token-colors {
+  @each $tokens, $tone in $syntax-groups {
+    @each $token in $tokens {
+      .hljs-#{$token} {
+        color: var(--qj-#{$tone});
+        @if list.index($tokens, keyword) { font-weight: 500; }
+        @if list.index($tokens, comment) { font-style: italic; }
+      }
+    }
+  }
+}

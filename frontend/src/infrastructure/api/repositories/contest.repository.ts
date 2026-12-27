@@ -1,4 +1,4 @@
-import { mapResourceList, readResource, type ResourceList } from "../utils/resource.client";
+import { readResource } from "../utils/resource.client";
 /**
  * Contest Repository Implementation
  *
@@ -29,15 +29,6 @@ import type {
 // ============================================================================
 // Contest Repository Implementation
 // ============================================================================
-
-export const getContests = async (scope?: string): Promise<Contest[]> => {
-  const query = scope ? `?scope=${scope}` : "";
-  const data = await requestJson<ResourceList<ContestDto>>(
-    httpClient.get(`/api/v1/contests/${query}`),
-    "Failed to fetch contests"
-  );
-  return mapResourceList(data, mapContestDto).results;
-};
 
 export const getContest = async (
   id: string, rehearsal = false

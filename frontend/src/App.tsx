@@ -51,7 +51,6 @@ const ChatStandalonePage = lazy(() => import("@/features/chatbot/components/Chat
 
 // Context providers
 import { ApiErrorProvider, ToastProvider, ContentLanguageProvider } from "@/shared/contexts";
-import { PageHeaderActionsProvider } from "@/features/app/contexts/PageHeaderActionsProvider";
 import { QJudgeCopilotProvider } from "@/features/chatbot/contexts/QJudgeCopilotProvider";
 import { WorkspaceProvider } from "@/features/app/contexts/WorkspaceProvider";
 import { ThemeProvider } from "@/shared/ui/theme/ThemeProvider";
@@ -98,7 +97,6 @@ function App() {
                     <BrowserRouter>
                       <WorkspaceProvider>
                       <QJudgeCopilotProvider>
-                      <PageHeaderActionsProvider>
                       <ApiErrorProvider>
                       <Routes>
                         {/* Auth Routes - shared AuthLayout for login/register/callback */}
@@ -185,7 +183,6 @@ function App() {
                         {fallbackRoute}
                       </Routes>
                       </ApiErrorProvider>
-                      </PageHeaderActionsProvider>
                       </QJudgeCopilotProvider>
                       </WorkspaceProvider>
                     </BrowserRouter>
