@@ -149,6 +149,17 @@ describe("background tasks", () => {
     expect(get).toHaveBeenCalledWith(url + "invalid/", opts);
   });
 
+  it("requests only changed results and guards inline answers with the pause sequence", async () => {
+    const since = "2026-12-25T09:05:07.001002+08:00";
+    const get = vi.spyOn(httpClient, "get").mockResolvedValue(json({ tasks: [] }));
+    const post = vi.spyOn(httpClient, "post").mockResolvedValue(json({}));
+    await activity.list(since);
+    expect(get).toHaveBeenCalledWith(url + "?results_since=" + encodeURIComponent(since), opts);
+    await activity.answer(RUN_ID, "第 2 題", 17);
+    expect(post).toHaveBeenCalledWith("/api/v1/ai/runs/" + RUN_ID + "/answer/",
+      { answer: "第 2 題", pause_sequence: 17 }, opts);
+  });
+
   it("retries the requested task idempotently and cancels only its own run", async () => {
     const post = vi.spyOn(httpClient, "post")
       .mockResolvedValueOnce(json({}))

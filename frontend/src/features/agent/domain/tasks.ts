@@ -1,10 +1,14 @@
 import type { CopilotMessage } from "@copilot";
+import { messageText } from "./messageText";
+import { splitMessageSegments } from "./messageSegments";
 import { resultsIn } from "./decisionResults";
 import type { AgentTask } from "@/infrastructure/api/repositories/agentSession.repository";
 
 export const isRunning = (task: AgentTask) => task.status === "running" || task.status === "queued";
 export const needsLogin = (task: AgentTask) =>
   task.status === "failed" && task.error_code === "MCP_AUTH_FAILED";
+export const reachedStepLimit = (task: AgentTask) =>
+  task.status === "failed" && task.error_code === "AGENT_STEP_LIMIT";
 export const needsTeacher = (task: AgentTask) =>
   task.status === "awaiting_approval" || task.status === "awaiting_user_answer";
 export const canRetry = (task: AgentTask) => task.status === "failed" || task.status === "cancelled";
@@ -42,4 +46,51 @@ export function delegatedTaskIds(message: CopilotMessage): string[] {
     }
   }
   return [...ids];
+}
+
+export interface TaskReply {
+  task: AgentTask;
+  text: string;
+}
+
+function resultText(task: AgentTask): string {
+  if (task.status !== "completed") return "";
+  const text = task.result_text?.trim() ?? "";
+  if (text.startsWith("##") && !splitMessageSegments(text, []).length) return "";
+  return text;
+}
+
+/** Keep task answers next to their arrival time without adding them to the model's message history. */
+export function taskReplies(
+  messages: readonly CopilotMessage[],
+  delegated: readonly string[][],
+  tasks: readonly AgentTask[],
+  sessionId: string | null,
+) {
+  const rows = new Map<number, TaskReply[]>();
+  if (!sessionId || !messages.length) return rows;
+  const anchors = new Map<string, number>();
+  delegated.forEach((ids, index) => ids.forEach((id) => anchors.set(id, index)));
+  const seen = new Set<string>();
+  const delivered = new Map<string, number>();
+  messages.forEach((message, index) => {
+    if (message.role === "assistant") delivered.set(messageText(message).trim(), index);
+  });
+  for (const task of [...tasks].sort((a, b) => Date.parse(a.updated_at) - Date.parse(b.updated_at))) {
+    const anchor = anchors.get(task.session_id);
+    if (task.parent_session_id ? task.parent_session_id !== sessionId : anchor === undefined) continue;
+    if (seen.has(task.session_id)) continue;
+    seen.add(task.session_id);
+    const time = Date.parse(task.updated_at);
+    // A page of older messages will bring its own results back.
+    if (anchor === undefined && time < messages[0].createdAt.getTime()) continue;
+    const text = resultText(task);
+    if (text && (delivered.get(text) ?? -1) >= (anchor ?? 0)) continue;
+    let position = messages.length - 1;
+    while (position > (anchor ?? 0) && messages[position].createdAt.getTime() > time) position--;
+    const group = rows.get(position) ?? [];
+    group.push({ task, text });
+    rows.set(position, group);
+  }
+  return rows;
 }

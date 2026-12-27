@@ -59,6 +59,7 @@ class AgentSessionMessagesSerializer(serializers.Serializer):
 
 
 class RunAnswerSerializer(serializers.Serializer):
+    pause_sequence = serializers.IntegerField(min_value=1, required=False)
     answer = serializers.CharField(max_length=100_000)
 
 

@@ -195,6 +195,7 @@
     }
   },
   "problem": {
+    "stepLimit": "There were too many steps to finish this task.",
     "loadFailed": "Could not load the conversation",
     "replaced": "The conversation was restarted on another device",
     "disconnected": "Connection lost",
@@ -231,6 +232,9 @@
     }
   },
   "tasks": {
+    "details": "Details",
+    "readMore": "Read full reply",
+    "answer": "Reply to this question",
     "tasks": "Tasks",
     "preferences": "Preferences",
     "loginAgain": "Access has expired. Sign in again, then retry.",

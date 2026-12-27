@@ -436,8 +436,8 @@ describe("a run that ends while the page loads", () => {
   const reply = (content: string, runStatus?: ChatRunStatus) =>
     storedMessage(2, "assistant", content, { runId: "run-1", runStatus });
   const whole = reply("看完了，沒有問題。", "completed");
-  /** The page lists the conversation, loads it and looks for its run, each with a request of its own. */
-  const LOAD = 3;
+  /** The first render reads the conversation and its run from the same snapshot. */
+  const LOAD = 1;
 
   /** `loaded` is what the page gets while it loads, without a run by then; `later` what every request after that gets. */
   async function load(loaded: ChatMessage, later: () => Promise<ChatMessage>, activeRun: ChatRun | null = null) {

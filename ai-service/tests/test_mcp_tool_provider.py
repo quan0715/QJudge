@@ -26,6 +26,92 @@ from infrastructure.mcp.provider import (  # noqa: E402
 )
 
 
+@pytest.mark.parametrize("wire", ["object", "wrapped", "text"])
+async def test_verification_reads_bounded_case_metadata_and_only_public_examples(monkeypatch, wire):
+    from uuid import uuid4
+
+    hidden_marker = str(uuid4())
+    sample = {"input_data": "a\n", "output_data": "b\n", "weight_percent": 0,
+              "order": 0, "is_sample": True, "is_hidden": False}
+    hidden = dict(sample, input_data=hidden_marker * 4096, output_data=hidden_marker, weight_percent=2,
+                  order=1, is_sample=False, is_hidden=True)
+    large = dict(sample, input_data="abc" * 8192, order=2)
+    extra = dict(sample, is_sample=False, input_data="abc", output_data="3", order=3)
+    oversized = dict(extra, input_data="abc" * 8192, order=4)
+    payload = {
+        "id": str(uuid4()), "description": str(uuid4()),
+        "samples": [sample, large, {"input_data": hidden_marker, "is_sample": True}],
+        "test_cases": [sample, hidden, large, extra, oversized, *[dict(hidden, input_data="x") for _ in range(49)]],
+    }
+    provider = MCPToolProvider(server_url="http://example.invalid/mcp",
+                               tool_policy={"task_scope": {"kind": "verify"}})
+
+    async def call(*args):
+        return SimpleNamespace(
+            is_error=False,
+            structured_content={"result": payload} if wire == "wrapped" else payload if wire == "object" else None,
+            content=[SimpleNamespace(text=json.dumps(payload))] if wire == "text" else [],
+        )
+
+    monkeypatch.setattr(provider, "_call_tool", call)
+    tool = provider._build_langchain_tool(SimpleNamespace(
+        name="qjudge_coding_problems", description="coding", input_schema=None,
+    ))
+    result = await tool.ainvoke({"action": "get", "contest_id": str(uuid4()), "binding_id": str(uuid4())})
+    assert result["id"] == payload["id"]
+    assert result["description"] == payload["description"]
+    assert hidden_marker not in json.dumps(result)
+    assert "test_cases" not in result
+    assert result["samples"][0]["input_data"] == sample["input_data"]
+    assert result["samples"][1]["truncated"]
+    assert result["samples"][1]["input_data_chars"] == len(large["input_data"])
+    assert len(result["samples"][1]["input_data"]) < len(large["input_data"])
+    summary = result["test_case_summary"]
+    assert summary["count"] == len(payload["test_cases"])
+    assert summary["omitted_details"] == summary["count"] - len(summary["details"]) > 0
+    assert summary["details"][1]["input_data_chars"] == len(hidden["input_data"])
+    assert summary["details"][3]["input_data"] == extra["input_data"]
+    assert summary["details"][3]["output_data"] == extra["output_data"]
+    assert "input_data" not in summary["details"][4] and "output_data" not in summary["details"][4]
+    assert summary["hidden_count"] == sum(row["is_hidden"] for row in payload["test_cases"])
+    assert summary["weight_percent_total"] == sum(row["weight_percent"] for row in payload["test_cases"])
+
+
+async def test_verification_does_not_advertise_or_execute_coding_writes(monkeypatch):
+    from unittest.mock import AsyncMock
+
+    provider = MCPToolProvider(server_url="http://example.invalid/mcp",
+                               tool_policy={"task_scope": {"kind": "verify"}})
+    call = AsyncMock()
+    monkeypatch.setattr(provider, "_call_tool", call)
+    schema = {"type": "object", "properties": {"action": {"enum": ["get", "update"]}, "test_cases": {}}}
+    tool = provider._build_langchain_tool(SimpleNamespace(
+        name="qjudge_coding_problems", description="coding", input_schema=schema,
+    ))
+    assert tool.args_schema["properties"]["action"]["enum"] == ["get"]
+    assert "test_cases" not in tool.args_schema["properties"]
+    assert "test_cases" in schema["properties"]
+    result = await tool.ainvoke({"action": "update", "contest_id": "c", "binding_id": "b"})
+    assert result["error_code"] == "TOOL_ACTION_DENIED"
+    call.assert_not_awaited()
+
+
+@pytest.mark.parametrize(("scope", "action"), [(None, "get"), ("revise", "get"), (None, "create")])
+async def test_verification_projection_does_not_change_other_coding_results(monkeypatch, scope, action):
+    payload = {"test_cases": [{"input_data": "raw"}]}
+    provider = MCPToolProvider(server_url="http://example.invalid/mcp",
+                               tool_policy={"task_scope": {"kind": scope}} if scope else None)
+
+    async def call(*args):
+        return SimpleNamespace(is_error=False, structured_content=payload)
+
+    monkeypatch.setattr(provider, "_call_tool", call)
+    tool = provider._build_langchain_tool(SimpleNamespace(
+        name="qjudge_coding_problems", description="coding", input_schema=None,
+    ))
+    assert await tool.ainvoke({"action": action}) == payload
+
+
 def test_transport_error_takes_precedence_over_a_conflicting_payload():
     result = SimpleNamespace(is_error=True, structured_content={"is_error": False, "detail": "conflict"})
     assert _format_tool_result(result) == {"is_error": True, "detail": "conflict"}

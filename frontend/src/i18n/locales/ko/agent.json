@@ -195,6 +195,7 @@
     }
   },
   "problem": {
+    "stepLimit": "작업 단계가 너무 많아 이번에는 완료하지 못했어요.",
     "loadFailed": "대화를 불러오지 못했습니다",
     "replaced": "다른 기기에서 대화를 새로 시작했습니다",
     "disconnected": "연결이 끊어졌습니다",
@@ -231,6 +232,9 @@
     }
   },
   "tasks": {
+    "details": "자세히 보기",
+    "readMore": "전체 답변 보기",
+    "answer": "이 질문에 답하기",
     "tasks": "샤오미의 작업",
     "preferences": "환경설정",
     "loginAgain": "인증이 만료되었습니다. 다시 로그인한 후 재시도해 주세요.",

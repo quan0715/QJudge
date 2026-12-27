@@ -62,7 +62,9 @@ function isAbortError(error: unknown): boolean {
 export function createQJudgeCopilotTransport(
   repository: ChatbotRepository,
   uploadArtifact: UploadArtifact,
+  forInitialLoad?: (identity: object) => ChatbotRepository,
 ): CopilotTransport {
+  const reader = (identity?: object) => identity && forInitialLoad ? forInitialLoad(identity) : repository;
   const repositoryRuns = new Map<string, ChatRun>();
   const assistantSnapshots = new Map<string, Map<string, ChatMessage>>();
   const snapshotRequests = new Map<string, number>();
@@ -83,11 +85,12 @@ export function createQJudgeCopilotTransport(
       questions: true,
     },
 
-    async listSessions(): Promise<CopilotSessionSummary[]> {
+    async listSessions(options): Promise<CopilotSessionSummary[]> {
       try {
+        const source = reader(options?.initialLoad);
         const [sessions, runs] = await Promise.all([
-          repository.getSessions(),
-          repository.getActiveRuns(),
+          source.getSessions(),
+          source.getActiveRuns(),
         ]);
         const runBySession = new Map(runs.map((run) => [run.sessionId, run]));
         return sessions.map((session) => {
@@ -109,11 +112,11 @@ export function createQJudgeCopilotTransport(
       }
     },
 
-    async getSession(id): Promise<CopilotSession> {
+    async getSession(id, options): Promise<CopilotSession> {
       const request = (snapshotRequests.get(id) ?? 0) + 1;
       snapshotRequests.set(id, request);
       try {
-        const session = await repository.getSession(id);
+        const session = await reader(options?.initialLoad).getSession(id);
         if (snapshotRequests.get(id) === request) {
           const snapshots = new Map(session.messages
             .filter((message) => message.role === "assistant" && message.runId)
@@ -188,9 +191,9 @@ export function createQJudgeCopilotTransport(
       }
     },
 
-    async getActiveRun(sessionId): Promise<CopilotRun | null> {
+    async getActiveRun(sessionId, options): Promise<CopilotRun | null> {
       try {
-        const run = (await repository.getActiveRuns()).find(
+        const run = (await reader(options?.initialLoad).getActiveRuns()).find(
           (candidate) => candidate.sessionId === sessionId,
         );
         if (!run) return null;

@@ -832,3 +832,52 @@ def test_agent_work_routes(api_client, teacher, student, ai_transport, method, s
         assert json.loads(forwarded.content) == body
     if suffix.endswith("messages"):
         assert forwarded.url.params["before"] == "5"
+
+
+def test_task_results_cursor_and_question_revision_reach_ai_service(api_client, teacher, ai_transport):
+    api_client.force_authenticate(teacher)
+    ai_transport.respond_json(200, {"tasks": []})
+    since = "2026-12-01T17:34:05.666123+08:00"
+    response = api_client.get("/api/v1/ai/agent-session/tasks/", {"results_since": since, "owner": "other"})
+    assert response.status_code == 200
+    assert dict(ai_transport.requests[0].url.params) == {"results_since": since}
+    ai_transport.respond_json(200, {"status": "queued"})
+    answer = {"answer": "保留這題", "pause_sequence": 18}
+    response = api_client.post(f"/api/v1/ai/runs/{RUN_ID}/answer/", answer, format="json")
+    assert response.status_code == 200
+    assert json.loads(ai_transport.requests[-1].content) == answer
+
+
+def test_stream_disconnect_closes_only_after_a_blocked_read_finishes():
+    import asyncio
+    from threading import Event
+    from asgiref.sync import ThreadSensitiveContext
+    from apps.ai.views import _as_async_sse_chunks
+
+    reading, release, closed = Event(), Event(), Event()
+
+    def upstream():
+        try:
+            reading.set()
+            if not release.wait(5):
+                raise TimeoutError("test failed to release the read")
+            yield b"late event"
+        finally:
+            closed.set()
+
+    async def disconnect():
+        async with ThreadSensitiveContext():
+            stream = _as_async_sse_chunks(upstream())
+            read = asyncio.create_task(anext(stream))
+            try:
+                assert await asyncio.to_thread(reading.wait, 3)
+                read.cancel()
+                # Deliver cancellation while the synchronous read is pending.
+                await asyncio.sleep(0)
+            finally:
+                release.set()
+            with pytest.raises(asyncio.CancelledError):
+                await read
+            assert closed.is_set()
+
+    asyncio.run(disconnect())

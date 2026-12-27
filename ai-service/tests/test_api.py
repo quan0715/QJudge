@@ -225,7 +225,7 @@ class FakeRunService:
         await self.get(principal, run_id)
         return self.run
 
-    async def answer(self, principal, run_id, answer, subject_token):
+    async def answer(self, principal, run_id, answer, subject_token, *, pause_sequence=None):
         await self.get(principal, run_id)
         return self.run
 

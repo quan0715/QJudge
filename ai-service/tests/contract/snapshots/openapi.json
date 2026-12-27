@@ -122,6 +122,56 @@
               }
             ]
           },
+          "parent_run_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Run Id"
+          },
+          "parent_session_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Session Id"
+          },
+          "pending_question": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TaskQuestion"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "result_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Text"
+          },
+          "result_truncated": {
+            "default": false,
+            "title": "Result Truncated",
+            "type": "boolean"
+          },
           "run_id": {
             "format": "uuid",
             "title": "Run Id",
@@ -165,6 +215,18 @@
             "minLength": 1,
             "title": "Answer",
             "type": "string"
+          },
+          "pause_sequence": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pause Sequence"
           }
         },
         "required": [
@@ -1107,6 +1169,37 @@
         "title": "StartRunRequest",
         "type": "object"
       },
+      "TaskQuestion": {
+        "properties": {
+          "input_type": {
+            "title": "Input Type",
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "pause_sequence": {
+            "title": "Pause Sequence",
+            "type": "integer"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question",
+          "options",
+          "input_type",
+          "pause_sequence"
+        ],
+        "title": "TaskQuestion",
+        "type": "object"
+      },
       "TaskRetryRequest": {
         "additionalProperties": false,
         "properties": {
@@ -1897,6 +1990,25 @@
     "/v1/agent-session/tasks": {
       "get": {
         "operationId": "list_agent_tasks_v1_agent_session_tasks_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "results_since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Results Since"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {

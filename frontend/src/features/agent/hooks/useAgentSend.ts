@@ -17,7 +17,7 @@ interface AgentSendOptions {
   reply(text: string): Promise<{ undeliveredMessage: string | null }>;
 }
 
-/** A message is held back unseen for this long while the server is asked for the current run. */
+/** How long a visible draft waits for the current run before moving to the queue. */
 const CHECK_LIMIT_MS = 1_000;
 
 /**
@@ -29,6 +29,8 @@ const CHECK_LIMIT_MS = 1_000;
 export function useAgentSend({ prepare, reply }: AgentSendOptions): {
   send(text: string, whenBusy?: (text: string) => boolean): Promise<boolean>;
   sending: boolean;
+  /** The teacher’s text, including the time before the transport has an optimistic message. */
+  pendingText: string | null;
 } {
   const { t } = useTranslation("agent");
   const { showToast } = useToast();
@@ -39,7 +41,7 @@ export function useAgentSend({ prepare, reply }: AgentSendOptions): {
   const isActive = isRunActive(run);
   const { hold, runCheck } = useAgentSession();
   const settled = useSettledRun();
-  const [sending, setSending] = useState(false);
+  const [pendingText, setPendingText] = useState<string | null>(null);
   const inFlightRef = useRef(false);
 
   const isActiveRef = useRef(isActive);
@@ -61,16 +63,20 @@ export function useAgentSend({ prepare, reply }: AgentSendOptions): {
       const isMessage = !answering && status !== "awaiting-approval";
       if (isMessage && isActive) return whenBusy(text);
       inFlightRef.current = true;
-      setSending(true);
+      setPendingText(text);
       const release = hold();
       try {
         if (isMessage && runCheck.getSnapshot()) {
-          await Promise.race([
-            runCheck.finished(),
-            new Promise((resolve) => setTimeout(resolve, CHECK_LIMIT_MS)),
-          ]);
-          // This page is gone. When another took its place, the text is still in the
-          // input there or comes back to it. Leaving `/agent` drops it with the draft.
+          let timer: ReturnType<typeof setTimeout> | undefined;
+          try {
+            await Promise.race([
+              runCheck.finished(),
+              new Promise((resolve) => (timer = setTimeout(resolve, CHECK_LIMIT_MS))),
+            ]);
+          } finally {
+            clearTimeout(timer);
+          }
+          // If the pane was replaced, give the text back to its original conversation.
           if ((await settled()) === null) return false;
           if (runCheck.getSnapshot() || isActiveRef.current) return whenBusy(text);
         }
@@ -84,27 +90,25 @@ export function useAgentSend({ prepare, reply }: AgentSendOptions): {
           });
           return null;
         });
-        let accepted = metadata !== null;
-        if (metadata !== null) {
-          if (status === "awaiting-approval") return (await reply(text)).undeliveredMessage === null;
-          if (answering) await submitAnswer(text);
-          else accepted = (await sendMessage({ text, metadata })).accepted;
-        }
+        if (metadata === null || isGoneRef.current) return false;
+        if (status === "awaiting-approval") return (await reply(text)).undeliveredMessage === null;
+        if (answering) await submitAnswer(text);
+        else if (!(await sendMessage({ text, metadata })).accepted) return false;
         // Lets the next one through only once the outcome is on screen: until
         // then the run state seen by a click is the old one.
         const outcome = await settled();
-        if (!accepted || !answering) return accepted;
+        if (!answering) return true;
         // submitAnswer resolves either way; only the run state tells how it went.
         // Without one the answer may be lost, so its text stays in the input.
         return outcome !== null && !(outcome.status === "awaiting-answer" && outcome.interactionError);
       } finally {
         inFlightRef.current = false;
-        setSending(false);
+        setPendingText(null);
         release();
       }
     },
     [hold, isActive, prepare, reply, runCheck, sendMessage, settled, showToast, status, submitAnswer, t],
   );
 
-  return { send, sending };
+  return { send, sending: pendingText !== null, pendingText };
 }

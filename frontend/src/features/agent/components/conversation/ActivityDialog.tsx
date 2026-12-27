@@ -12,7 +12,7 @@ import {
 } from "@/shared/ui/kit";
 import { useAgentSession } from "../../contexts/agentSession";
 import { useAgentActivity, type AgentActivity } from "../../contexts/agentActivity";
-import { canRetry, isRunning, needsLogin, needsTeacher } from "../../domain/tasks";
+import { canRetry, isRunning, needsLogin, needsTeacher, reachedStepLimit } from "../../domain/tasks";
 import type { Workspace } from "../../hooks/useWorkspace";
 import styles from "./Activity.module.scss";
 
@@ -109,6 +109,7 @@ export function ActivityDialog({ workspace, switchingDisabled }: Props) {
                       )
                     ) : null}
                   </div>
+                  {reachedStepLimit(task) && <span>{t("problem.stepLimit")}</span>}
                   {needsLogin(task) && <span>{t("tasks.loginAgain")}</span>}
                 </li>
               ))}

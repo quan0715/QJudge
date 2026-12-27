@@ -31,11 +31,13 @@ function isReplyOpen({ messages }: ChatSession): boolean {
 function agentChatRepository(
   base: ChatbotRepository,
   agent: AgentSessionRepository,
+  initial?: Promise<AgentSessionSnapshot>,
 ): ChatbotRepository {
   let shared: Promise<AgentSessionSnapshot> | null = null;
   // Listing asks for the session and its run together; one response holds both.
   // Later calls must not share it, or a finished run could show its old text.
   const open = () => {
+    if (initial) return initial;
     if (!shared) {
       shared = agent.open();
       queueMicrotask(() => {
@@ -109,8 +111,20 @@ export function createAgentCopilotTransport(
   base: ChatbotRepository,
   agent: AgentSessionRepository,
 ): CopilotTransport {
-  const transport = createQJudgeCopilotTransport(agentChatRepository(base, agent), () =>
-    Promise.reject(new Error("Attachments are not supported")),
+  // One server response already contains the session, messages and active run.
+  // Never use a time window: two teachers or two mounts can open in the same tick.
+  const loads = new WeakMap<object, ChatbotRepository>();
+  const transport = createQJudgeCopilotTransport(
+    agentChatRepository(base, agent),
+    () => Promise.reject(new Error("Attachments are not supported")),
+    (identity) => {
+      let source = loads.get(identity);
+      if (!source) {
+        source = agentChatRepository(base, agent, agent.open());
+        loads.set(identity, source);
+      }
+      return source;
+    },
   );
 
   return {

@@ -40,7 +40,7 @@ const over = (runStatus: ChatRunStatus = "completed"): ChatMessage[] => [
   storedMessage(2, "assistant", "看完了", { runId: "run-1", runStatus }),
 ];
 
-async function renderBusy(options: FakeAgentOptions = {}, path = "/agent") {
+async function renderBusy(options: FakeAgentOptions = {}, path = "/agent", beforeRun?: () => Promise<void>) {
   const server = createExamServer();
   vi.stubGlobal("fetch", server.fetch);
   const startRun = vi.fn(async (sessionId: string | number, _text: string, _options?: unknown) =>
@@ -52,6 +52,13 @@ async function renderBusy(options: FakeAgentOptions = {}, path = "/agent") {
     ...options,
     base: { startRun, ...options.base },
   });
+  const readRun = fake.transport.getActiveRun;
+  if (beforeRun && readRun) {
+    vi.spyOn(fake.transport, "getActiveRun").mockImplementationOnce(async (...args) => {
+      await beforeRun();
+      return readRun(...args);
+    });
+  }
   render(
     <MemoryRouter initialEntries={[path]}>
       <ToastProvider>
@@ -218,6 +225,72 @@ describe("a message while the assistant is busy", () => {
     end(fake, over());
     await quiet();
     expect(startRun).not.toHaveBeenCalled();
+  });
+});
+
+describe("immediate feedback before acknowledgement", () => {
+  it("returns a failed message ahead of new text without interrupting an IME composition", async () => {
+    let fail = () => {};
+    const startRun = vi.fn(() => new Promise<ChatRun>((_, reject) => (fail = () => reject(new Error("offline")))));
+    await renderBusy({ activeRun: null, messages: over(), base: { startRun } });
+    type("檢查第三題");
+    enter();
+    expect(input()).toHaveValue("");
+    expect(said()).toEqual(["檢查期中考", "檢查第三題"]);
+    await waitFor(() => expect(startRun).toHaveBeenCalledTimes(1));
+    fireEvent.compositionStart(input());
+    type("ㄍ");
+    await act(async () => fail());
+    await screen.findByRole("alert");
+    expect(input()).toHaveValue("ㄍ");
+    expect(said()).toEqual(["檢查期中考"]);
+    type("改成單選");
+    fireEvent.compositionEnd(input());
+    await waitFor(() => expect(input()).toHaveValue("檢查第三題\n\n改成單選"));
+    expect(startRun).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows one selected answer until the server refuses it, then allows a retry", async () => {
+    let fail = () => {};
+    const submitRunAnswer = vi.fn(() => new Promise<ChatRun>((_, reject) => (fail = () => reject(new Error("offline")))));
+    await renderBusy({
+      activeRun: agentRun("awaiting_user_answer", {
+        questionPayload: { question: "哪一份？", input_type: "choice", options: ["期中考", "期末考"] },
+      }),
+      base: { submitRunAnswer },
+    });
+    const choice = await screen.findByRole("button", { name: "期中考" });
+    fireEvent.click(choice);
+    fireEvent.click(choice);
+    expect(choice).toHaveAttribute("aria-busy", "true");
+    expect(choice).toBeDisabled();
+    expect(said()).toEqual(["檢查期中考", "期中考"]);
+    await waitFor(() => expect(submitRunAnswer).toHaveBeenCalledExactlyOnceWith("run-1", "期中考"));
+    await act(async () => fail());
+    await waitFor(() => expect(choice).toBeEnabled());
+    expect(choice).not.toHaveAttribute("aria-busy");
+    expect(said()).toEqual(["檢查期中考"]);
+  });
+
+  it("shows the review comment once and restores it in front of a new draft when refused", async () => {
+    let fail = () => {};
+    const submitDecisions = vi.fn(() => new Promise<ChatRun>((_, reject) => (fail = () => reject(new Error("offline")))));
+    const { fake } = await renderRunning({ agent: { submitDecisions } });
+    act(() =>
+      fake.stream.callbacks?.onAwaitingApproval?.(
+        { actionRequests: [{ name: "qjudge_grading", args: { action: "publish" } }] },
+        7,
+      ),
+    );
+    await say("先不要");
+    expect(input()).toHaveValue("");
+    await waitFor(() => expect(submitDecisions).toHaveBeenCalledTimes(1));
+    expect(said()).toEqual(["檢查期中考", "先不要"]);
+    type("先看第一題");
+    await act(async () => fail());
+    await waitFor(() => expect(input()).toHaveValue("先不要\n\n先看第一題"));
+    expect(said()).toEqual(["檢查期中考"]);
+    expect(submitDecisions).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -493,26 +566,21 @@ it("saves the open question before a waiting message goes out", async () => {
 });
 
 describe("a message typed before the current run is known", () => {
-  /** The first load asks three times; the last time is for the run. */
-  async function renderUnknown(options: FakeAgentOptions, answer: (open: () => Promise<AgentSessionSnapshot>) => Promise<AgentSessionSnapshot>) {
-    const real = createFakeAgent({ messages: over(), activeRun: null, ...options });
-    let calls = 0;
-    const open = () => {
-      calls += 1;
-      return calls === 3 ? answer(real.repository.open) : real.repository.open();
-    };
-    return { real, ...(await renderBusy({ messages: over(), activeRun: null, ...options, agent: { open } })) };
+  /** Hold the run check itself, independent of how many requests supply the initial snapshot. */
+  function renderUnknown(options: FakeAgentOptions, beforeRun: () => Promise<void>) {
+    return renderBusy({ messages: over(), activeRun: null, ...options }, "/agent", beforeRun);
   }
 
   it("goes out after a quick answer without ever standing there as waiting", async () => {
     let release = () => {};
     const held = new Promise<void>((resolve) => (release = resolve));
-    const { startRun } = await renderUnknown({}, (open) => held.then(open));
+    const { startRun } = await renderUnknown({}, () => held);
     await say("下一件事");
     await quiet();
     expect(startRun).not.toHaveBeenCalled();
     expect(takeBack()).not.toBeInTheDocument();
-    expect(input()).toHaveValue("下一件事");
+    expect(input()).toHaveValue("");
+    expect(said()).toEqual(["檢查期中考", "下一件事"]);
     await act(async () => release());
     await waitFor(() => expect(startRun).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(input()).toHaveValue(""));
@@ -524,7 +592,7 @@ describe("a message typed before the current run is known", () => {
   it("waits on screen when the answer takes long", async () => {
     let release = () => {};
     const held = new Promise<void>((resolve) => (release = resolve));
-    const { startRun } = await renderUnknown({}, (open) => held.then(open));
+    const { startRun } = await renderUnknown({}, () => held);
     await say("下一件事");
     await waitFor(() => expect(takeBack()).toBeInTheDocument(), RECONNECT);
     expect(input()).toHaveValue("");
@@ -546,9 +614,7 @@ describe("a message typed before the current run is known", () => {
     let release = () => {};
     const held = new Promise<void>((resolve) => (release = resolve));
     const submitRunAnswer = vi.fn();
-    const { startRun } = await renderUnknown({ activeRun: question, base: { submitRunAnswer } }, (open) =>
-      held.then(open),
-    );
+    const { startRun } = await renderUnknown({ activeRun: question, base: { submitRunAnswer } }, () => held);
     await say("下一件事");
     await act(async () => release());
     expect(await screen.findByText("哪一份？")).toBeInTheDocument();
@@ -843,7 +909,8 @@ describe("a press that ends a composition while a message is held back", () => {
     await tap();
     await waitFor(() => expect(startRun).toHaveBeenCalledTimes(1));
     await quiet();
-    expect(input()).toHaveValue("自己的話");
+    expect(input()).toHaveValue("");
+    expect(said().filter((text) => text === "自己的話")).toHaveLength(1);
     await act(async () => arrive(agentRun("running", { id: "run-9", lastEventSeq: 0 })));
     await waitFor(() => expect(input()).toHaveValue("下一件事"));
   });

@@ -1,6 +1,7 @@
 import { useCallback, useLayoutEffect, useRef } from "react";
 import {
   reduceCopilotEvent,
+  type CopilotRequestOptions,
   type CopilotRun,
   type CopilotRunState,
   type CopilotSessionSummary,
@@ -328,7 +329,7 @@ export function useCopilotRunSubscription(
   );
 
   const restoreRun = useCallback(
-    async (sessionId: string, revision: number, freshSnapshot = false) => {
+    async (sessionId: string, revision: number, freshSnapshot = false, load?: CopilotRequestOptions) => {
       if (!enabledRef.current) return;
       const ownershipEpoch = ownershipEpochRef.current;
       const summaryRunId = sessionsRef.current.find(
@@ -358,7 +359,7 @@ export function useCopilotRunSubscription(
         return;
       }
       try {
-        const run = await transport.getActiveRun(sessionId);
+        const run = load ? await transport.getActiveRun(sessionId, load) : await transport.getActiveRun(sessionId);
         if (
           !enabledRef.current ||
           ownershipEpoch !== ownershipEpochRef.current ||

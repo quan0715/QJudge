@@ -195,6 +195,7 @@
     }
   },
   "problem": {
+    "stepLimit": "工作步驟過多，這次沒能完成。",
     "loadFailed": "對話載入失敗",
     "replaced": "對話已在其他裝置重新開始",
     "disconnected": "連線中斷",
@@ -231,6 +232,9 @@
     }
   },
   "tasks": {
+    "details": "查看內容",
+    "readMore": "看完整回覆",
+    "answer": "回覆這個問題",
     "tasks": "小米的任務",
     "preferences": "偏好設定",
     "loginAgain": "授權已過期，請重新登入後再試一次。",

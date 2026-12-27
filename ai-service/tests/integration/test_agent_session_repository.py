@@ -12,6 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from application.agent_policy import usage
+from application.agent_tasks import AgentTaskService, task_context
 from application.agent_session_service import AgentSessionService
 from application.run_service import RunService, StaleApproval
 from application.session_service import SessionBusy
@@ -393,3 +394,57 @@ async def test_two_decisions_in_one_run_are_both_kept(
     assert (await service.open(teacher)).messages[-1].metadata[
         "approval_history"
     ] == history
+
+
+async def test_task_result_is_available_to_its_parent_and_followup_only(
+    service, uow_factory, session_factory, teacher, other_teacher,
+) -> None:
+    main = (await service.open(teacher)).session
+    parent_run = uuid4()
+    task = Session(
+        id=uuid4(), owner=teacher, title="驗題", kind=SessionKind.TASK,
+        context=task_context("verify", main.id, parent_run, None, "example"),
+    )
+    async with uow_factory() as uow:
+        await uow.sessions.create(task)
+    now = datetime.now(UTC)
+    completed = _run(task.id, "completed", now)
+    followup = _run(main.id, "queued", now)
+    answer = "第 2 題漏了空陣列邊界。"
+    async with session_factory.begin() as db:
+        db.add_all([completed, followup])
+        await db.flush()
+        db.add_all([
+            MessageRow(session_id=task.id, run_id=completed.run_id, ordinal=2,
+                       role="assistant", content=answer),
+            MessageRow(session_id=main.id, run_id=followup.run_id, ordinal=1,
+                       role="user", content="那要怎麼補？"),
+        ])
+    tasks = AgentTaskService(uow_factory, None, None)
+    assert await tasks.list_tasks(other_teacher) == []
+    item, = await tasks.list_tasks(teacher)
+    assert (item.parent_session_id, item.parent_run_id) == (main.id, parent_run)
+    assert item.result_text == answer and not item.result_truncated
+    cached, = await tasks.list_tasks(teacher, results_since=item.updated_at)
+    assert cached.result_text is None and cached.run_id == item.run_id
+    store = SqlAlchemyWorkerRunStore(session_factory, dispatcher=None)
+    claim = await store.claim_for_execution(followup.run_id)
+    assert answer in claim.prompt and claim.prompt.endswith("那要怎麼補？")
+    async with uow_factory() as uow:
+        assert not await uow.sessions.agent_tasks(teacher, parent_session_id=uuid4(), preview=True)
+        original, = await uow.messages.list_page(main.id, before=None, limit=2)
+        assert original.content == "那要怎麼補？"
+
+    # A subsequent pause replaces the old answer; internal state must not leak.
+    paused = _run(task.id, "awaiting_user_answer", now + timedelta(seconds=1))
+    paused.last_sequence = 8
+    paused.pause_payload = {"question": "保留原題？", "options": ["是", "否"],
+                            "input_type": "choice", "internal": "private"}
+    async with session_factory.begin() as db:
+        db.add(paused)
+    current, = await tasks.list_tasks(teacher, results_since=item.updated_at)
+    assert current.run_id == paused.run_id and current.result_text is None
+    assert current.pending_question == {
+        "question": "保留原題？", "options": ["是", "否"], "input_type": "choice",
+        "pause_sequence": paused.last_sequence,
+    }

@@ -4,7 +4,7 @@ import type { CopilotSuggestion } from "@copilot";
 import { IconButton, Notebook } from "@popcornt/ui";
 import { StopFilled } from "@/shared/ui/kit/StudentIcons";
 import { Add, ArrowRight, ArrowUpRight, Button, TextArea } from "@/shared/ui/kit";
-import { useAgentDraft, useAgentInputFocus } from "../../contexts/agentSession";
+import { useAgentDraft, useAgentInputFocus, useAgentSession } from "../../contexts/agentSession";
 import { useArrivedComment } from "../../hooks/useArrivedComment";
 import { useReturnedText } from "../../hooks/useReturnedText";
 import { SETTLE_MS } from "../../hooks/usePanes";
@@ -26,7 +26,7 @@ interface AgentComposerProps {
   /** When the input last took the focus without the teacher going there. */
   movedAtRef: RefObject<number>;
   canSend: boolean;
-  /** The text stays in the input unless this resolves to true. `onQueued` is called as soon as it begins to wait. */
+  /** The draft is restored on failure unless the queue has taken it. `onQueued` is called as soon as it begins to wait. */
   onSend(text: string, onQueued: () => void): Promise<boolean>;
   /** A run is active, including when it waits for a review or an answer. */
   running: boolean;
@@ -56,6 +56,7 @@ export function AgentComposer({
 }: AgentComposerProps) {
   const { t } = useTranslation("agent");
   const [draft, setDraft] = useAgentDraft();
+  const { returned, unconfirmedRef } = useAgentSession();
   const [more, setMore] = useState(false);
   useArrivedComment();
   const inputFocusRef = useAgentInputFocus();
@@ -83,27 +84,31 @@ export function AgentComposer({
       inputFocusRef.current = { start: input.selectionStart, end: input.selectionEnd };
     };
   }, [inputFocusRef, inputRef, movedAtRef]);
-  // Counted, as a second submit is refused while the first is still on its way.
-  const [submits, setSubmits] = useState(0);
-  const returnedText = useReturnedText(inputRef, submits > 0);
+  const submittingRef = useRef(false);
+  const [submitting, setSubmitting] = useState(false);
+  const returnedText = useReturnedText(inputRef, submitting);
 
   const submit = async () => {
     // A second press can still be meant for the decision that was here before.
-    if (!ready || performance.now() - movedAtRef.current < SETTLE_MS) return;
-    let isTaken = false;
-    // Only once: a text that began to wait can be back in the input by the end.
-    const take = () => {
-      if (isTaken) return;
-      isTaken = true;
-      setMore(false);
-      // Keeps what was typed since.
-      setDraft((current) => (current === draft ? "" : current));
-    };
-    setSubmits((count) => count + 1);
+    if (submittingRef.current || !ready || performance.now() - movedAtRef.current < SETTLE_MS) return;
+    submittingRef.current = true;
+    setSubmitting(true);
+    setMore(false);
+    setDraft("");
+    let queued = false;
+    let accepted = false;
     try {
-      if (await onSend(text, take)) take();
+      accepted = await onSend(text, () => {
+        queued = true;
+      });
     } finally {
-      setSubmits((count) => count - 1);
+      // The queue owns its own rollback. Other failures follow the draft across
+      // pane changes and wait for any composition in the new text to finish.
+      // On an ambiguous review response, use the exact submitted comment so
+      // a reload can retract just that prefix if the server did receive it.
+      if (!accepted && !queued) returned.add(unconfirmedRef.current ? text : draft);
+      submittingRef.current = false;
+      setSubmitting(false);
     }
   };
 
@@ -221,6 +226,7 @@ export function AgentComposer({
             type={showStop ? "button" : "submit"}
             kind="primary"
             label={t(showStop ? "stop" : "send")}
+            aria-busy={sending || undefined}
             disabled={showStop ? !canStop : !ready}
             onClick={(event) => {
               if (!showStop) return;

@@ -61,9 +61,23 @@ class AgentTask:
     page_context: dict[str, Any] | None = None
     summary: str = ""
     error_code: str | None = None
+    parent_session_id: UUID | None = None
+    parent_run_id: UUID | None = None
+    result_text: str | None = None
+    result_truncated: bool = False
+    pending_question: dict[str, Any] | None = None
 
 
-def task_context(kind, parent_session_id, parent_run_id, page_context, fingerprint):
+class InvalidTaskTarget(ValueError):
+    pass
+
+
+def _selected_contest(page_context):
+    segments = (page_context or {}).get("segments", [])
+    return next((s["ids"].get("contest_id") for s in segments if s["type"] == "contest"), None)
+
+
+def task_context(kind, parent_session_id, parent_run_id, page_context, fingerprint, target=None):
     """Tasks may propose exam changes. Never publish or apply grades in this channel."""
     from infrastructure.agent.approval_policy import WRITE_ACTIONS
 
@@ -84,9 +98,9 @@ def task_context(kind, parent_session_id, parent_run_id, page_context, fingerpri
         policy["qjudge_grading"]["deny_actions"].extend(["list_answers", "question_detail", "dashboard"])
     # Pin the selected exam in the original run manifest so neither an edited
     # approval nor a later change to the teacher's workspace can switch papers.
-    segments = (page_context or {}).get("segments", [])
-    contest_id = next((s["ids"].get("contest_id") for s in segments if s["type"] == "contest"), None)
-    policy["task_scope"] = {"contest_id": contest_id, "kind": kind}
+    policy["task_scope"] = {"contest_id": _selected_contest(page_context) or target, "kind": kind}
+    if kind == "verify":
+        policy["task_scope"]["direct_verify"] = True
     return {
         "agent_task": {
             "kind": kind, "parent_session_id": str(parent_session_id),
@@ -108,9 +122,11 @@ class AgentTaskService:
         self._credentials = credentials
         self._dispatcher = dispatcher
 
-    async def list_tasks(self, principal: Principal) -> list[AgentTask]:
+    async def list_tasks(
+        self, principal: Principal, *, results_since: datetime | None = None,
+    ) -> list[AgentTask]:
         async with self._uow_factory() as uow:
-            return await uow.sessions.agent_tasks(principal)
+            return await uow.sessions.agent_tasks(principal, include_results=True, results_since=results_since)
 
     @staticmethod
     async def _task(uow, principal, session_id, *, lock=False):
@@ -153,15 +169,26 @@ class AgentTaskService:
         return parent, context
 
     async def delegate(
-        self, command, lease_key, trace, kind: str, instruction: str,
+        self, command, lease_key, trace, kind: str, instruction: str, *, contest_id: str | None = None,
     ) -> AgentTask:
         async with self._uow_factory() as uow:
             parent, context = await self._source(uow, command, lease_key)
             # Replaying the same tool call in a resumed parent must be harmless,
             # while distinct instructions can run side by side.
             identity = ["delegate", str(command.run_id), kind, instruction.strip()]
+            selected = _selected_contest(context)
+            target = None
+            if contest_id is not None:
+                if selected and selected != contest_id:
+                    raise InvalidTaskTarget("Requested exam differs from the selected exam")
+                if not selected:
+                    try:
+                        target = str(UUID(contest_id))
+                    except ValueError as exc:
+                        raise InvalidTaskTarget("Invalid exam identifier") from exc
+                    identity.append(target)
             task, created = await self._start(
-                uow, parent, command.run_id, kind, instruction, identity, context,
+                uow, parent, command.run_id, kind, instruction, identity, context, target,
             )
         if created:
             await self._dispatch(task, lease_key, trace)
@@ -170,9 +197,11 @@ class AgentTaskService:
     async def recent(self, command, lease_key):
         async with self._uow_factory() as uow:
             parent, _ = await self._source(uow, command, lease_key)
-            return await uow.sessions.agent_tasks(parent.owner, limit=8, preview=True)
+            return await uow.sessions.agent_tasks(
+                parent.owner, parent_session_id=parent.id, limit=8, preview=True,
+            )
 
-    async def _start(self, uow, parent, run_id, kind, instruction, identity, page_context):
+    async def _start(self, uow, parent, run_id, kind, instruction, identity, page_context, target):
         from application.agent_policy import check_budget
 
         instruction = instruction.strip()
@@ -180,7 +209,7 @@ class AgentTaskService:
             raise ValueError("Invalid task kind or instruction")
         owner = parent.owner
         session_id = _key(["qjudge-task-v1", owner.issuer, owner.subject, identity])
-        fingerprint = str(_key([kind, instruction, page_context]))
+        fingerprint = str(_key([kind, instruction, page_context] + ([target] if target else [])))
         existing = await uow.sessions.get_for_owner(owner, session_id)
         if existing is not None:
             if (existing.kind != SessionKind.TASK or
@@ -190,7 +219,7 @@ class AgentTaskService:
         await check_budget(uow.session, owner)
         session = await uow.sessions.create(Session(
             id=session_id, owner=owner, kind=SessionKind.TASK,
-            context=task_context(kind, parent.id, run_id, page_context, fingerprint),
+            context=task_context(kind, parent.id, run_id, page_context, fingerprint, target),
             title=task_title(kind, instruction),
         ))
         return await self._enqueue(uow, session, instruction, "start"), True

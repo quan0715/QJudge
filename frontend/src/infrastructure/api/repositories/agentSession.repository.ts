@@ -107,6 +107,16 @@ export interface AgentTask {
   updated_at: string;
   page_context?: PageContext | null;
   error_code?: string | null;
+  parent_session_id?: string | null;
+  parent_run_id?: string | null;
+  result_text?: string | null;
+  result_truncated?: boolean;
+  pending_question?: {
+    question: string;
+    options?: string[] | null;
+    input_type: "text" | "choice";
+    pause_sequence: number;
+  } | null;
 }
 
 export interface AgentPreferences {
@@ -123,9 +133,17 @@ const localErrors = { suppressGlobalError: true };
 const taskUrl = (id: string) => tasksUrl + (/^[a-zA-Z0-9_-]+$/.test(id) ? id : "invalid") + "/";
 
 export const agentActivityRepository = {
-  async list() {
-    const result = await requestAiJson<{ tasks: AgentTask[] }>(httpClient.get(tasksUrl, localErrors), "無法讀取任務");
+  async list(resultsSince?: string) {
+    const url = resultsSince ? tasksUrl + "?results_since=" + encodeURIComponent(resultsSince) : tasksUrl;
+    const result = await requestAiJson<{ tasks: AgentTask[] }>(httpClient.get(url, localErrors), "無法讀取任務");
     return result.tasks ?? [];
+  },
+  async answer(runId: string, answer: string, pauseSequence: number) {
+    await requestAiJson<BackendRun>(
+      httpClient.post(AI_BASE + "/runs/" + encodeURIComponent(runId) + "/answer/", {
+        answer, pause_sequence: pauseSequence,
+      }, localErrors), "無法送出回答",
+    );
   },
   retry(id: string, requestId: string) {
     return requestAiJson<AgentTask>(httpClient.post(taskUrl(id) + "retry/", {

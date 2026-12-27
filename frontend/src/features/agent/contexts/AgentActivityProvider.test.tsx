@@ -9,9 +9,9 @@ import agentSessionRepository, {
   agentActivityRepository as api,
   type AgentTask,
 } from "@/infrastructure/api/repositories/agentSession.repository";
-import { createFakeAgent, storedMessage } from "../__stories__/agentConversation.fixtures";
+import { createFakeAgent, SESSION_ID, storedMessage } from "../__stories__/agentConversation.fixtures";
 import { createExamServer } from "../__stories__/examServer.fixtures";
-import { taskSearch } from "../domain/tasks";
+import { taskReplies, taskSearch } from "../domain/tasks";
 import AgentScreen from "../screens/AgentScreen";
 import { AgentCopilotProvider } from "./AgentCopilotProvider";
 import { AgentActivityProvider } from "./AgentActivityProvider";
@@ -203,4 +203,79 @@ it("shows how to recover when the task authorization expired", async () => {
   const tasks = within(await screen.findByRole("dialog"));
   expect(await tasks.findByText(/授權已過期/)).toBeVisible();
   expect(tasks.getByRole("button", { name: "再試一次" })).toBeEnabled();
+});
+
+it("restores completed answers inline, keeps them through incremental polls and isolates new runs", async () => {
+  const finished = { ...task, parent_session_id: SESSION_ID, result_text: "Use **recursion** here." };
+  const other = { ...finished, parent_session_id: "earlier", session_id: "other", result_text: "old thread" };
+  vi.mocked(api.list).mockResolvedValueOnce([finished, other])
+    .mockResolvedValueOnce([{ ...finished, result_text: undefined }])
+    .mockResolvedValue([{ ...finished, status: "running", run_id: "next", result_text: undefined }]);
+  const client = open();
+  expect(await screen.findByText("recursion")).toBeVisible();
+  expect(screen.queryByText("old thread")).toBeNull();
+  fireEvent.change(input(), { target: { value: "在主對話繼續寫" } });
+  const queryKey = ["xiaomi", "7", "tasks"];
+  await act(async () => { await client.refetchQueries({ queryKey }); });
+  expect(api.list).toHaveBeenLastCalledWith(task.updated_at);
+  expect(client.getQueryData(queryKey)).toMatchObject([{ result_text: finished.result_text }]);
+  expect(screen.getAllByText("recursion")).toHaveLength(1);
+  await act(async () => { await client.refetchQueries({ queryKey }); });
+  await waitFor(() => expect(screen.queryByText("recursion")).toBeNull());
+  expect(input()).toHaveValue("在主對話繼續寫");
+});
+
+it("answers a background choice once without interrupting the main draft", async () => {
+  const waiting: AgentTask = {
+    ...task, parent_session_id: SESSION_ID, status: "awaiting_user_answer",
+    pending_question: { question: "要翻譯哪一題？", input_type: "choice", options: ["第 1 題", "第 2 題"], pause_sequence: 12 },
+  };
+  vi.mocked(api.list).mockResolvedValueOnce([waiting])
+    .mockResolvedValue([{ ...task, parent_session_id: SESSION_ID, result_text: "A stack" }]);
+  const answer = vi.spyOn(api, "answer").mockResolvedValue();
+  open();
+  const choice = await screen.findByRole("button", { name: "第 2 題" });
+  fireEvent.change(input(), { target: { value: "接著出題" } });
+  fireEvent.click(choice);
+  fireEvent.click(choice);
+  expect(await screen.findByText("A stack")).toBeVisible();
+  expect(answer).toHaveBeenCalledTimes(1);
+  expect(answer).toHaveBeenCalledWith(task.run_id, "第 2 題", 12);
+  expect(screen.queryByText("要翻譯哪一題？")).toBeNull();
+  expect(input()).toHaveValue("接著出題");
+});
+
+it("keeps a failed text answer available for retry, then shows a friendly step-limit notice", async () => {
+  const waiting: AgentTask = {
+    ...task, parent_session_id: SESSION_ID, status: "awaiting_user_answer",
+    pending_question: { question: "翻成哪一種語言？", input_type: "text", pause_sequence: 6 },
+  };
+  vi.mocked(api.list).mockResolvedValue([waiting]);
+  const answer = vi.spyOn(api, "answer").mockRejectedValueOnce(new Error("network")).mockResolvedValue();
+  open();
+  const reply = await screen.findByRole("textbox", { name: "回覆這個問題" });
+  fireEvent.change(reply, { target: { value: "英文" } });
+  fireEvent.click(screen.getByRole("button", { name: "回覆這個問題" }));
+  expect(await screen.findByRole("alert")).toBeVisible();
+  expect(screen.getByRole("textbox", { name: "回覆這個問題" })).toHaveValue("英文");
+  vi.mocked(api.list).mockResolvedValue([{ ...task, parent_session_id: SESSION_ID, status: "failed", error_code: "AGENT_STEP_LIMIT" }]);
+  fireEvent.click(screen.getByRole("button", { name: "回覆這個問題" }));
+  expect(await screen.findByText(i18n.getFixedT("zh-TW", "agent")("problem.stepLimit"))).toBeVisible();
+  expect(answer).toHaveBeenLastCalledWith(task.run_id, "英文", 6);
+});
+
+it("anchors each answer once, even when older messages restore delegation tools", () => {
+  const text = "The first item is removed first.";
+  const messages = [
+    { id: "first", role: "assistant" as const, createdAt: new Date(task.created_at), parts: [] },
+    { id: "second", role: "user" as const, createdAt: new Date(Date.parse(task.updated_at) + 1000), parts: [] },
+  ];
+  const done = { ...task, result_text: text };
+  const rows = taskReplies(messages, [[task.session_id], []], [done, done], SESSION_ID);
+  expect(rows.get(0)).toMatchObject([{ text }]);
+  expect(rows.has(1)).toBe(false);
+  const delivered = { ...messages[0], parts: [{ type: "text" as const, text }] };
+  expect(taskReplies([delivered], [[task.session_id]], [done], SESSION_ID).size).toBe(0);
+  const internal = { ...task, result_text: "## SESSION INTENT\nprivate\n## SUMMARY\nnotes\n## NEXT STEPS\nmore" };
+  expect(taskReplies(messages, [[task.session_id], []], [internal], SESSION_ID).get(0)?.[0].text).toBe("");
 });

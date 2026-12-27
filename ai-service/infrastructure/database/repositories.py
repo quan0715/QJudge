@@ -6,10 +6,11 @@ without blocking artifact FK checks. DELETE acquires its stronger lock itself.
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any
 from uuid import UUID, uuid4
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import case, delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -40,6 +41,7 @@ from .models import (
 )
 
 _STREAM_TAIL_MAX_CHARS = 4096
+_TASK_RESULT_CHARS = 16_000
 _TERMINAL_EVENT_TYPES = frozenset(
     {"run_completed", "run_failed", "run_cancelled"}
 )
@@ -357,6 +359,8 @@ class SqlAlchemySessionRepository:
     async def agent_tasks(
         self, principal: Principal, *, session_id: UUID | None = None,
         run_id: UUID | None = None, limit: int = 100, preview: bool = False,
+        parent_session_id: UUID | None = None, include_results: bool = False,
+        results_since: datetime | None = None,
     ):
         """Read one latest run per task, never matching an ordinary chat's context."""
         from application.agent_tasks import AgentTask, task_title
@@ -380,15 +384,35 @@ class SqlAlchemySessionRepository:
         )
         if session_id is not None:
             query = query.where(SessionRow.session_id == session_id)
-        if preview:
-            text = (select(func.left(MessageRow.content, 320))
+        if parent_session_id is not None:
+            query = query.where(
+                SessionRow.context["agent_task"]["parent_session_id"].as_string() == str(parent_session_id)
+            )
+        if preview or include_results:
+            # Read only a finished assistant message, never tool traces or drafts.
+            # The extra character tells the UI when it needs a link to the full answer.
+            size = _TASK_RESULT_CHARS + 1 if include_results else 320
+            text = (select(func.left(MessageRow.content, size))
                     .where(MessageRow.run_id == RunRow.run_id, MessageRow.role == "assistant")
                     .order_by(MessageRow.ordinal.desc()).limit(1).scalar_subquery())
-            query = query.add_columns(text)
+            wanted = RunRow.status == RunStatus.COMPLETED.value
+            if results_since is not None:
+                wanted &= RunRow.updated_at > results_since
+            query = query.add_columns(case((wanted, text)))
         query = query.order_by(RunRow.updated_at.desc(), SessionRow.session_id).limit(limit)
         items = []
         for session, run, *extra in (await self._db_session.execute(query)).all():
             meta = session.context["agent_task"]
+            result = extra[0] if include_results else None
+            question = None
+            if include_results and run.status == RunStatus.AWAITING_USER_ANSWER.value:
+                pause = run.pause_payload or {}
+                question = {
+                    "question": pause.get("question", ""),
+                    "options": pause.get("options", []),
+                    "input_type": pause.get("input_type", "text"),
+                    "pause_sequence": run.last_sequence,
+                }
             items.append(AgentTask(
                 session_id=session.session_id, run_id=run.run_id,
                 kind=meta["kind"], title=task_title(meta["kind"], session.title),
@@ -396,7 +420,12 @@ class SqlAlchemySessionRepository:
                 created_at=session.created_at, updated_at=run.updated_at,
                 error_code=run.error_code,
                 page_context=meta.get("page_context"),
-                summary=(extra[0] or "") if extra and run.status == RunStatus.COMPLETED.value else "",
+                summary=(extra[0] or "") if preview else "",
+                parent_session_id=UUID(meta["parent_session_id"]) if meta.get("parent_session_id") else None,
+                parent_run_id=UUID(meta["parent_run_id"]) if meta.get("parent_run_id") else None,
+                result_text=result[:_TASK_RESULT_CHARS] if result is not None else None,
+                result_truncated=bool(result and len(result) > _TASK_RESULT_CHARS),
+                pending_question=question,
             ))
         return items
 
