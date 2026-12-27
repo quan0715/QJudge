@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useInterval } from "@/shared/hooks/useInterval";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ContestDetail } from "@/core/entities/contest.entity";
 import { formatDateTime } from "@/i18n/dateUtils";
@@ -36,11 +37,7 @@ export function ExamClock({ contest, variant }: Props) {
   const state = examClockState(contest.status, startMs, endMs, now);
   const ticking = state.kind === "countdown" || state.kind === "running";
 
-  useEffect(() => {
-    if (!ticking) return;
-    const timer = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(timer);
-  }, [ticking]);
+  useInterval(() => setNow(Date.now()), ticking ? 1000 : null);
 
   const time = (ms: number) =>
     ms > DAY_MS ? formatExamDuration(Math.ceil(ms / 60_000), t) : formatCountdown(ms);

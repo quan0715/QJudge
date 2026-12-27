@@ -34,6 +34,7 @@ import { useIntegrityCaptureRegistration, useRequiredIntegrityUploadOwner } from
 import { useLiveMonitoring } from "../contexts/LiveMonitoringContext";
 import type { IntegrityCaptureState } from "@/core/entities/examIntegrity.entity";
 import { isIntegrityAttemptActive, requiresAnticheatPolicyConfig } from "./examMonitoringPolicy";
+import { useExamRouteGuard } from "./useExamRouteGuard";
 
 interface ExamModeWrapperProps {
   contestId: string;
@@ -63,7 +64,6 @@ const ExamModeWrapper: React.FC<ExamModeWrapperProps> = ({
   const { classroomId } = useParams<{ classroomId?: string }>();
   const containerRef = useRef<HTMLDivElement>(null);
   const lastBlockedActionToastAt = useRef<number>(0);
-  const lastAllowedExamPathRef = useRef<string | null>(null);
   const [fullscreenAdapter] = useState(createFullscreenAdapter);
   const { showToast } = useToast();
   const [streamAdapter] = useState(createStreamAdapter);
@@ -317,33 +317,6 @@ const ExamModeWrapper: React.FC<ExamModeWrapperProps> = ({
     [showToast],
   );
 
-  const isAllowedExamRoute = useCallback(
-    (pathname: string) => {
-      const normalizedPath = pathname.replace(/\/+$/, "");
-      const standaloneContestPath = `/contest/${contestId}`;
-      if (
-        normalizedPath === standaloneContestPath ||
-        normalizedPath.startsWith(`${standaloneContestPath}/`)
-      ) {
-        return true;
-      }
-
-      if (classroomId) {
-        const classroomContestPath = getClassroomContestDashboardPath(
-          classroomId,
-          contestId,
-        );
-        return (
-          normalizedPath === classroomContestPath ||
-          normalizedPath.startsWith(`${classroomContestPath}/`)
-        );
-      }
-
-      return false;
-    },
-    [classroomId, contestId],
-  );
-
   const recordForbiddenRouteAttempt = useCallback(
     (targetPath: string) => {
       void integrity.emit({
@@ -358,101 +331,11 @@ const ExamModeWrapper: React.FC<ExamModeWrapperProps> = ({
     },
     [integrity],
   );
-
-  const getExamFallbackPath = useCallback(() => {
-    return (
-      lastAllowedExamPathRef.current ||
-      (classroomId
-        ? `${getClassroomContestDashboardPath(classroomId, contestId)}/solve`
-        : `/contest/${contestId}`)
-    );
-  }, [classroomId, contestId]);
-
-  useEffect(() => {
-    if (
-      !effectiveMonitoringEnabled ||
-      examStatus !== "in_progress" ||
-      !precheckPassed
-    ) {
-      lastAllowedExamPathRef.current = null;
-      return;
-    }
-
-    const currentPath = `${location.pathname}${location.search}${location.hash}`;
-    if (isAllowedExamRoute(location.pathname)) {
-      lastAllowedExamPathRef.current = currentPath;
-      return;
-    }
-
-    recordForbiddenRouteAttempt(currentPath);
-
-    const fallbackPath = getExamFallbackPath();
-    if (fallbackPath && currentPath !== fallbackPath) {
-      navigate(fallbackPath, { replace: true });
-    }
-  }, [
-    effectiveMonitoringEnabled,
-    examStatus,
-    getExamFallbackPath,
-    isAllowedExamRoute,
-    location.hash,
-    location.pathname,
-    location.search,
-    navigate,
-    precheckPassed,
+  useExamRouteGuard({
+    contestId,
+    active: effectiveMonitoringEnabled && examStatus === "in_progress" && precheckPassed,
     recordForbiddenRouteAttempt,
-  ]);
-
-  useEffect(() => {
-    if (
-      !effectiveMonitoringEnabled ||
-      examStatus !== "in_progress" ||
-      !precheckPassed
-    ) {
-      return;
-    }
-
-    const handleDocumentClick = (event: MouseEvent) => {
-      if (event.defaultPrevented) return;
-      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      const target = event.target;
-      if (!(target instanceof Element)) return;
-      const anchor = target.closest("a[href]");
-      if (!(anchor instanceof HTMLAnchorElement)) return;
-      if (anchor.target && anchor.target !== "_self") return;
-
-      let url: URL;
-      try {
-        url = new URL(anchor.href, window.location.href);
-      } catch {
-        return;
-      }
-      const targetPath = `${url.pathname}${url.search}${url.hash}`;
-      if (url.origin === window.location.origin && isAllowedExamRoute(url.pathname)) {
-        return;
-      }
-
-      event.preventDefault();
-      recordForbiddenRouteAttempt(targetPath);
-      const fallbackPath = getExamFallbackPath();
-      if (fallbackPath) {
-        navigate(fallbackPath, { replace: true });
-      }
-    };
-
-    document.addEventListener("click", handleDocumentClick, true);
-    return () => {
-      document.removeEventListener("click", handleDocumentClick, true);
-    };
-  }, [
-    effectiveMonitoringEnabled,
-    examStatus,
-    getExamFallbackPath,
-    isAllowedExamRoute,
-    navigate,
-    precheckPassed,
-    recordForbiddenRouteAttempt,
-  ]);
+  });
 
   const [isRequestingScreenShare, setIsRequestingScreenShare] = useState(false);
   const [isRequestingWebcam, setIsRequestingWebcam] = useState(false);

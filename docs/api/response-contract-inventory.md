@@ -4,9 +4,10 @@
 
 ## 遷移狀態
 
-- 已有契約：users/auth/action-links；results、grade appeals；all-answers 僅 projection=grading 的成功資料已包裝。
+- users/auth/action-links、課堂、成績簿、成績申訴和考試作答的應用程式 JSON 已使用統一契約。
+- 網頁與 MCP 批改工具使用 `{data, meta}` 和 `{errors, meta}`。grading-unit 的 GET 使用此契約。AI 助教的 POST、草稿、送出、驗證與匯出維持工具協定。
 - A 課堂：19 個 JSON method/action 已人工對照；CSV 匯出排除。本批直接統一為 `{data, meta}`／`{errors, meta}`，前端、MCP、CLI 同步更新，不提供舊格式相容。
-- B–F：路由已列出；caller 欄只表示實際 URL literal 的候選位置（動態組字不一定被命中），仍需逐一核實 response/status/manual error 與所有呼叫端。尚未啟用。
+- 其餘未標註完成的路由已列出，caller 欄只表示實際 URL literal 的候選位置（動態組字不一定被命中），仍需逐一核實 response/status/manual error 與所有呼叫端。尚未啟用。
 - 此批為 breaking change：部署需同步更新 backend、frontend、MCP、CLI，避開進行中考試並讓舊分頁重新載入。外部 caller 未能從 repo 證明完整；須依新契約更新，不增加相容層。
 - `legacy_schema_alignment.py` 與 migrations 不屬於此遷移。
 
@@ -146,12 +147,12 @@
 | PUT | `/api/v1/contests/{contest_pk}/announcements/{pk}/` | `apps.contests.views.announcement.ContestAnnouncementViewSet.update` | audit / C/D/E | contestAnnouncements.repository.ts:deleteContestAnnouncement |
 | PATCH | `/api/v1/contests/{contest_pk}/announcements/{pk}/` | `apps.contests.views.announcement.ContestAnnouncementViewSet.partial_update` | audit / C/D/E | contestAnnouncements.repository.ts:deleteContestAnnouncement |
 | DELETE | `/api/v1/contests/{contest_pk}/announcements/{pk}/` | `apps.contests.views.announcement.ContestAnnouncementViewSet.destroy` | audit / C/D/E | contestAnnouncements.repository.ts:deleteContestAnnouncement |
-| GET | `/api/v1/contests/{contest_pk}/grade-appeals/` | `apps.contests.views.grade_appeal.GradeAppealViewSet.list` | action-errors / C/D/E | gradeAppeals.repository.ts:module |
-| POST | `/api/v1/contests/{contest_pk}/grade-appeals/` | `apps.contests.views.grade_appeal.GradeAppealViewSet.create` | action-errors / C/D/E | gradeAppeals.repository.ts:module |
-| GET | `/api/v1/contests/{contest_pk}/grade-appeals/{pk}/` | `apps.contests.views.grade_appeal.GradeAppealViewSet.retrieve` | action-errors / C/D/E | unknown |
-| POST | `/api/v1/contests/{contest_pk}/grade-appeals/{pk}/close/` | `apps.contests.views.grade_appeal.GradeAppealViewSet.close` | action-errors / C/D/E | unknown |
-| POST | `/api/v1/contests/{contest_pk}/grade-appeals/{pk}/messages/` | `apps.contests.views.grade_appeal.GradeAppealViewSet.messages` | action-errors / C/D/E | unknown |
-| POST | `/api/v1/contests/{contest_pk}/grade-appeals/{pk}/reopen/` | `apps.contests.views.grade_appeal.GradeAppealViewSet.reopen` | action-errors / C/D/E | unknown |
+| GET | `/api/v1/contests/{contest_pk}/grade-appeals/` | `apps.contests.views.grade_appeal.GradeAppealViewSet.list` | envelope | gradeAppeals.repository.ts:module |
+| POST | `/api/v1/contests/{contest_pk}/grade-appeals/` | `apps.contests.views.grade_appeal.GradeAppealViewSet.create` | envelope | gradeAppeals.repository.ts:module |
+| GET | `/api/v1/contests/{contest_pk}/grade-appeals/{pk}/` | `apps.contests.views.grade_appeal.GradeAppealViewSet.retrieve` | envelope | unknown |
+| POST | `/api/v1/contests/{contest_pk}/grade-appeals/{pk}/close/` | `apps.contests.views.grade_appeal.GradeAppealViewSet.close` | envelope | unknown |
+| POST | `/api/v1/contests/{contest_pk}/grade-appeals/{pk}/messages/` | `apps.contests.views.grade_appeal.GradeAppealViewSet.messages` | envelope | unknown |
+| POST | `/api/v1/contests/{contest_pk}/grade-appeals/{pk}/reopen/` | `apps.contests.views.grade_appeal.GradeAppealViewSet.reopen` | envelope | unknown |
 | POST | `/api/v1/contests/{contest_pk}/exam/attendance/evidence/confirm/` | `apps.contests.views.exam_lifecycle.ExamViewSet.attendance_evidence_confirm` | audit / C/D/E | exam.repository.ts:confirmAttendanceEvidence |
 | POST | `/api/v1/contests/{contest_pk}/exam/attendance/evidence/intents/` | `apps.contests.views.exam_lifecycle.ExamViewSet.attendance_evidence_intents` | audit / C/D/E | exam.repository.ts:createAttendanceEvidenceIntent |
 | POST | `/api/v1/contests/{contest_pk}/exam/end/` | `apps.contests.views.exam_lifecycle.ExamViewSet.end_exam` | audit / C/D/E | exam.repository.ts:endExam |
@@ -189,23 +190,23 @@
 | DELETE | `/api/v1/contests/{contest_pk}/submissions/{pk}/` | `apps.submissions.views.SubmissionViewSet.destroy` | audit / B | unknown |
 | GET | `/api/v1/contests/{contest_pk}/activities/` | `apps.contests.views.activity.ContestActivityViewSet.list` | audit / C/D/E | 無已知前端呼叫端 |
 | GET | `/api/v1/contests/{contest_pk}/activities/{pk}/` | `apps.contests.views.activity.ContestActivityViewSet.retrieve` | audit / C/D/E | unknown |
-| GET | `/api/v1/contests/{contest_pk}/exam-answers/all-answers/` | `apps.contests.views.exam_answer.ExamAnswerViewSet.all_answers` | action-errors / C/D/E | examAnswers.repository.ts:getAllExamAnswersForGrading |
-| POST | `/api/v1/contests/{contest_pk}/exam-answers/batch-grade/` | `apps.contests.views.exam_answer.ExamAnswerViewSet.batch_grade` | audit / C/D/E | unknown |
-| GET | `/api/v1/contests/{contest_pk}/exam-answers/batch-writes/` | `apps.contests.views.exam_answer.ExamAnswerViewSet.batch_writes` | audit / C/D/E | examAnswers.repository.ts:getBatchGradeWrites |
-| GET | `/api/v1/contests/{contest_pk}/exam-answers/dashboard-summary/` | `apps.contests.views.exam_answer.ExamAnswerViewSet.dashboard_summary` | audit / C/D/E | unknown |
-| POST | `/api/v1/contests/{contest_pk}/exam-answers/grading-draft/` | `apps.contests.views.exam_answer.ExamAnswerViewSet.grading_draft` | audit / C/D/E | unknown |
-| GET | `/api/v1/contests/{contest_pk}/exam-answers/grading-export/` | `apps.contests.views.exam_answer.ExamAnswerViewSet.grading_export` | audit / C/D/E | unknown |
-| GET | `/api/v1/contests/{contest_pk}/exam-answers/grading-progress/` | `apps.contests.views.exam_answer.ExamAnswerViewSet.grading_progress` | audit / C/D/E | examAnswers.repository.ts:getGradingProgress |
-| POST | `/api/v1/contests/{contest_pk}/exam-answers/grading-submit/` | `apps.contests.views.exam_answer.ExamAnswerViewSet.grading_submit` | audit / C/D/E | unknown |
-| GET | `/api/v1/contests/{contest_pk}/exam-answers/grading-unit/` | `apps.contests.views.exam_answer.ExamAnswerViewSet.grading_unit` | audit / C/D/E | examAnswers.repository.ts:getGradingUnit |
-| POST | `/api/v1/contests/{contest_pk}/exam-answers/grading-unit/` | `apps.contests.views.exam_answer.ExamAnswerViewSet.grading_unit` | audit / C/D/E | examAnswers.repository.ts:getGradingUnit |
-| POST | `/api/v1/contests/{contest_pk}/exam-answers/grading-verify/` | `apps.contests.views.exam_answer.ExamAnswerViewSet.grading_verify` | audit / C/D/E | unknown |
-| GET | `/api/v1/contests/{contest_pk}/exam-answers/my-answers/` | `apps.contests.views.exam_answer.ExamAnswerViewSet.my_answers` | audit / C/D/E | examAnswers.repository.ts:getMyExamAnswers |
-| GET | `/api/v1/contests/{contest_pk}/exam-answers/question-detail/` | `apps.contests.views.exam_answer.ExamAnswerViewSet.question_detail` | audit / C/D/E | 無已知前端呼叫端 |
-| GET | `/api/v1/contests/{contest_pk}/exam-answers/results/` | `apps.contests.views.exam_answer.ExamAnswerViewSet.results` | action-errors / C/D/E | examAnswers.repository.ts:getExamResults |
-| POST | `/api/v1/contests/{contest_pk}/exam-answers/submit/` | `apps.contests.views.exam_answer.ExamAnswerViewSet.submit_answer` | audit / C/D/E | examAnswers.repository.ts:submitExamAnswer |
-| POST | `/api/v1/contests/{contest_pk}/exam-answers/{pk}/grade/` | `apps.contests.views.exam_answer.ExamAnswerViewSet.grade_answer` | audit / C/D/E | examAnswers.repository.ts:gradeExamAnswer |
-| POST | `/api/v1/contests/{contest_pk}/exam-answers/{pk}/ungrade/` | `apps.contests.views.exam_answer.ExamAnswerViewSet.ungrade_answer` | audit / C/D/E | examAnswers.repository.ts:ungradeExamAnswer |
+| GET | `/api/v1/contests/{contest_pk}/exam-answers/all-answers/` | `apps.contests.views.exam_answer.ExamAnswerViewSet.all_answers` | envelope | examAnswers.repository.ts, MCP qjudge_grading, qjudge-paper-cli |
+| POST | `/api/v1/contests/{contest_pk}/exam-answers/batch-grade/` | `apps.contests.views.exam_answer.ExamAnswerViewSet.batch_grade` | envelope | unknown |
+| GET | `/api/v1/contests/{contest_pk}/exam-answers/batch-writes/` | `apps.contests.views.exam_answer.ExamAnswerViewSet.batch_writes` | envelope | examAnswers.repository.ts:getBatchGradeWrites |
+| GET | `/api/v1/contests/{contest_pk}/exam-answers/dashboard-summary/` | `apps.contests.views.exam_answer.ExamAnswerViewSet.dashboard_summary` | envelope | unknown |
+| POST | `/api/v1/contests/{contest_pk}/exam-answers/grading-draft/` | `apps.contests.views.exam_answer.ExamAnswerViewSet.grading_draft` | AI tool protocol | AI grading |
+| GET | `/api/v1/contests/{contest_pk}/exam-answers/grading-export/` | `apps.contests.views.exam_answer.ExamAnswerViewSet.grading_export` | AI tool protocol | AI grading |
+| GET | `/api/v1/contests/{contest_pk}/exam-answers/grading-progress/` | `apps.contests.views.exam_answer.ExamAnswerViewSet.grading_progress` | envelope | examAnswers.repository.ts:getGradingProgress |
+| POST | `/api/v1/contests/{contest_pk}/exam-answers/grading-submit/` | `apps.contests.views.exam_answer.ExamAnswerViewSet.grading_submit` | AI tool protocol | AI grading |
+| GET | `/api/v1/contests/{contest_pk}/exam-answers/grading-unit/` | `apps.contests.views.exam_answer.ExamAnswerViewSet.grading_unit` | envelope | examAnswers.repository.ts:getGradingUnit |
+| POST | `/api/v1/contests/{contest_pk}/exam-answers/grading-unit/` | `apps.contests.views.exam_answer.ExamAnswerViewSet.create_grading_unit` | AI tool protocol | AI grading |
+| POST | `/api/v1/contests/{contest_pk}/exam-answers/grading-verify/` | `apps.contests.views.exam_answer.ExamAnswerViewSet.grading_verify` | AI tool protocol | AI grading |
+| GET | `/api/v1/contests/{contest_pk}/exam-answers/my-answers/` | `apps.contests.views.exam_answer.ExamAnswerViewSet.my_answers` | envelope | examAnswers.repository.ts:getMyExamAnswers |
+| GET | `/api/v1/contests/{contest_pk}/exam-answers/question-detail/` | `apps.contests.views.exam_answer.ExamAnswerViewSet.question_detail` | envelope | 無已知前端呼叫端 |
+| GET | `/api/v1/contests/{contest_pk}/exam-answers/results/` | `apps.contests.views.exam_answer.ExamAnswerViewSet.results` | envelope | examAnswers.repository.ts:getExamResults |
+| POST | `/api/v1/contests/{contest_pk}/exam-answers/submit/` | `apps.contests.views.exam_answer.ExamAnswerViewSet.submit_answer` | envelope | examAnswers.repository.ts:submitExamAnswer |
+| POST | `/api/v1/contests/{contest_pk}/exam-answers/{pk}/grade/` | `apps.contests.views.exam_answer.ExamAnswerViewSet.grade_answer` | envelope | examAnswers.repository.ts:gradeExamAnswer |
+| POST | `/api/v1/contests/{contest_pk}/exam-answers/{pk}/ungrade/` | `apps.contests.views.exam_answer.ExamAnswerViewSet.ungrade_answer` | envelope | examAnswers.repository.ts:ungradeExamAnswer |
 | GET | `/api/v1/contests/{contest_pk}/exam-question-groups/` | `apps.contests.views.exam_question_group.ContestExamQuestionGroupViewSet.list` | audit / C/D/E | unknown |
 | POST | `/api/v1/contests/{contest_pk}/exam-question-groups/` | `apps.contests.views.exam_question_group.ContestExamQuestionGroupViewSet.create` | audit / C/D/E | unknown |
 | POST | `/api/v1/contests/{contest_pk}/exam-question-groups/reorder/` | `apps.contests.views.exam_question_group.ContestExamQuestionGroupViewSet.reorder` | audit / C/D/E | unknown |

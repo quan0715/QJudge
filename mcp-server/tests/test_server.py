@@ -461,8 +461,9 @@ def test_qjudge_exam_returns_fixed_errors():
 
 
 def test_qjudge_grading_list_answers_returns_compact_projection(monkeypatch):
-    async def fake_django_api(method, path, ctx, *, json_body=None):
-        return [{
+    async def fake_django_api(method, path, ctx, *, expect_envelope, json_body=None):
+        assert expect_envelope
+        return {"meta": {}, "data": [{
             "id": "ans-1",
             "question_id": "q-1",
             "question_prompt": "Long prompt",
@@ -479,7 +480,7 @@ def test_qjudge_grading_list_answers_returns_compact_projection(monkeypatch):
             "created_at": "x",
             "updated_at": "y",
             "graded_at": "z",
-        }]
+        }]}
 
     monkeypatch.setattr(server, "django_api", fake_django_api)
 
@@ -515,9 +516,10 @@ def test_qjudge_grading_list_answers_returns_compact_projection(monkeypatch):
 def test_qjudge_grading_filters_by_the_participant_id_it_returns(monkeypatch):
     paths = []
 
-    async def fake_django_api(method, path, ctx, *, json_body=None):
+    async def fake_django_api(method, path, ctx, *, expect_envelope, json_body=None):
+        assert expect_envelope
         paths.append(path)
-        return []
+        return {"meta": {}, "data": []}
 
     monkeypatch.setattr(server, "django_api", fake_django_api)
     contest_id = "11111111-1111-1111-1111-111111111111"
@@ -528,8 +530,9 @@ def test_qjudge_grading_filters_by_the_participant_id_it_returns(monkeypatch):
 
 
 def test_qjudge_grading_list_answers_grading_projection(monkeypatch):
-    async def fake_django_api(method, path, ctx, *, json_body=None):
-        return [{
+    async def fake_django_api(method, path, ctx, *, expect_envelope, json_body=None):
+        assert expect_envelope
+        return {"meta": {}, "data": [{
             "id": "ans-1",
             "question_id": "q-1",
             "question_prompt": "Long prompt",
@@ -543,7 +546,7 @@ def test_qjudge_grading_list_answers_grading_projection(monkeypatch):
             "participant_username": "alice",
             "participant_display_name": "Alice",
             "graded_at": "z",
-        }]
+        }]}
 
     monkeypatch.setattr(server, "django_api", fake_django_api)
 
@@ -605,7 +608,7 @@ def test_grading_rejects_malformed_success(monkeypatch, payload):
 def test_grading_accepts_empty_answer_list(monkeypatch):
     monkeypatch.setattr(
         server.httpx, "AsyncClient",
-        lambda timeout: FakeAsyncClient(FakeResponse(200, []), [], timeout=timeout),
+        lambda timeout: FakeAsyncClient(FakeResponse(200, {"data": [], "meta": {}}), [], timeout=timeout),
     )
     result = run(server.qjudge_grading(
         "list_answers", "11111111-1111-1111-1111-111111111111",
@@ -615,8 +618,9 @@ def test_grading_accepts_empty_answer_list(monkeypatch):
 
 
 def test_qjudge_grading_question_detail_strips_participants_and_omitted_by_default(monkeypatch):
-    async def fake_django_api(method, path, ctx, *, json_body=None):
-        return {
+    async def fake_django_api(method, path, ctx, *, expect_envelope, json_body=None):
+        assert expect_envelope
+        return {"meta": {}, "data": {
             "question_id": "q-1",
             "responses": [{
                 "exam_answer_id": "ans-1",
@@ -630,7 +634,7 @@ def test_qjudge_grading_question_detail_strips_participants_and_omitted_by_defau
             }],
             "omitted_count": 1,
             "omitted_participants": [{"participant_id": 2}],
-        }
+        }}
 
     monkeypatch.setattr(server, "django_api", fake_django_api)
 
@@ -652,13 +656,14 @@ def test_qjudge_grading_question_detail_strips_participants_and_omitted_by_defau
 
 
 def test_qjudge_grading_dashboard_truncates_titles(monkeypatch):
-    async def fake_django_api(method, path, ctx, *, json_body=None):
-        return {
+    async def fake_django_api(method, path, ctx, *, expect_envelope, json_body=None):
+        assert expect_envelope
+        return {"meta": {}, "data": {
             "questions": [{
                 "question_id": "q-1",
                 "title": "x" * 130,
             }]
-        }
+        }}
 
     monkeypatch.setattr(server, "django_api", fake_django_api)
 
@@ -669,20 +674,21 @@ def test_qjudge_grading_dashboard_truncates_titles(monkeypatch):
 
 
 def test_qjudge_grading_grade_and_batch_grade_return_minimal_ack(monkeypatch):
-    async def fake_django_api(method, path, ctx, *, json_body=None):
+    async def fake_django_api(method, path, ctx, *, expect_envelope, json_body=None):
+        assert expect_envelope
         if path.endswith("/batch-grade/"):
-            return {
+            return {"meta": {}, "data": {
                 "results": [
                     {"exam_answer_id": "1", "status": "ok"},
                     {"exam_answer_id": "2", "status": "error"},
                 ],
                 "graded_count": 1,
-            }
-        return {
+            }}
+        return {"meta": {}, "data": {
             "id": "ans-1",
             "score": 8,
             "feedback": "ok",
-        }
+        }}
 
     monkeypatch.setattr(server, "django_api", fake_django_api)
 

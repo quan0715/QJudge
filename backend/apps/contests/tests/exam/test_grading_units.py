@@ -31,6 +31,8 @@ class GradingUnitTests(ExamAnswerTestBase):
         protected = ExamAnswer.objects.create(participant=self.participant, question=self.q_single, answer={'selected': 'A'})
         first = self.post('grading-unit')
         self.assertEqual(first.status_code, 200)
+        self.assertEqual(first.json()['unit_id'], self.body['unit_id'])
+        self.assertNotIn('meta', first.json())
         self.assertEqual(len(first.data['questions']), 2)
         self.assertEqual(first.data['total_count'], 1)
         self.assertFalse(next(a for a in first.data['answers'] if a['exam_answer_id'] == str(protected.pk))['writable'])
@@ -107,7 +109,8 @@ class GradingUnitTests(ExamAnswerTestBase):
         self.body['run_id'] = str(uuid4())
         self.post('grading-unit')
         result = self.client.get(self.base + 'grading-unit/', {'session_id': self.body['session_id'], 'unit_id': 'essay'})
-        self.assertEqual(result.data['run_id'], self.body['run_id'])
+        self.assertEqual(set(result.json()), {'data', 'meta'})
+        self.assertEqual(result.json()['data']['run_id'], self.body['run_id'])
         self.assertEqual(result.data['draft_count'], 0)
 
     def test_receipt_failure_rolls_back_grade_and_keeps_draft(self):

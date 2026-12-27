@@ -1,9 +1,6 @@
 """ExamAnswerViewSet — student answer submission and TA grading."""
 import json
-from uuid import UUID
-from decimal import Decimal, InvalidOperation
 
-from django.utils import timezone
 from django.core.cache import cache
 from django.db import transaction
 from django.db.models import Exists, OuterRef
@@ -13,7 +10,9 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 from django.shortcuts import get_object_or_404
 
-from ..services.grade_history import grade_values, save_grade
+from apps.core.api.envelope import contract_error_response, envelope
+from apps.core.api.response_contract import JSONContractMixin
+
 from ..models import (
     Contest,
     ContestParticipant,
@@ -29,27 +28,26 @@ from ..serializers import (
     ExamAnswerGradingSerializer,
     ExamResultSerializer,
     ExamAnswerSubmitSerializer,
-    ExamAnswerGradeSerializer,
 )
 from ..services.exam_answer_dashboard import (
-    build_paper_dashboard_summary, build_question_detail, invalidate_question_detail, question_detail_key,
+    build_paper_dashboard_summary,
+    build_question_detail,
+    invalidate_question_detail,
+    question_detail_key,
 )
-from ..services.exam_answer_grading import apply_grade, batch_grade_answers
 from ..services.coding_result_summary import build_coding_dashboard_summary
 from ..services.exam_scoring import ExamScoringService
 from ..services.question_kinds import SUBJECTIVE_QUESTION_TYPES, parse_kind_filter
 from ..permissions import can_manage_contest
-from apps.core.api.envelope import envelope
 from ..services.open_answer_document import (
     serialize_open_answer_document,
     validate_open_answer_document,
 )
-from .exam_validation_response import (
-    build_device_conflict_response_for_view,
-    validate_exam_operation_for_view,
-)
+from ..services.exam_validation import validate_exam_operation
+from ..services.anti_cheat_session import build_device_conflict_payload
 from ..services.participation import NO_ATTEMPT_MESSAGE, require_exam_assignment
 from .exam_grading_unit import ExamGradingUnitMixin
+from .exam_grades import ExamGradeMixin
 
 
 def save_locked_answer(participant, question, answer):
@@ -66,34 +64,47 @@ def save_locked_answer(participant, question, answer):
     return row, created
 
 
-class ExamAnswerViewSet(ExamGradingUnitMixin, viewsets.GenericViewSet):
+class ExamAnswerViewSet(
+    JSONContractMixin,
+    ExamGradeMixin,
+    ExamGradingUnitMixin,
+    viewsets.GenericViewSet,
+):
     """
     ViewSet for exam answer operations.
     Students submit/retrieve answers; TAs grade answers and view results.
     """
     permission_classes = [permissions.IsAuthenticated]
 
-    envelope_error_actions = {"all_answers", "results"}
+    json_contract_actions = frozenset({
+        "submit_answer", "my_answers", "all_answers", "results", "dashboard_summary",
+        "question_detail", "grade_answer", "ungrade_answer", "batch_grade", "batch_writes",
+        "grading_unit", "grading_progress",
+    })
+
+    @staticmethod
+    def _device_conflict(contest, participant, request):
+        conflict = build_device_conflict_payload(contest, participant, request)
+        if conflict:
+            return contract_error_response(
+                request, conflict.pop("code"), conflict.pop("message"), status=409, details=conflict,
+            )
 
     def _get_contest(self, contest_pk):
         contest = get_object_or_404(Contest, pk=contest_pk)
         require_exam_assignment(contest, self.request.user)
         return contest
 
-    # ── Student endpoints ──
-
     @action(detail=False, methods=['post'], url_path='submit')
     def submit_answer(self, request, contest_pk=None):
         """Submit or update a single answer (auto-save)."""
         contest = self._get_contest(contest_pk)
-        participant, error_response = validate_exam_operation_for_view(
+        participant = validate_exam_operation(
             contest, request.user, require_in_progress=True
         )
-        if error_response is not None:
-            return error_response
         if participant is None:
             raise ValidationError(NO_ATTEMPT_MESSAGE)
-        conflict = build_device_conflict_response_for_view(contest, participant, request)
+        conflict = self._device_conflict(contest, participant, request)
         if conflict is not None:
             return conflict
 
@@ -108,22 +119,12 @@ class ExamAnswerViewSet(ExamGradingUnitMixin, viewsets.GenericViewSet):
             # take an exclusive lock before the per-attempt lock and recheck.
             from ..services.exam_schedule import share_exam_lock
             contest = share_exam_lock(contest.pk)
-            participant, error_response = validate_exam_operation_for_view(
+            participant = validate_exam_operation(
                 contest, request.user, require_in_progress=True, lock_participant=True
             )
-            if error_response is not None:
-                return error_response
             if participant is None:
                 raise ValidationError(NO_ATTEMPT_MESSAGE)
-            try:
-                question = ExamQuestion.objects.get(
-                    id=question_id, contest=contest
-                )
-            except ExamQuestion.DoesNotExist:
-                return Response(
-                    {'error': 'Question not found in this contest.'},
-                    status=status.HTTP_404_NOT_FOUND
-                )
+            question = get_object_or_404(ExamQuestion, id=question_id, contest=contest)
 
             if question.answer_format == ExamQuestionAnswerFormat.OPEN_DOCUMENT or "document" in answer:
                 if question.question_type not in SUBJECTIVE_QUESTION_TYPES:
@@ -132,10 +133,7 @@ class ExamAnswerViewSet(ExamGradingUnitMixin, viewsets.GenericViewSet):
                 validate_open_answer_document(document)
                 serialized = json.dumps(document, ensure_ascii=False)
                 if len(serialized.encode('utf-8')) > 32 * 1024:
-                    return Response(
-                        {'answer': ['open answer document exceeds 32 KB']},
-                        status=status.HTTP_400_BAD_REQUEST,
-                    )
+                    raise ValidationError({'answer': ['open answer document exceeds 32 KB']})
                 # Reports, dashboards and grading tools read the text projection.
                 answer = {
                     'document': document,
@@ -164,14 +162,11 @@ class ExamAnswerViewSet(ExamGradingUnitMixin, viewsets.GenericViewSet):
             contest=contest, user=request.user,
         ).first()
         if participant is None:
-            return Response(
-                {'error': NO_ATTEMPT_MESSAGE},
-                status=status.HTTP_400_BAD_REQUEST
-            )
+            raise ValidationError(NO_ATTEMPT_MESSAGE)
 
         # Device guard (hard block, skip if already submitted)
         if participant.exam_status != ExamStatus.SUBMITTED:
-            conflict_response = build_device_conflict_response_for_view(contest, participant, request)
+            conflict_response = self._device_conflict(contest, participant, request)
             if conflict_response is not None:
                 return conflict_response
 
@@ -225,8 +220,6 @@ class ExamAnswerViewSet(ExamGradingUnitMixin, viewsets.GenericViewSet):
             'total_score': breakdown.total_score,
             'max_total_score': breakdown.max_total_score,
         })
-
-    # ── TA/Admin endpoints ──
 
     @action(detail=False, methods=['get'], url_path='all-answers')
     def all_answers(self, request, contest_pk=None):
@@ -319,10 +312,7 @@ class ExamAnswerViewSet(ExamGradingUnitMixin, viewsets.GenericViewSet):
 
         question_id = request.query_params.get('question_id')
         if not question_id:
-            return Response(
-                {'error': 'question_id is required.'},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+            raise ValidationError('question_id is required.')
 
         cache_key = question_detail_key(contest.id, question_id)
         cached_payload = cache.get(cache_key)
@@ -333,172 +323,3 @@ class ExamAnswerViewSet(ExamGradingUnitMixin, viewsets.GenericViewSet):
         payload = build_question_detail(contest, question)
         cache.set(cache_key, payload, timeout=60)
         return Response(payload)
-
-    @action(detail=True, methods=['post'], url_path='grade')
-    @transaction.atomic
-    def grade_answer(self, request, contest_pk=None, pk=None):
-        """Grade a single answer (TA/admin only).
-
-        The score may not exceed the question's maximum. Omitting ``feedback``
-        keeps the saved feedback; send an empty string to clear it.
-        """
-        contest = self._get_contest(contest_pk)
-        if not can_manage_contest(request.user, contest):
-            raise PermissionDenied('Only contest staff can grade answers.')
-
-        answer_obj = get_object_or_404(
-            ExamAnswer.objects.select_for_update().filter(participant__contest=contest).select_related('question'),
-            pk=pk
-        )
-
-        serializer = ExamAnswerGradeSerializer(data=request.data, context={'question': answer_obj.question})
-        serializer.is_valid(raise_exception=True)
-
-        apply_grade(
-            contest, answer_obj, request.user, score=serializer.validated_data['score'], graded_at=timezone.now(),
-            feedback=serializer.validated_data['feedback'] if 'feedback' in request.data else answer_obj.feedback,
-        )
-
-        return Response(ExamAnswerDetailSerializer(answer_obj).data)
-
-    @action(detail=False, methods=['post'], url_path='batch-grade')
-    def batch_grade(self, request, contest_pk=None):
-        """Batch grade multiple answers at once (TA/admin only).
-
-        Request body: {"grades": [{"exam_answer_id": 123, "score": 8.5, "feedback": "..."}],
-                       "only_if_ungraded": false}
-
-        With ``only_if_ungraded`` an answer that already has a score is left
-        untouched and reported as ``skipped`` (used by background AI grading so
-        it never overwrites a TA's score). ``question_id`` limits writes to that
-        question's answers; others are reported as ``not found``. Score limit
-        and omitted ``feedback`` work as in ``grade``.
-        """
-        contest = self._get_contest(contest_pk)
-        if not can_manage_contest(request.user, contest):
-            raise PermissionDenied('Only contest staff can grade answers.')
-
-        grades = request.data.get('grades', [])
-        only_if_ungraded = request.data.get('only_if_ungraded') is True
-        batch_ids = None
-        if 'batch_session_id' in request.data or 'batch_run_id' in request.data:
-            if not only_if_ungraded:
-                raise ValidationError('Batch receipts require only_if_ungraded.')
-            try:
-                batch_ids = (
-                    UUID(str(request.data.get('batch_session_id'))),
-                    UUID(str(request.data.get('batch_run_id'))),
-                )
-            except (ValueError, TypeError):
-                raise ValidationError('Valid batch_session_id and batch_run_id are required.')
-        if not isinstance(grades, list) or not grades:
-            return Response(
-                {'error': 'grades must be a non-empty array'},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        return Response(batch_grade_answers(
-            contest, request.user, grades, question_id=request.data.get('question_id'),
-            only_if_ungraded=only_if_ungraded, batch_ids=batch_ids,
-        ))
-
-    @action(detail=False, methods=['get'], url_path='batch-writes')
-    def batch_writes(self, request, contest_pk=None):
-        """Recover this teacher's batch ledger without depending on artifacts."""
-        contest = self._get_contest(contest_pk)
-        if not can_manage_contest(request.user, contest):
-            raise PermissionDenied('Only contest staff can read batch writes.')
-        try:
-            session_id = UUID(str(request.query_params.get('session_id')))
-        except (ValueError, TypeError):
-            raise ValidationError('A valid session_id is required.')
-        receipts = ExamBatchGradeWrite.objects.filter(
-            answer__participant__contest=contest,
-            grader=request.user,
-            session_id=session_id,
-        ).select_related('answer').order_by('answer_id', '-graded_at', '-pk').distinct('answer_id')
-        return Response({'writes': [
-            {
-                'exam_answer_id': str(receipt.answer_id),
-                'question_id': str(receipt.answer.question_id),
-                'score': float(receipt.score),
-                'feedback': receipt.feedback,
-                'current': (
-                    receipt.answer.score == receipt.score
-                    and receipt.answer.feedback == receipt.feedback
-                    and receipt.answer.graded_by_id == receipt.grader_id
-                    and receipt.answer.graded_at == receipt.graded_at
-                ),
-            }
-            for receipt in receipts
-        ]})
-
-    @action(detail=True, methods=['post'], url_path='ungrade')
-    def ungrade_answer(self, request, contest_pk=None, pk=None):
-        """Revoke grading for a single answer (TA/admin only).
-
-        With ``expected_score`` (and optionally ``expected_feedback``) the grade
-        is cleared only if it still matches; otherwise the answer is left as is
-        and 409 is returned. Batch AI revert uses this so it never clears a
-        grade another teacher saved after the AI wrote it. With
-        ``expected_batch_session_id``, also verify the persisted receipt's
-        grader and timestamp while holding the answer lock, even for same-value saves.
-        """
-        contest = self._get_contest(contest_pk)
-        if not can_manage_contest(request.user, contest):
-            raise PermissionDenied('Only contest staff can revoke grading.')
-
-        expected_score = request.data.get('expected_score')
-        expected_feedback = request.data.get('expected_feedback')
-        batch_session_id = request.data.get('expected_batch_session_id')
-        if 'expected_batch_session_id' in request.data:
-            try:
-                batch_session_id = UUID(str(batch_session_id))
-            except (ValueError, TypeError):
-                raise ValidationError({'expected_batch_session_id': ['A valid session_id is required.']})
-        if expected_score is not None:
-            if isinstance(expected_score, bool):
-                raise ValidationError({'expected_score': ['A number is required.']})
-            try:
-                expected_score = Decimal(str(expected_score))
-            except InvalidOperation:
-                raise ValidationError({'expected_score': ['A number is required.']})
-
-        with transaction.atomic():
-            answer_obj = get_object_or_404(
-                ExamAnswer.objects.select_for_update().filter(participant__contest=contest),
-                pk=pk
-            )
-            if batch_session_id is not None and not ExamBatchGradeWrite.objects.filter(
-                answer=answer_obj,
-                session_id=batch_session_id,
-                grader=request.user,
-                grader_id=answer_obj.graded_by_id,
-                graded_at=answer_obj.graded_at,
-                score=answer_obj.score,
-                feedback=answer_obj.feedback,
-            ).exists():
-                return Response(
-                    {'error': 'The batch grade is no longer current; nothing was revoked.'},
-                    status=status.HTTP_409_CONFLICT,
-                )
-            if expected_score is not None and (
-                answer_obj.score is None
-                or answer_obj.score != expected_score
-                or (expected_feedback is not None and answer_obj.feedback != expected_feedback)
-            ):
-                return Response(
-                    {'error': 'The grade changed since it was read; nothing was revoked.'},
-                    status=status.HTTP_409_CONFLICT,
-                )
-
-            before = grade_values(answer_obj)
-            answer_obj.score = None
-            answer_obj.feedback = ''
-            answer_obj.graded_by = None
-            answer_obj.graded_at = None
-            answer_obj.is_correct = None
-            save_grade(contest, answer_obj, before)
-        invalidate_question_detail(contest.id, answer_obj.question_id)
-
-        return Response(ExamAnswerDetailSerializer(answer_obj).data)

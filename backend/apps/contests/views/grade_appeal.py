@@ -8,6 +8,8 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import APIException, PermissionDenied, ValidationError
 
 from apps.core.api.envelope import envelope
+from apps.core.api.response_contract import JSONContractMixin
+
 from ..models import Contest, ContestParticipant, ExamAnswer, GradeAppeal, GradeAppealMessage
 from ..permissions import can_manage_contest
 from ..serializers import ExamAnswerDetailSerializer
@@ -31,10 +33,10 @@ class ClosedAppeal(APIException):
     default_code = 'appeal_closed'
 
 
-class GradeAppealViewSet(viewsets.GenericViewSet):
+class GradeAppealViewSet(JSONContractMixin, viewsets.GenericViewSet):
     permission_classes = [permissions.IsAuthenticated]
     serializer_class = AppealInput
-    envelope_error_actions = {'list', 'create', 'retrieve', 'messages', 'close', 'reopen'}
+    json_contract_actions = frozenset({'list', 'create', 'retrieve', 'messages', 'close', 'reopen'})
 
     def _contest(self):
         contest = get_object_or_404(Contest, pk=self.kwargs['contest_pk'], contest_type='paper_exam')

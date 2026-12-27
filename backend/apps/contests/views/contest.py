@@ -1,46 +1,23 @@
 """ContestViewSet — main CRUD + admin operations."""
-
-from django.contrib.auth import get_user_model
 from django.utils.dateparse import parse_datetime
 from django.utils import timezone
 from django.core.cache import cache
 from django.db import transaction
-from rest_framework import viewsets, permissions, filters, serializers, status
+from rest_framework import viewsets, permissions, filters, status
 from rest_framework.decorators import action
-from rest_framework.exceptions import NotFound
 from rest_framework.response import Response
 from django_filters.rest_framework import DjangoFilterBackend
 
 from ..access_policy import ContestAccessPolicy
-from ..models import (
-    Contest,
-    ContestParticipant,
-    ExamIntegrityRun,
-    ExamStatus,
-)
+from ..models import Contest, ContestParticipant, ExamIntegrityRun
 from ..serializers import (
     ContestListSerializer,
     ContestDetailSerializer,
     ContestCreateUpdateSerializer,
-    ContestParticipantSerializer,
 )
 from ..permissions import IsContestOwnerOrAdmin
-from .export_response import export_failure, export_options
-from ..services.export_service import (
-    build_contest_download_response,
-    build_paper_exam_results_csv_response,
-    build_student_report_response,
-    build_contest_results_csv_response,
-)
-from ..services.participant_state import (
-    ACTIVE_EXAM_STATUSES,
-    admin_update_participant,
-    grant_coding_retake,
-    reopen_participant_exam,
-    unlock_participant as unlock_contest_participant,
-)
+from ..services.participant_state import ACTIVE_EXAM_STATUSES
 from ..services.email_notifications import notify_publication_changes
-from ..services.exam_scoring import ExamScoringService
 from ..services.anti_cheat_session import get_active_session
 from ..services.integrity_presence import get_last_checkpoint
 from ..services.integrity_sessions import (
@@ -50,33 +27,28 @@ from ..services.integrity_sessions import (
     ensure_webcam_can_be_required,
     prepare_integrity_session,
 )
-from ..services.participant_dashboard import build_participant_dashboard
-from ..services.live_monitoring_presence import (
-    current_live_run,
-    empty_live_snapshot,
-    get_live_snapshot,
-)
 from ..services.anticheat_config import build_contest_anticheat_config
-from ..services.scoreboard import ScoreboardScope, ScoreboardService
 from ..services.activity_log import log_contest_activity
 from ..services.audience import reconcile_seats, validate_audience
-from ..services.participation import classroom_students, get_contest_classroom, roster_user_ids
+from ..services.participation import classroom_students, get_contest_classroom
 from .assessment_domains import AssessmentDomainsMixin
 from .attendance import AttendanceMixin
 from .seating import SeatingMixin
+from .contest_participants import ContestParticipantsMixin
+from .contest_reports import ContestReportsMixin
+
 
 ANTICHEAT_CONFIG_CACHE_TTL_SECONDS = 30
 
 
-class PracticeRetakeSerializer(serializers.Serializer):
-    attempt_id = serializers.UUIDField()
-
-
-class GrantRetakeSerializer(PracticeRetakeSerializer):
-    user_id = serializers.IntegerField(min_value=1)
-
-
-class ContestViewSet(AssessmentDomainsMixin, SeatingMixin, AttendanceMixin, viewsets.ModelViewSet):
+class ContestViewSet(
+    ContestParticipantsMixin,
+    ContestReportsMixin,
+    AssessmentDomainsMixin,
+    SeatingMixin,
+    AttendanceMixin,
+    viewsets.ModelViewSet,
+):
     """
     ViewSet for contests.
     """
@@ -338,91 +310,6 @@ class ContestViewSet(AssessmentDomainsMixin, SeatingMixin, AttendanceMixin, view
             )
         return super().destroy(request, *args, **kwargs)
 
-    @action(detail=True, methods=['get'], permission_classes=[IsContestOwnerOrAdmin])
-    def participants(self, request, pk=None):
-        """
-        Get all participants for this contest (Teacher view).
-        Includes total_score_annotated to avoid N+1 queries.
-        """
-        from django.db.models import Max
-        from apps.submissions.models import Submission
-
-        contest = self.get_object()
-
-        # The roster includes assigned students even before they have an
-        # attempt record: a student who has not checked in or started yet has
-        # no row. Present them as an unsaved not_started row so the teacher
-        # can see who has not shown up, without a second response shape.
-        roster_ids = roster_user_ids(contest)
-        existing = {
-            participant.user_id: participant
-            for participant in ContestParticipant.objects.filter(
-                contest=contest, user_id__in=roster_ids,
-            ).select_related('user', 'user__profile')
-        }
-        not_yet_started = [
-            ContestParticipant(contest=contest, user=user)
-            for user in get_user_model().objects.filter(
-                id__in=[uid for uid in roster_ids if uid not in existing],
-            ).select_related('profile')
-        ]
-        participants = sorted(
-            [*existing.values(), *not_yet_started],
-            key=lambda participant: participant.user_id,
-        )
-
-        if contest.contest_type == 'paper_exam':
-            # Paper exam: totals are derived from the answers and the score
-            # policies on every read; unsaved not-started rows have none.
-            participant_totals = ExamScoringService(contest).get_participant_totals(
-                [p.id for p in existing.values()],
-            )
-            user_totals: dict = {
-                p.user_id: participant_totals[p.id]
-                for p in existing.values()
-            }
-        else:
-            # Coding contest: best submission score per (user, problem)
-            best_scores = Submission.objects.filter(
-                contest=contest,
-            ).values('user_id', 'problem_id').annotate(best=Max('score'))
-
-            user_totals = {}
-            for row in best_scores:
-                uid = row['user_id']
-                user_totals[uid] = user_totals.get(uid, 0) + (row['best'] or 0)
-
-        for p in participants:
-            p.total_score_annotated = user_totals.get(p.user_id, 0)
-
-        user_ids = [p.user_id for p in participants]
-        if user_ids:
-            from apps.contests.services.integrity_presence import get_last_checkpoints
-
-            checkpoints = get_last_checkpoints(contest.id, user_ids)
-            for p in participants:
-                p._last_checkpoint_cached = checkpoints.get(p.user_id)
-
-        live_run = current_live_run(contest)
-        live_snapshot = (
-            get_live_snapshot(contest, live_run)
-            if live_run is not None
-            else empty_live_snapshot(status="unavailable")
-        )
-        if contest.seating_enabled or contest.attendance_check_enabled:
-            from ..services.attendance import roster_attendance_states
-            attendance = roster_attendance_states(contest, participants)
-            default = "missing" if contest.attendance_check_enabled else "not_required"
-            for participant in participants:
-                participant.check_in_state = attendance.get((participant.user_id, "check_in"), default)
-                participant.check_out_state = attendance.get((participant.user_id, "check_out"), default)
-        serializer = ContestParticipantSerializer(
-            participants,
-            many=True,
-            context={"live_monitoring_snapshot": live_snapshot},
-        )
-        return Response(serializer.data)
-
     @action(
         detail=True,
         methods=['get'],
@@ -472,278 +359,3 @@ class ContestViewSet(AssessmentDomainsMixin, SeatingMixin, AttendanceMixin, view
                 "time_progress": self._build_time_progress(contest, now),
             }
         )
-
-    @action(
-        detail=True,
-        methods=['get'],
-        permission_classes=[IsContestOwnerOrAdmin],
-        url_path=r'participants/(?P<user_id>\d+)/dashboard',
-    )
-    def participant_dashboard(self, request, pk=None, user_id=None):
-        """Return the admin dashboard payload for a single participant."""
-        contest = self.get_object()
-        try:
-            participant = ContestParticipant.objects.select_related(
-                'user',
-                'user__profile',
-                'contest',
-            ).get(contest=contest, user_id=user_id)
-        except ContestParticipant.DoesNotExist:
-            return Response(
-                {'error': 'Participant not found'},
-                status=status.HTTP_404_NOT_FOUND,
-            )
-
-        live_run = current_live_run(contest)
-        live_snapshot = (
-            get_live_snapshot(contest, live_run)
-            if live_run is not None
-            else empty_live_snapshot(status="unavailable")
-        )
-        return Response(
-            build_participant_dashboard(
-                contest,
-                participant,
-                live_snapshot=live_snapshot,
-            )
-        )
-
-    @action(detail=True, methods=['post'], permission_classes=[IsContestOwnerOrAdmin], url_path='unlock_participant')
-    def unlock_participant(self, request, pk=None):
-        """
-        Unlock a participant.
-        """
-        contest = self.get_object()
-        user_id = request.data.get('user_id')
-
-        try:
-            participant = ContestParticipant.objects.get(contest=contest, user_id=user_id)
-            unlock_contest_participant(
-                participant,
-                activity_user=request.user,
-                activity_details=f"Unlocked participant {participant.user.username}",
-            )
-
-            return Response({'status': 'unlocked'})
-        except ContestParticipant.DoesNotExist:
-            raise NotFound('Participant not found')
-
-    @action(detail=True, methods=['patch'], permission_classes=[IsContestOwnerOrAdmin], url_path='update_participant')
-    def update_participant(self, request, pk=None):
-        """
-        Update a participant's status (lock, finished exam, etc.).
-        """
-        contest = self.get_object()
-        user_id = request.data.get('user_id')
-
-        try:
-            participant = ContestParticipant.objects.get(contest=contest, user_id=user_id)
-
-            participant = admin_update_participant(
-                participant,
-                exam_status=request.data.get('exam_status'),
-                lock_reason=request.data.get('lock_reason'),
-                activity_user=request.user,
-                activity_details=f"Updated participant {participant.user.username}: {request.data}",
-            )
-
-            return Response({'status': 'updated', 'exam_status': participant.exam_status})
-        except ContestParticipant.DoesNotExist:
-            raise NotFound('Participant not found')
-
-    @action(detail=True, methods=['post'], permission_classes=[IsContestOwnerOrAdmin], url_path='reopen_exam')
-    def reopen_exam(self, request, pk=None):
-        """
-        Admin reopens a submitted exam, allowing student to continue.
-        """
-        contest = self.get_object()
-        user_id = request.data.get('user_id')
-
-        try:
-            participant = ContestParticipant.objects.get(contest=contest, user_id=user_id)
-
-            reopen_participant_exam(
-                participant,
-                activity_user=request.user,
-                activity_details=f"Reopened exam for {participant.user.username}",
-            )
-
-            return Response({'status': 'reopened', 'exam_status': ExamStatus.PAUSED})
-        except ContestParticipant.DoesNotExist:
-            raise NotFound('Participant not found')
-
-    @action(detail=True, methods=["post"], permission_classes=[IsContestOwnerOrAdmin], url_path="grant_retake")
-    def grant_retake(self, request, pk=None):
-        contest = self.get_object()
-        body = GrantRetakeSerializer(data=request.data)
-        body.is_valid(raise_exception=True)
-        try:
-            participant = contest.registrations.get(user_id=body.validated_data["user_id"])
-        except ContestParticipant.DoesNotExist:
-            raise NotFound("Participant not found")
-        updated = grant_coding_retake(
-            participant, activity_user=request.user, expected_attempt=body.validated_data["attempt_id"],
-        )
-        return Response({"exam_status": updated.exam_status})
-
-    @action(detail=True, methods=["post"], permission_classes=[permissions.IsAuthenticated], url_path="practice_retake")
-    def practice_retake(self, request, pk=None):
-        contest = self.get_object()
-        body = PracticeRetakeSerializer(data=request.data)
-        body.is_valid(raise_exception=True)
-        participant = contest.registrations.filter(user=request.user).first()
-        if not participant:
-            raise NotFound("Participant not found")
-        updated = grant_coding_retake(
-            participant, activity_user=request.user, expected_attempt=body.validated_data["attempt_id"],
-            self_service=True,
-        )
-        return Response({"exam_status": updated.exam_status})
-
-    # ========== Standings & Export ==========
-
-    @action(detail=True, methods=['get'])
-    def standings(self, request, pk=None):
-        """
-        Get contest standings (ICPC Style).
-        """
-        contest = self.get_object()
-        view = request.query_params.get("view")
-        result = ScoreboardService.calculate(
-            contest,
-            ScoreboardScope(viewer=request.user, mode=view if view in ("student", "projection") else "scoreboard"),
-        )
-
-        return Response({
-            'problems': result.problems,
-            'standings': result.standings,
-        })
-
-    @action(detail=True, methods=['get'])
-    def export_results(self, request, pk=None):
-        """
-        Export contest results as CSV file.
-        Only accessible by admins and teachers.
-        """
-        contest = self.get_object()
-
-        if contest.contest_type == 'paper_exam':
-            return build_paper_exam_results_csv_response(contest)
-
-        result = ScoreboardService.calculate(
-            contest,
-            ScoreboardScope(viewer=request.user, mode="export"),
-        )
-
-        return build_contest_results_csv_response(contest, result)
-
-    @action(detail=True, methods=['get'], permission_classes=[IsContestOwnerOrAdmin])
-    def download(self, request, pk=None):
-        """
-        Download contest files in PDF or Markdown format.
-        Only accessible by contest owners and admins (contains problem content).
-        """
-        contest = self.get_object()
-        params = request.query_params
-        try:
-            return build_contest_download_response(
-                contest=contest,
-                file_format=params.get("file_format", "markdown"),
-                layout=params.get("layout", "normal"),
-                question_language=params.get("question_language"),
-                **export_options(params),
-            )
-        except Exception as exc:
-            return export_failure(exc, "file")
-
-    @action(detail=True, methods=['get'], permission_classes=[IsContestOwnerOrAdmin],
-            url_path=r'participants/(?P<user_id>\d+)/report')
-    def participant_report(self, request, pk=None, user_id=None):
-        """
-        Download individual student's exam report as PDF.
-        Only accessible by contest owners and admins.
-        """
-        from apps.users.models import User
-
-        contest = self.get_object()
-
-        # Get the target user
-        try:
-            target_user = User.objects.get(pk=user_id)
-        except User.DoesNotExist:
-            return Response(
-                {'error': 'User not found'},
-                status=status.HTTP_404_NOT_FOUND
-            )
-
-        # Check if user is a participant
-        if not ContestParticipant.objects.filter(contest=contest, user=target_user).exists():
-            return Response(
-                {'error': 'User is not a participant in this contest'},
-                status=status.HTTP_404_NOT_FOUND
-            )
-
-        return self._download_report(request, contest, target_user, staff_copy=True)
-
-    @action(detail=True, methods=['get'], permission_classes=[permissions.IsAuthenticated],
-            url_path='my_report')
-    def my_report(self, request, pk=None):
-        """
-        Download current user's own exam report as PDF.
-        Only accessible after exam submission (exam_status = 'submitted').
-        """
-        contest = self.get_object()
-        user = request.user
-
-        # Check if user is a participant
-        try:
-            participant = ContestParticipant.objects.get(contest=contest, user=user)
-        except ContestParticipant.DoesNotExist:
-            return Response(
-                {'error': 'You are not a participant in this contest'},
-                status=status.HTTP_403_FORBIDDEN
-            )
-
-        # Check if exam is submitted
-        if participant.exam_status != ExamStatus.SUBMITTED:
-            return Response(
-                {'error': 'You can only download your report after submitting the exam'},
-                status=status.HTTP_403_FORBIDDEN
-            )
-
-        if contest.individual_duration_minutes:
-            from apps.submissions.models import Submission
-
-            if Submission.objects.filter(
-                contest=contest, user=user, status__in=Submission.UNFINISHED_STATUSES
-            ).exists():
-                return Response({'error': 'Judging in progress'}, status=status.HTTP_409_CONFLICT)
-
-        # Check contest-level export policy
-        if not contest.can_download_my_report:
-            return Response(
-                {'error': 'Results have not been published yet'},
-                status=status.HTTP_403_FORBIDDEN
-            )
-
-        return self._download_report(request, contest, user, staff_copy=False)
-
-    @staticmethod
-    def _download_report(request, contest, user, *, staff_copy):
-        # Only the staff endpoint can request an answer key, even after publication.
-        try:
-            response = build_student_report_response(
-                contest=contest,
-                user=user,
-                **export_options(request.query_params),
-                include_grading=staff_copy or contest.report_includes_grading,
-                staff_copy=staff_copy,
-            )
-            if staff_copy:
-                log_contest_activity(
-                    contest, request.user, 'other',
-                    f"Downloaded report for participant {user.username}"
-                )
-            return response
-        except Exception as exc:
-            return export_failure(exc, "report")

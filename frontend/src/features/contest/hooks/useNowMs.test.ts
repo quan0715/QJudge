@@ -26,3 +26,22 @@ it("keeps each display cadence, resyncs on return and stops after unmount", () =
   unmount();
   expect(vi.getTimerCount()).toBe(0);
 });
+
+it("detaches both the interval and visibility sync while paused", () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(0);
+  const { result, rerender, unmount } = renderHook(
+    (paused: boolean) => useNowMs(paused ? null : 1000), { initialProps: false },
+  );
+  rerender(true);
+  act(() => {
+    vi.advanceTimersByTime(1000);
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  expect(result.current).toBe(0);
+  expect(vi.getTimerCount()).toBe(0);
+  rerender(false);
+  act(() => vi.advanceTimersByTime(1000));
+  expect(result.current).toBe(2000);
+  unmount();
+});

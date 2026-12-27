@@ -1,21 +1,4 @@
-"""
-Custom exception handler for consistent API responses.
-
-Two error formats coexist during the envelope migration:
-
-1. Legacy (default, all views)::
-
-       {"success": false, "error": {"code", "message", "request_id", "timestamp", "details"}}
-
-2. New envelope (opt-in per action via ``envelope_error_actions`` on the view)::
-
-       {
-         "errors": [{"code", "message", "field", "details"}],
-         "meta": {"request_id", "timestamp"}
-       }
-
-See :mod:`apps.core.api.envelope` for the success-path contract and helpers.
-"""
+"""Use the JSON contract of the action selected by DRF for errors and successes."""
 from django.db import OperationalError
 from django.http import Http404
 from django.core.exceptions import PermissionDenied as DjangoPermissionDenied
@@ -26,19 +9,6 @@ from rest_framework.response import Response
 from rest_framework import status
 
 from apps.core.api.envelope import contract_validation_error_response, envelope_error
-
-
-def _should_use_envelope_errors(context):
-    view = context.get("view")
-    if view is None:
-        return False
-    if getattr(view, "api_contract_enabled", False):
-        return True
-    allowed = getattr(view, "envelope_error_actions", None)
-    action = getattr(view, "action", None)
-    if allowed is None or action is None:
-        return False
-    return action in allowed
 
 
 def _build_envelope_error_payload(exc, *, request_id, now):
@@ -85,17 +55,11 @@ def _build_envelope_error_payload(exc, *, request_id, now):
 
 
 def custom_exception_handler(exc, context):
-    """Return a consistent error response.
-
-    For views that opt into envelope errors (via ``envelope_error_actions``),
-    shape the response as the envelope error format. Otherwise use the legacy
-    ``{success, error}`` format.
-    """
     response = exception_handler(exc, context)
     request = context.get("request")
     request_id = getattr(request, "request_id", None)
     now = timezone.now().isoformat()
-    envelope_mode = _should_use_envelope_errors(context)
+    envelope_mode = getattr(context.get("view"), "api_contract_enabled", False)
 
     if response is None:
         if not isinstance(exc, OperationalError) or "too many clients" not in str(exc).lower():
