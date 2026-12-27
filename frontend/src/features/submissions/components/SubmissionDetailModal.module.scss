@@ -1,3 +1,31 @@
+@use "../../../styles/syntax";
+
+.preview {
+  display: flex;
+  gap: var(--qj-space-4);
+  height: 100%;
+  box-sizing: border-box;
+  padding: var(--detail-inset);
+  margin: 0;
+  overflow: auto;
+  white-space: pre;
+  tab-size: 4;
+  color: var(--qj-text);
+  font-size: 14px;
+  line-height: 1.5;
+
+  > span {
+    color: var(--qj-text-secondary);
+    text-align: right;
+    user-select: none;
+  }
+
+  code {
+    font: inherit;
+    :global { @include syntax.token-colors; }
+  }
+}
+
 .dialog {
   --detail-inset: var(--qj-space-5);
 }

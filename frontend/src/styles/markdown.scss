@@ -1,5 +1,5 @@
 @use "./arrange";
-@use "sass:list";
+@use "./syntax";
 
 
 .markdown-body {
@@ -527,28 +527,7 @@
    Custom Syntax Highlighting for Code Blocks
    ============================================ */
 
-// Semantic colors follow the active theme, including nested previews.
-$syntax-groups: (
-  (keyword selector-tag built_in name, brand),
-  (title, ink),
-  (type section "class .hljs-title" "title.class_", teal),
-  (string symbol bullet, success),
-  (number literal variable attr attribute template-variable subst, focus),
-  (params, warning),
-  (comment quote, text-secondary),
-  (meta "meta .hljs-keyword" regexp, ink),
-);
-
-@each $tokens, $tone in $syntax-groups {
-  @each $token in $tokens {
-    .markdown-body pre code .hljs-#{$token} {
-      color: var(--qj-#{$tone});
-      @if list.index($tokens, keyword) { font-weight: 500; }
-      @if list.index($tokens, comment) { font-style: italic; }
-    }
-  }
-}
-
+.markdown-body pre code { @include syntax.token-colors; }
 
 /* Operators, punctuation, and tag brackets */
 .markdown-body pre code .hljs-operator,

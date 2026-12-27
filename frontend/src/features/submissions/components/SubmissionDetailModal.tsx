@@ -6,7 +6,7 @@ import { isSubmissionInProgress, SUBMISSION_POLL_INTERVAL_MS } from "@/core/conf
 import type { SubmissionDetail, TestResult } from "@/core/entities/submission.entity";
 import { useSubmissionApi } from "@/features/submissions/useSubmissionApi";
 import { useCopyText } from "@/shared/hooks/useCopyText";
-import { QJudgeEditor } from "@/shared/ui/editor/QJudgeEditor";
+import { SubmissionCode } from "./SubmissionCode";
 import {
   Button, Dialog, DialogBar, DialogBody, DialogClose, DialogMeta, DialogTitle,
   SkeletonBlock, SkeletonLine, Tabs, Tooltip,
@@ -97,8 +97,7 @@ function Content({ submission, renderProblemTitle }: { submission: SubmissionDet
           tabs={[{ key: "code", label: t("code", "程式碼") }, { key: "results", label: t("results", "測試結果") }]}>
           {tab === "code" ? (
             <div className={styles.code}>
-              <QJudgeEditor language={submission.language} value={submission.code}
-                options={{ readOnly: true, domReadOnly: true, fontSize: 14, renderLineHighlight: "none" }} />
+              <SubmissionCode language={submission.language} code={submission.code} label={t("code", "程式碼")} />
               <Tooltip label={copyLabel}>
                 <Button className={styles.copy} kind="ghost" size="sm" aria-label={copyLabel} onClick={() => copy(submission.code)}>
                   {isCopied ? <Checkmark size={16} /> : <Copy size={16} />}

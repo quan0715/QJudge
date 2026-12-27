@@ -89,10 +89,7 @@ class SubmissionListSerializer(serializers.ModelSerializer):
 
     def get_problem_title(self, obj):
         if obj.problem_id and obj.problem.question_asset_id:
-            try:
-                return obj.problem.question_asset.title or f"Problem {obj.problem_id}"
-            except Exception:
-                pass
+            return obj.problem.question_asset.title or f"Problem {obj.problem_id}"
         return f"Problem {obj.problem_id}"
     contest_id = serializers.UUIDField(source='contest.id', read_only=True, allow_null=True)
     

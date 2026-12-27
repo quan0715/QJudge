@@ -10,7 +10,6 @@ import {
 import { useAuth } from "@/features/auth/contexts/AuthContext";
 import { sortClassroomsByRole } from "@/features/classroom/domain/classroomLanding";
 import { CreateClassroomModal } from "@/features/classroom/components/CreateClassroomModal";
-import { usePageHeaderActionsSlot } from "@/features/app/contexts/PageHeaderActionsContext";
 import { useWorkspace } from "@/features/app/contexts/WorkspaceContext";
 import { UserMenu } from "@/features/app/components/UserMenu";
 import { AiAssistantNavButton } from "@/features/app/components/workspace/AiAssistantNavButton";
@@ -29,7 +28,6 @@ export function WorkspaceTopNav({ showSidebarControl }: WorkspaceTopNavProps) {
   const { user } = useAuth();
   const { showToast } = useToast();
   const { left } = useWorkspace();
-  const pageHeaderActions = usePageHeaderActionsSlot();
   const navigate = useNavigate();
   const [classrooms, setClassrooms] = useState<Classroom[]>([]);
   const [createOpen, setCreateOpen] = useState(false);
@@ -97,7 +95,6 @@ export function WorkspaceTopNav({ showSidebarControl }: WorkspaceTopNavProps) {
       </div>
 
       <div className={styles.actions}>
-        {pageHeaderActions}
         <AiAssistantNavButton />
         <UserMenu />
       </div>

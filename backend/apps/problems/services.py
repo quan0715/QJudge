@@ -1,3 +1,5 @@
+from copy import deepcopy
+
 from django.db import transaction
 from django.utils.text import slugify
 
@@ -184,15 +186,10 @@ class ProblemService:
         title = validated_data.pop("title", None)
         difficulty = validated_data.pop("difficulty", None)
 
-        # Resolve current title/difficulty from asset for fallback
-        current_title = ""
-        current_difficulty = "medium"
-        if instance.question_asset_id:
-            try:
-                current_title = instance.question_asset.title or ""
-                current_difficulty = (instance.question_asset.payload or {}).get("difficulty", "medium")
-            except Exception:
-                pass
+        asset = instance.question_asset
+        current_title = asset.title if asset else ""
+        existing_payload = asset.payload if asset and isinstance(asset.payload, dict) else {}
+        current_difficulty = existing_payload.get("difficulty", "medium")
         title = title if title is not None else current_title
         difficulty = difficulty if difficulty is not None else current_difficulty
 
@@ -220,7 +217,6 @@ class ProblemService:
         # 2. Write content to QuestionAsset (source of truth)
         owner = instance.created_by
 
-        existing_payload = (instance.question_asset.payload or {}) if instance.question_asset_id else {}
         effective_content = extract_content_from_payload(existing_payload)
         # Merge: provided fields override existing
         merged_content = {**effective_content, **content_fields}
@@ -263,52 +259,29 @@ class ProblemService:
     @staticmethod
     @transaction.atomic
     def clone_problem(source_problem: CodingProblem, contest, created_by) -> CodingProblem:
-        """
-        Clone a problem for a specific contest.
-        Source problem must already have a QuestionAsset (guaranteed by Phase 0).
-        """
-        if not source_problem.question_asset_id:
-            from apps.question_bank.question_assets import ensure_problem_question_asset
-            ensure_problem_question_asset(problem=source_problem, actor=created_by)
+        """Copy the statement and judge settings without sharing editable assets."""
+        from apps.question_bank.question_assets import create_question_asset, ensure_problem_question_asset
 
+        source = ensure_problem_question_asset(problem=source_problem, actor=created_by)
+        payload = deepcopy(source.payload)
+        # The execution adapter of the original is not the owner of the copy.
+        if payload.get("source_type") == "problem":
+            payload.pop("source_id", None)
+            payload.pop("source_type")
+        asset = create_question_asset(
+            owner=created_by, asset_type=source.asset_type, title=source.title,
+            prompt=source.prompt, payload=payload,
+        )
+        suffix = f"-{contest.id}-copy-{uuid.uuid4().hex}"
+        limit = CodingProblem._meta.get_field("slug").max_length
         new_problem = CodingProblem.objects.create(
-            slug=f"{source_problem.slug}-{contest.id}-copy",
+            slug=source_problem.slug[:limit - len(suffix)] + suffix,
             time_limit=source_problem.time_limit,
             memory_limit=source_problem.memory_limit,
+            required_keywords=deepcopy(source_problem.required_keywords),
+            forbidden_keywords=deepcopy(source_problem.forbidden_keywords),
             created_by=created_by,
-            question_asset=source_problem.question_asset,
+            question_asset=asset,
         )
-
-        if CodingProblem.objects.filter(slug=new_problem.slug).exclude(id=new_problem.id).exists():
-            new_problem.slug = f"{source_problem.slug}-{contest.id}-{uuid.uuid4().hex[:8]}"
-            new_problem.save()
-
         ProblemService._clone_related(source_problem, new_problem)
-
         return new_problem
-
-    @staticmethod
-    @transaction.atomic
-    def create_contest_problem(contest, created_by, title="New Problem") -> CodingProblem:
-        """
-        Create a new empty problem for a contest.
-        Creates the QuestionAsset first (source of truth), then the Problem.
-        """
-        from apps.question_bank.question_assets import write_coding_content_to_asset
-
-        slug = f"contest-{contest.id}-problem-{uuid.uuid4().hex[:8]}"
-
-        question_asset = write_coding_content_to_asset(
-            owner=created_by,
-            title=title,
-            prompt="",
-            difficulty="medium",
-            content_fields={},
-        )
-
-        problem = CodingProblem.objects.create(
-            slug=slug,
-            created_by=created_by,
-            question_asset=question_asset,
-        )
-        return problem

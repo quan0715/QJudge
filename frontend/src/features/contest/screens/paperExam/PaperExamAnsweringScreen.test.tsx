@@ -28,7 +28,6 @@ function setup(review = false) {
 }
 const mocks = vi.hoisted(() => ({
   refreshContest: vi.fn().mockResolvedValue(undefined),
-  setPageHeaderActions: vi.fn(),
   submitExam: vi.fn().mockResolvedValue(true),
   flushAutoSaves: vi.fn().mockResolvedValue(undefined),
   flushPendingUploads: vi.fn().mockResolvedValue(undefined),
@@ -98,9 +97,6 @@ vi.mock("@/features/contest/contexts/ExamCaptureContext", () => ({
   }),
 }));
 
-vi.mock("@/features/app/contexts/PageHeaderActionsContext", () => ({
-  usePageHeaderActions: () => mocks.setPageHeaderActions,
-}));
 
 describe("PaperExamAnsweringScreen contest refresh ownership", () => {
   beforeEach(() => {
@@ -108,7 +104,6 @@ describe("PaperExamAnsweringScreen contest refresh ownership", () => {
     Element.prototype.scrollTo = vi.fn();
     vi.useFakeTimers();
     mocks.refreshContest.mockClear();
-    mocks.setPageHeaderActions.mockClear();
     mocks.submitExam.mockClear();
     mocks.flushAutoSaves.mockReset().mockResolvedValue(undefined);
     mocks.flushPendingUploads.mockReset().mockResolvedValue(undefined);

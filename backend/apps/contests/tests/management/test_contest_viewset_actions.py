@@ -391,25 +391,9 @@ def test_create_problem_via_title_and_duplicate_via_problem_id(
     api_client: APIClient,
     owner: User,
     contest: Contest,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """ContestProblemViewSet: POST /problems/ (title mode) and POST /problems/duplicate/ (binding-based)."""
     source_problem = _create_problem("Source Problem", owner)
-    cloned_problem = _create_problem("Cloned Problem", owner)
-    titled_problem = _create_problem("Created By Title", owner)
-
-    from apps.problems import services as problem_services
-
-    monkeypatch.setattr(
-        problem_services.ProblemService,
-        "clone_problem",
-        staticmethod(lambda source, _contest, _user: cloned_problem),
-    )
-    monkeypatch.setattr(
-        problem_services.ProblemService,
-        "create_contest_problem",
-        staticmethod(lambda _contest, _user, title: titled_problem if title else cloned_problem),
-    )
 
     api_client.force_authenticate(user=owner)
 
@@ -420,6 +404,9 @@ def test_create_problem_via_title_and_duplicate_via_problem_id(
         format="json",
     )
     assert by_problem_id.status_code == status.HTTP_201_CREATED
+    source_problem.refresh_from_db()
+    assert source_problem.question_asset_id is not None
+    assert str(by_problem_id.data["question_asset_id"]) != str(source_problem.question_asset_id)
 
     # Create via title
     by_title = api_client.post(
@@ -1274,30 +1261,62 @@ def test_overview_metrics_handles_exam_status_and_time_progress_boundaries(
 def test_contest_problem_duplicate_creates_clone(api_client, owner, contest):
     from apps.question_bank.models import ContestQuestionBinding, QuestionAsset
 
-    problem = _create_problem("Original for dup", owner)
+    from apps.problems.models import LanguageConfig, Tag, TestCase
+
     asset = QuestionAsset.objects.create(
-        owner=owner, asset_type=QuestionAsset.AssetType.CODING, title="Original for dup",
+        owner=owner, asset_type=QuestionAsset.AssetType.CODING, title="Original",
+        prompt="Question", payload={"description": "Question", "difficulty": "hard"},
     )
-    problem.question_asset = asset
-    problem.save(update_fields=["question_asset"])
+    problem = _create_problem(
+        "Original", owner, question_asset=asset, time_limit=1200, memory_limit=256,
+        required_keywords=["for"], forbidden_keywords=["eval"],
+    )
+    problem.slug = "a" * CodingProblem._meta.get_field("slug").max_length
+    problem.save(update_fields=["slug"])
+    tag = Tag.objects.create(name="Clone", slug="clone")
+    problem.tags.add(tag)
+    case = TestCase.objects.create(
+        problem=problem, input_data="1", output_data="2", is_hidden=True, weight_percent=100,
+    )
+    config = LanguageConfig.objects.create(problem=problem, language="python", template_code="pass")
     ContestQuestionBinding.objects.create(
         contest=contest, question_asset=asset, coding_problem=problem,
         binding_type=QuestionAsset.AssetType.CODING, order=0, score=100,
     )
 
     api_client.force_authenticate(user=owner)
-    response = api_client.post(
-        f"/api/v1/contests/{contest.id}/problems/duplicate/",
-        {"problem_id": str(problem.id)},
-        format="json",
-    )
+    url = f"/api/v1/contests/{contest.id}/problems/"
+    copies = []
+    for order in (1, 2):
+        response = api_client.post(
+            f"{url}duplicate/", {"problem_id": str(problem.id), "max_score": 70}, format="json",
+        )
+        assert response.status_code == status.HTTP_201_CREATED
+        binding = ContestQuestionBinding.objects.get(pk=response.data["binding_id"], contest=contest)
+        clone = binding.coding_problem
+        assert (binding.order, binding.score) == (order, 70)
+        assert binding.question_asset_id == clone.question_asset_id
+        assert clone.question_asset.title == "Original"
+        assert clone.question_asset.payload["difficulty"] == "hard"
+        assert (clone.time_limit, clone.memory_limit) == (1200, 256)
+        assert clone.required_keywords == ["for"]
+        assert clone.forbidden_keywords == ["eval"]
+        assert clone.tags.get() == tag
+        assert clone.test_cases.get(is_hidden=True, output_data="2").pk != case.pk
+        assert clone.language_configs.get(template_code="pass").pk != config.pk
+        copies.append(binding)
 
-    assert response.status_code == status.HTTP_201_CREATED
-    bindings = ContestQuestionBinding.objects.filter(
-        contest=contest, binding_type=QuestionAsset.AssetType.CODING,
+    assert len({asset.pk, *(b.question_asset_id for b in copies)}) == 3
+    assert len({problem.slug, *(b.coding_problem.slug for b in copies)}) == 3
+    response = api_client.patch(
+        f"{url}{copies[0].pk}/", {"title": "Edited", "description": "Changed"}, format="json",
     )
-    assert bindings.count() == 2
-    assert "binding_id" in response.data
+    assert response.status_code == status.HTTP_200_OK
+    assert QuestionAsset.objects.get(pk=copies[0].question_asset_id).title == "Edited"
+    for original in (asset, copies[1].question_asset):
+        original.refresh_from_db()
+        assert original.title == "Original"
+        assert original.payload["description"] == "Question"
 
 
 @pytest.mark.django_db

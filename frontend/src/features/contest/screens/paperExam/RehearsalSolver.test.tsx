@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { useExamHandIn } from "../../components/workspace/ExamHandIn";
 import { ExamHandInProvider } from "../../components/workspace/ExamHandInProvider";
 const toast = { showToast: vi.fn() };
@@ -140,6 +140,11 @@ const renderScreen = () => render(
 );
 
 describe("teacher rehearsal uses the student solver", () => {
+  beforeAll(async () => {
+    // Compile the real lazy routes outside the DOM query timeout.
+    await Promise.all([import("../ContestProblemScreen"), import("./PaperExamAnsweringScreen")]);
+  });
+
   afterEach(() => {
     vi.clearAllMocks();
   });

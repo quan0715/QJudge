@@ -4,7 +4,7 @@ import {
   getLiveMonitoringConfig,
   requestLiveMonitoringToken,
 } from "@/infrastructure/api/repositories/liveMonitoring.repository";
-import { createLiveKitTransport, type LiveTransport } from "@/infrastructure/realtime/livekitTransport";
+import type { LiveTransport } from "@/infrastructure/realtime/livekitTransport";
 
 type UploadScope = NonNullable<Parameters<typeof requestLiveMonitoringToken>[1]["uploadScope"]>;
 const RETRY_DELAYS = [1000, 2000, 4000, 8000, 15000];
@@ -62,6 +62,8 @@ export function useLiveMonitoringConnection({
             setState("unavailable");
             return;
           }
+          const { createLiveKitTransport } = await import("@/infrastructure/realtime/livekitTransport");
+          if (signal.aborted) return;
           const grant = await requestLiveMonitoringToken(contestId, { role, uploadScope, signal });
           if (signal.aborted) return;
           current = createLiveKitTransport();
