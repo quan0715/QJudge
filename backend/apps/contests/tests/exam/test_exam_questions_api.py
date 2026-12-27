@@ -94,6 +94,24 @@ def url(contest_id, question_id=None):
     return base
 
 
+@pytest.mark.django_db
+def test_review_of_stale_revision_keeps_the_newer_question(api_client, teacher, contest):
+    api_client.force_authenticate(user=teacher)
+    question = ExamQuestion.objects.create(
+        contest=contest, question_type="short_answer", prompt="Original", score=5, order=1,
+    )
+    path = url(contest.pk, question.pk)
+    revision = api_client.get(path).data["updated_at"]
+    accepted = api_client.patch(path, {"prompt": "New", "score": 8, "expected_revision": revision}, format="json")
+    assert accepted.status_code == 200
+    assert accepted.data["effective_max_score"] == 8
+    stale = api_client.patch(path, {"prompt": "Old", "expected_revision": revision}, format="json")
+    assert stale.status_code == 409
+    assert stale.data["code"] == "QUESTION_CHANGED"
+    question.refresh_from_db()
+    assert question.prompt == "New"
+
+
 def _create_exam_bank_item(
     *,
     bank: QuestionBank,

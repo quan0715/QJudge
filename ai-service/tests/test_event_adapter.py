@@ -254,3 +254,32 @@ def test_tool_error_finishes_the_failed_attempt():
     assert events[0].tool_call_id == "failed-call"
     assert events[0].is_error is True
     assert events[0].result == "rubric must be an object"
+
+
+def test_internal_compaction_does_not_leak_through_the_answer_stream():
+    event = _stream_event(_Chunk("private history", {"reasoning_content": "private"}))
+    event["metadata"] = {"lc_source": "summarization"}
+    assert adapt_langgraph_event(event) is None
+    event["metadata"] = {}
+    assert adapt_langgraph_event(event)[-1].content == "private history"
+
+
+def test_progress_follows_tool_chunks_without_sending_raw_input():
+    from infrastructure.agent.draft_progress import DraftProgress
+    drafts = DraftProgress()
+
+    def push(index, args, name=None):
+        chunk = _Chunk("")
+        chunk.tool_call_chunks = [{"name": name, "args": args, "index": index}]
+        return drafts.observe(_stream_event(chunk))
+
+    assert not push(1, '{"action":"create"}', "write_file")
+    assert not push(0, '{"action":"batch_cre', "qjudge_exam")
+    assert push(0, 'ate","items":[{') == [
+        {"type": "question_draft_progress", "number": 1, "editing": False}
+    ]
+    assert not push(0, '"prompt":"example { }","correct_answer":2}')
+    assert push(0, ',{"prompt":"second"}]}')[0]["number"] == 2
+    assert push(2, '{"action":"update"}', "qjudge_exam")[0]["editing"]
+    drafts.observe({"event": "on_chat_model_end"})
+    assert not push(0, '{"action":"create"}')

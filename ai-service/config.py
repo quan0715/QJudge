@@ -2,7 +2,7 @@
 
 import json
 from functools import lru_cache
-from typing import Any
+from typing import Annotated, Any, Literal
 
 from pydantic import AliasChoices, Field, field_validator, model_validator
 from pydantic.fields import FieldInfo
@@ -63,6 +63,18 @@ class Settings(BaseSettings):
     ai_models_file: str = Field(
         default="/etc/qjudge-ai/models.yml",
         validation_alias=AliasChoices("AI_MODELS_FILE"),
+    )
+
+    # Optional role -> models.yml ID pins. The global chat default is unchanged.
+    agent_models: dict[
+        Literal["orchestrator", "generate", "revise", "verify", "translate", "grade", "analyze", "summarize"],
+        Annotated[str, Field(pattern=r"^\S+$")],
+    ] = Field(default_factory=dict, validation_alias=AliasChoices("AI_AGENT_MODELS"))
+    agent_daily_tokens: int = Field(
+        default=1_000_000, gt=0, validation_alias=AliasChoices("AI_AGENT_DAILY_TOKENS")
+    )
+    agent_active_tasks: int = Field(
+        default=5, gt=0, validation_alias=AliasChoices("AI_AGENT_ACTIVE_TASKS")
     )
 
     # DeepAgent / LangGraph Settings

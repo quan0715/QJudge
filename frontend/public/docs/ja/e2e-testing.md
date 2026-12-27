@@ -5,13 +5,13 @@ E2E と API 統合テストは、通常のインストール手順でゼロか�
 | Workflow | タイミング | 内容 |
 | --- | --- | --- |
 | `ci.yml` の Integration Tests | すべての CI 実行 | `npm run test:api` と MCP Server の統合テスト |
-| `e2e.yml` | `main` 向けのすべての pull request、または手動実行 | 全グループ（auth、exam、contest、coding）。手動実行ではグループと grep を指定可能 |
+| `e2e.yml` | `main` 向けのすべての pull request、または手動実行 | 全グループ（auth、exam、contest、coding、agent）。手動実行ではグループと grep を指定可能 |
 
 各 job は最初に `ci/e2e-stack.sh` を実行します。
 
 1. `deploy/qjudge init --non-interactive`：origin は `http://localhost:8080`、bundled storage、公開 storage URL は `http://minio:9000`（runner は `/etc/hosts` で `minio` を `127.0.0.1` に向けます）。
 2. `deploy/qjudge addon storage up` と `init` の後、`deploy/qjudge upgrade` で現在の commit をインストールします。
-3. `ci/compose.e2e.yml` を重ねて再起動します。Django は `config.settings.test`、Celery は非同期実行、AI サービスは fake adapters に接続します。
+3. `ci/compose.e2e.yml` を重ねて再起動します。Django は `config.settings.test`、Celery は非同期実行、AI サービスは fake adapters に接続します。agent グループは代わりに `ci/compose.agent.yml` を使い、モデルだけが fake です。
 4. `seed_e2e_data` が `admin`、`teacher`、`student`、`student2` のアカウントとサンプルの問題・コンテストを作成します。テスト用の認証情報は `frontend/tests/helpers/data.helper.ts` にあります。
 
 スクリプトはこのスタックの compose コマンドを `$QJ_DC` に保存し、CI はそれを使ってサービスのログを収集し artifact としてアップロードします。

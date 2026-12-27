@@ -29,13 +29,17 @@ from deepagents.middleware.subagents import GENERAL_PURPOSE_SUBAGENT
 from deepagents.middleware.summarization import SummarizationMiddleware
 from langchain.agents.middleware import ModelRetryMiddleware, TodoListMiddleware
 from langchain_core.callbacks import AsyncCallbackHandler
+from langchain_core.messages import trim_messages
 from langchain_core.tracers.context import register_configure_hook
 from langgraph.types import Command
 
 from application.artifacts import ArtifactService
+from application import agent_policy
+from domain.models import SessionKind
 from infrastructure.agent.approval_policy import WRITE_ACTIONS
 from infrastructure.agent.ask_user_tool import build_ask_user_tool
 from infrastructure.agent.checkpoint_recovery_manager import CheckpointRecoveryManager
+from infrastructure.agent.draft_progress import DraftProgress
 from infrastructure.agent.event_adapter import (
     AgentMessageDelta,
     AwaitingApproval,
@@ -68,6 +72,7 @@ from infrastructure.agent.next_turn_tool import build_suggest_next_actions_tool
 from infrastructure.agent.recursion_failure_handler import RecursionFailureHandler
 from infrastructure.agent.tool_error_middleware import ToolErrorFeedbackMiddleware
 from infrastructure.agent.usage_accumulator import UsageAccumulator
+from infrastructure.agent.workspace_tool import build_show_in_workspace_tool
 from infrastructure.artifacts.tools import build_artifact_tools
 from infrastructure.checkpoints.langgraph_store import LangGraphCheckpointStore
 from infrastructure.mcp.provider import MCPToolProvider
@@ -79,6 +84,7 @@ _GRADING_PRINCIPLES_PATH = (
     / ".deepagents/skills/qjudge-exam-grading-sop/references/core-principles.md"
 )
 _GRADING_SOP_PATH = _GRADING_PRINCIPLES_PATH.parents[1] / "SKILL.md"
+_WORKSPACE_GUIDE_PATH = Path(__file__).resolve().parents[2] / ".deepagents/WORKSPACE.md"
 
 _MODEL_QUOTA_EXHAUSTED_MESSAGE = (
     "The selected AI model has no remaining provider quota. "
@@ -179,6 +185,7 @@ class AgentCommand:
     answer: str | None
     execution_epoch: int = 0
     tool_policy: dict[str, Any] | None = None
+    session_kind: SessionKind = SessionKind.CHAT
 
 
 class AgentRunner(Protocol):
@@ -225,6 +232,28 @@ _SUMMARIZATION_EVENT_QUEUE: ContextVar[asyncio.Queue | None] = ContextVar(
     "deepagent_summarization_event_queue",
     default=None,
 )
+# Unset for chat sessions, which keep the DeepAgents compaction settings.
+_AGENT_TRIGGER_TOKENS: ContextVar[int | None] = ContextVar(
+    "deepagent_agent_trigger_tokens",
+    default=None,
+)
+_AGENT_SUMMARIZER: ContextVar[Any | None] = ContextVar(
+    "deepagent_agent_summarizer",
+    default=None,
+)
+_DELEGATION_TOOLS = frozenset({"delegate_work", "list_agent_tasks", "get_tasks"})
+_AGENT_TRIGGER_CAP_TOKENS = 80_000
+# DeepAgents' own share of the model limit to keep after compaction.
+_KEEP_FRACTION = 0.10
+
+
+def agent_trigger_tokens(max_input_tokens: int | None) -> int:
+    """Tokens at which the persistent agent conversation is compacted."""
+    if max_input_tokens is None:
+        return _AGENT_TRIGGER_CAP_TOKENS
+    return min(
+        _AGENT_TRIGGER_CAP_TOKENS, int(max_input_tokens * SUMMARIZATION_TRIGGER_FRACTION)
+    )
 
 
 def _create_qjudge_backend() -> CompositeBackend:
@@ -250,12 +279,18 @@ def _create_qjudge_backend() -> CompositeBackend:
 _AGENT_RECURSION_LIMIT = 100
 
 
-class _SafeSummarizationMiddleware(SummarizationMiddleware):
-    """Apply QJudge model limits and publish compaction lifecycle events.
+def _fixed_size_chunks(text: str, size: int = 1_000) -> list[str]:
+    return [text[start:start + size] for start in range(0, len(text), size)]
 
-    The pinned DeepAgents/LangChain stack already selects cutoffs that preserve
-    tool-call groups. QJudge only normalizes missing model-profile limits and
-    emits SummarizationStarted / SummarizationEnded through the run's queue.
+
+class _SafeSummarizationMiddleware(SummarizationMiddleware):
+    """Compact conversations within QJudge's limits and tell the page about it.
+
+    Both kinds of session emit SummarizationStarted / SummarizationEnded through
+    the run's queue. Chat sessions keep the DeepAgents settings, made safe for
+    models without a profile. The persistent agent conversation has its own
+    trigger and share to keep; its earlier summary always reaches the next one
+    and is never summarized alone.
     """
 
     _FALLBACK_TRIGGER_TOKENS = 170_000
@@ -263,7 +298,23 @@ class _SafeSummarizationMiddleware(SummarizationMiddleware):
     _DEFAULT_SUMMARY_TRIM_TOKENS = 12_000
 
     def __init__(self, *args: Any, event_queue: asyncio.Queue | None = None, **kwargs: Any) -> None:
-        self._normalize_summarization_config(args=args, kwargs=kwargs)
+        agent_trigger = _AGENT_TRIGGER_TOKENS.get()
+        self._agent_session = agent_trigger is not None
+        if agent_trigger is not None:
+            if (writer := _AGENT_SUMMARIZER.get()) is not None:
+                kwargs["summarizer"] = writer
+            kwargs["trigger"] = ("tokens", agent_trigger)
+            # Scaled with the trigger: 10% of a 1M model is more than the whole
+            # 80k trigger, so nothing would ever be old enough to compact.
+            kwargs["keep"] = (
+                "tokens",
+                max(1, int(agent_trigger * _KEEP_FRACTION / SUMMARIZATION_TRIGGER_FRACTION)),
+            )
+            # LangChain's trim drops the earlier summary first and returns nothing
+            # when no teacher message fits; _fit_summary_input replaces it.
+            kwargs["trim_tokens_to_summarize"] = None
+        else:
+            self._normalize_summarization_config(args=args, kwargs=kwargs)
         super().__init__(*args, **kwargs)
         self._event_queue: asyncio.Queue | None = (
             event_queue if event_queue is not None else _SUMMARIZATION_EVENT_QUEUE.get()
@@ -335,19 +386,70 @@ class _SafeSummarizationMiddleware(SummarizationMiddleware):
             else:
                 kwargs["trim_tokens_to_summarize"] = cls._DEFAULT_SUMMARY_TRIM_TOKENS
 
+    def _determine_cutoff_index(self, messages: list[Any]) -> int:
+        cutoff = super()._determine_cutoff_index(messages)
+        # A tool-call group larger than what is kept moves the cutoff back to its
+        # request. Rewriting the summary before it would lose detail and free nothing.
+        if self._agent_session and cutoff == 1 and self._is_summary_message(messages[0]):
+            return 0
+        return cutoff
+
+    def _fit_summary_input(self, messages: list[Any]) -> list[Any]:
+        """Trim an agent conversation to what the model writing the summary can take.
+
+        The earlier summary is all that is left of older compactions, so it stays
+        and the oldest of the other messages go first.
+        """
+        if not self._agent_session:
+            return messages
+        writer = self._lc_helper._summary_chat_model
+        max_input_tokens = self._infer_model_max_input_tokens(writer)
+        limit = (
+            _AGENT_TRIGGER_CAP_TOKENS if max_input_tokens is None
+            else int(max_input_tokens * SUMMARIZATION_TRIGGER_FRACTION)
+        )
+        if self.token_counter(messages) <= limit:
+            return messages
+        split = 1 if self._is_summary_message(messages[0]) else 0
+        earlier, rest = messages[:split], messages[split:]
+        return [*earlier, *trim_messages(
+            rest,
+            max_tokens=max(0, limit - self.token_counter(earlier)),
+            token_counter=self.token_counter,
+            strategy="last",
+            allow_partial=True,
+            # Tool results are often one long JSON line, which the default
+            # line-based splitter could only drop whole.
+            text_splitter=_fixed_size_chunks,
+        )]
+
+    def _create_summary(self, messages_to_summarize: list[Any]) -> str:
+        return super()._create_summary(self._fit_summary_input(messages_to_summarize))
+
+    async def _acreate_summary(self, messages_to_summarize: list[Any]) -> str:
+        return await super()._acreate_summary(self._fit_summary_input(messages_to_summarize))
+
     async def awrap_model_call(self, request: Any, handler: Any) -> Any:
         emitted_start = False
         # Mirror the parent's token-count check (read-only) to detect when
         # compaction will fire so we can emit a side-channel SSE event.
         try:
-            counted = ([request.system_message, *request.messages]
+            # State keeps the full history after compaction. A long-lived agent
+            # conversation must be measured without the part already summarized,
+            # or every later model call would announce another compaction.
+            messages = (self._get_effective_messages(request)
+                        if self._agent_session
+                        else list(request.messages))
+            counted = ([request.system_message, *messages]
                        if request.system_message is not None
-                       else list(request.messages))
+                       else messages)
             try:
                 total_tokens = self.token_counter(counted, tools=request.tools)
             except TypeError:
                 total_tokens = self.token_counter(counted)
-            should = self._should_summarize(list(request.messages), total_tokens)
+            should = self._should_summarize(messages, total_tokens) and (
+                not self._agent_session or self._determine_cutoff_index(messages) > 0
+            )
             logger.debug(
                 "SummarizationMiddleware: total_tokens=%d should_summarize=%s trigger=%s",
                 total_tokens,
@@ -448,6 +550,8 @@ class _DeepAgentRuntime:
         system_prompt: str | None,
         tools: list[Any],
         event_queue: asyncio.Queue | None = None,
+        session_kind: SessionKind = SessionKind.CHAT,
+        summarizer: Any | None = None,
     ):
         """Build a DeepAgent with tools around an already-built chat model.
 
@@ -458,6 +562,12 @@ class _DeepAgentRuntime:
         prompt = system_prompt or _DEFAULT_SYSTEM_PROMPT
         grading_instructions = ""
         tool_names = {getattr(tool, "name", None) for tool in tools}
+        orchestrating = session_kind is SessionKind.AGENT and "delegate_work" in tool_names
+        if orchestrating:
+            # Student work belongs in the delegated grading/analysis conversation.
+            student_tools = {"qjudge_results", "qjudge_grading"}
+            tools = [tool for tool in tools if getattr(tool, "name", None) not in student_tools]
+            tool_names -= student_tools
         # The SOP owns the text. Both model contexts receive it without a
         # discretionary skill read or a parent-written delegation summary. A tool
         # grading run follows the whole SOP; a teacher chat that can reach MCP
@@ -476,6 +586,57 @@ class _DeepAgentRuntime:
                 raise RuntimeError("Grading SOP or core principles are empty")
             grading_instructions = "\n\n".join(texts)
             prompt = f"{prompt}\n\n{grading_instructions}"
+        agent_trigger: int | None = None
+        if session_kind in (SessionKind.AGENT, SessionKind.TASK):
+            # Read here instead of through skills or memory, which chat sessions share.
+            try:
+                path = _WORKSPACE_GUIDE_PATH
+                if orchestrating:
+                    path = path.with_name("ORCHESTRATOR.md")
+                guide = path.read_text(encoding="utf-8").strip()
+            except (OSError, UnicodeError) as exc:
+                raise RuntimeError("Workspace guide could not be loaded") from exc
+            if not guide:
+                raise RuntimeError("Workspace guide is empty")
+            prompt = f"{prompt}\n\n{guide}"
+            # MCP describes the eventual write. Only this workspace exposes the
+            # pending call as a draft, so keep the shared tool definition intact.
+            # The orchestrator exposes reads only. Keep the implementation
+            # for resuming previously approved calls from older checkpoints.
+            tools = [
+                tool.model_copy(update={
+                    "description": "Read one paper question. Use delegate_work for all drafts or edits.",
+                    "args_schema": {
+                        "type": "object",
+                        "properties": {
+                            "action": {"type": "string", "enum": ["get"]},
+                            "contest_id": {"type": "string"},
+                            "question_id": {"type": "string"},
+                        },
+                        "required": ["action", "contest_id", "question_id"],
+                        "additionalProperties": False,
+                    },
+                }) if orchestrating and getattr(tool, "name", None) == "qjudge_exam" else
+                tool.model_copy(update={"description": (
+                    "Draft paper questions for teacher review in the workspace. "
+                    "Use create for one draft or batch_create (mode=append) for several, "
+                    "including previews that must not be saved yet. These calls pause "
+                    "BEFORE execution. Only the teacher can apply the proposed changes. "
+                    "For an update first read the target question using qjudge_exam(action=get), "
+                    "then pass its updated_at timestamp as expected_revision in the update.\n\n"
+                    + tool.description
+                )})
+                if getattr(tool, "name", None) == "qjudge_exam" else tool
+                for tool in tools
+            ]
+            agent_trigger = agent_trigger_tokens(
+                _SafeSummarizationMiddleware._infer_model_max_input_tokens(model)
+            )
+        # Only the foreground assistant has the authority to start another
+        # session. This also prevents nested general-purpose agents from doing so.
+        child_tools = [t for t in tools if getattr(t, "name", None) not in _DELEGATION_TOOLS]
+        if session_kind is SessionKind.TASK:
+            tools = child_tools
         skills = [p for p in self._skills_paths if p]
         memory = [p for p in self._memory_paths if p]
 
@@ -505,6 +666,7 @@ class _DeepAgentRuntime:
             "subagents": [
                 {
                     **GENERAL_PURPOSE_SUBAGENT,
+                    "tools": child_tools,
                     "system_prompt": "\n\n".join(filter(None, [
                         GENERAL_PURPOSE_SUBAGENT["system_prompt"], grading_instructions,
                     ])),
@@ -524,15 +686,21 @@ class _DeepAgentRuntime:
                 # the model turn and pauses execution for human approval on write actions.
                 ActionAwareHITLMiddleware(
                     write_actions=WRITE_ACTIONS,
-                    allowed_decisions=["approve", "reject"],
+                    allowed_decisions=["approve", "edit", "reject"],
+                    guard_question_versions=session_kind is SessionKind.TASK,
                 ),
             ],
             "checkpointer": self._checkpointer,
         }
+        # Middleware reads these values during construction only.
+        writer_token = _AGENT_SUMMARIZER.set(summarizer)
         queue_token = _SUMMARIZATION_EVENT_QUEUE.set(event_queue)
+        trigger_token = _AGENT_TRIGGER_TOKENS.set(agent_trigger)
         try:
             agent = create_deep_agent(**agent_kwargs)
         finally:
+            _AGENT_SUMMARIZER.reset(writer_token)
+            _AGENT_TRIGGER_TOKENS.reset(trigger_token)
             _SUMMARIZATION_EVENT_QUEUE.reset(queue_token)
         return agent
 
@@ -582,16 +750,28 @@ class _DeepAgentRuntime:
         event_queue: asyncio.Queue = asyncio.Queue()
         # Resolving the model may probe a self-hosted endpoint; keep it off the loop.
         model = await asyncio.to_thread(ModelFactory.create_model, command.model_id)
+        session_tools = [build_ask_user_tool(), build_suggest_next_actions_tool()]
+        workspace = command.session_kind in (SessionKind.AGENT, SessionKind.TASK)
+        summarizer = None
+        if workspace:
+            session_tools.append(build_show_in_workspace_tool())
+            summary_id = await asyncio.to_thread(agent_policy.model_for, "summarize")
+            if summary_id != command.model_id:
+                summarizer = await asyncio.to_thread(ModelFactory.create_model, summary_id)
         agent = self._build_agent(
             model=model,
             system_prompt=None,
-            tools=[*tools, build_ask_user_tool(), build_suggest_next_actions_tool()],
+            tools=[*tools, *session_tools],
             event_queue=event_queue,
+            session_kind=command.session_kind,
+            summarizer=summarizer,
         )
         config = self._build_run_config(
             thread_id=str(command.session_id),
             run_id=str(command.run_id),
         )
+        if workspace:
+            config["metadata"]["workspace_agent"] = True
         async for event in self._stream_events(
             agent,
             agent_input,
@@ -686,6 +866,7 @@ class _DeepAgentRuntime:
         usage_accumulator: UsageAccumulator,
     ) -> AsyncGenerator[dict[str, Any], None]:
         subagents = SubagentEventTracker()
+        drafts = DraftProgress() if config.get('metadata', {}).get('workspace_agent') else None
         async for event in agent.astream_events(
             agent_input,
             config=config,
@@ -698,6 +879,9 @@ class _DeepAgentRuntime:
                     yield event_queue.get_nowait()
 
             usage_accumulator.ingest_langgraph_event(event)
+            if drafts is not None and not subagents.is_nested(event):
+                for progress in drafts.observe(event):
+                    yield progress
 
             internal_events = subagents.annotate(
                 event, adapt_langgraph_event(event) or []

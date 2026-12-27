@@ -1,0 +1,41 @@
+# Agent workspace E2E overlay, for deploy/compose.yml in CI and on top of
+# compose.dev.yml locally. Not a deployment configuration.
+# Paths resolve against --project-directory deploy.
+
+# Only the model is fake: OAuth, token exchange, MCP and the databases are the
+# ones of the stack below. Project name and ports come from there as well.
+x-scripted-ai: &scripted_ai
+  environment:
+    AI_AGENT_TEACHERS: "*"
+  volumes:
+    - ../ci/agent:/etc/qjudge-ai:ro
+  depends_on:
+    scripted-model:
+      condition: service_healthy
+
+# Test settings disable rate limits, which one teacher running all specs would
+# hit. They also use another password hasher: seed the test users afterwards.
+x-django-test: &django_test
+  environment:
+    DJANGO_SETTINGS_MODULE: config.settings.test
+    CELERY_TASK_ALWAYS_EAGER: "false"
+
+services:
+  scripted-model:
+    image: qjudge/ai-service:${QJUDGE_VERSION}
+    restart: "no"
+    command: ["uvicorn", "tests.fakes.scripted_model:app", "--host", "0.0.0.0", "--port", "8080"]
+    volumes:
+      - ../ai-service/tests:/app/tests:ro
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8080/health"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+
+  ai-service: *scripted_ai
+  ai-worker: *scripted_ai
+
+  backend: *django_test
+  celery: *django_test
+  integrity-reconciler: *django_test

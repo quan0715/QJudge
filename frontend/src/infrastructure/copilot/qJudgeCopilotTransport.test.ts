@@ -1404,6 +1404,31 @@ it("does not let an older session request overwrite a newer snapshot cursor", as
   expect(await active).toMatchObject({assistantMessageId: "session-1:2", lastSequence: 20});
 });
 
+it("refuses per-request decisions instead of approving", async () => {
+  const repository = createRepository();
+  const transport = createQJudgeCopilotTransport(repository, vi.fn());
+
+  await expect(
+    transport.submitApproval!("run-1", { decisions: [{ type: "reject" }], pauseSequence: 5 }),
+  ).rejects.toMatchObject({
+    code: "unsupported-capability",
+    operation: "submit-approval",
+    recoverable: false,
+  });
+  expect(repository.submitRunApproval).not.toHaveBeenCalled();
+});
+
+it("maps the approval history to a message part", () => {
+  const approvalHistory = [{ contentOffset: 3, decisions: [{ type: "approve" as const }] }];
+  const message: ChatMessage = {
+    id: "session-1:2", role: "assistant", content: "Done", timestamp: new Date(), approvalHistory,
+  };
+  expect(mapChatMessageToCopilot(message).parts).toEqual([
+    { type: "text", text: "Done" },
+    { type: "data-approval-history", data: approvalHistory },
+  ]);
+});
+
 it("passes Retry-After through transport errors", () => {
   const cause = Object.assign(new Error("throttled"), { status: 429, retryAfterMs: 5000 });
   expect(mapQJudgeError("subscribe-run", cause)).toMatchObject({ recoverable: true, retryAfterMs: 5000 });

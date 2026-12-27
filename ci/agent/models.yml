@@ -1,0 +1,10 @@
+# Agent workspace E2E catalog: the scripted model is the only one offered.
+models:
+  - id: scripted
+    provider: scripted
+    model: scripted
+    max_input_tokens: 400000
+
+endpoints:
+  scripted:
+    base_url: http://scripted-model:8080/v1

@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager
 from typing import Any
 from uuid import UUID, uuid4
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from jwt import PyJWKClient
 from redis.asyncio import Redis
@@ -16,11 +16,14 @@ from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from api.errors import install_error_handlers
+from api.routers.agent_preferences import check_access, router as agent_preferences_router
+from api.routers.agent_session import router as agent_session_router
 from api.routers.artifacts import router as artifacts_router
 from api.routers.runs import router as runs_router
 from api.routers.sessions import router as sessions_router
 from api.routers.system import health_router, system_router
 from api.routers.translations import router as translations_router
+from application.agent_session_service import AgentSessionService
 from application.artifacts import ArtifactNotFound, ArtifactService
 from application.credential_service import CredentialService, McpUnavailable
 from application.run_service import (
@@ -32,7 +35,7 @@ from application.run_service import (
 from application.session_service import SessionService
 from application.usage_service import UsageService
 from config import Settings, get_settings
-from domain.models import Principal, Run, RunStatus
+from domain.models import Principal, Run, RunStatus, SessionKind
 from domain.ports import TraceContext
 from infrastructure.artifacts import S3ArtifactStore, SqlAlchemyArtifactRepository
 from infrastructure.agent.model_catalog import process_model_catalog
@@ -112,6 +115,7 @@ class _ActiveRunReader:
                     .where(
                         SessionRow.owner_issuer == principal.issuer,
                         SessionRow.owner_subject == principal.subject,
+                        SessionRow.kind == SessionKind.CHAT.value,
                         RunRow.status.in_(active),
                     )
                     .order_by(RunRow.created_at, RunRow.run_id)
@@ -275,7 +279,14 @@ async def lifespan(app: FastAPI):
                 McpPreflight(settings.qjudge_mcp_url),
             )
 
+        app.state.agent_db = session_factory
         app.state.session_service = SessionService(uow_factory, checkpoints)
+        app.state.agent_session_service = AgentSessionService(uow_factory)
+        from application.agent_tasks import AgentTaskService
+
+        app.state.agent_task_service = AgentTaskService(
+            uow_factory, credentials, CeleryRunDispatcher(celery_app)
+        )
         app.state.run_service = RunService(
             uow_factory,
             credentials,
@@ -326,7 +337,7 @@ def create_app() -> FastAPI:
         oauth_jwks_url="",
     )
     app.state.sse_poll_seconds = 0.5
-    app.state.model_catalog = process_model_catalog()
+    app.state.model_catalog = process_model_catalog().public_view()
 
     app.add_middleware(
         CORSMiddleware,
@@ -355,6 +366,8 @@ def create_app() -> FastAPI:
     install_error_handlers(app)
     app.include_router(health_router)
     app.include_router(sessions_router)
+    app.include_router(agent_preferences_router)
+    app.include_router(agent_session_router, dependencies=[Depends(check_access)])
     app.include_router(runs_router)
     app.include_router(artifacts_router)
     app.include_router(system_router)

@@ -34,8 +34,14 @@ case "${1:-}" in
       --no-deps
     )
     ;;
+  agent)
+    args=(
+      --no-deps
+      tests/e2e/agent-workspace.e2e.spec.ts
+    )
+    ;;
   *)
-    echo "Expected an E2E group (auth, exam, contest, coding)" >&2
+    echo "Expected an E2E group (auth, exam, contest, coding, agent)" >&2
     exit 2
     ;;
 esac

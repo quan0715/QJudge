@@ -11,6 +11,7 @@ from uuid import UUID
 
 from pydantic import (
     BaseModel,
+    ConfigDict,
     Field,
     StringConstraints,
     field_validator,
@@ -19,14 +20,46 @@ from pydantic import (
 
 from application.artifacts import is_valid_content_type
 from domain.task_manifest import RUN_TASK_MANIFEST
-from domain.models import Artifact, Message, Run, Session, SessionDetail, UsageSummary
+from domain.models import (
+    AgentSessionDetail,
+    Artifact,
+    Message,
+    Run,
+    Session,
+    SessionDetail,
+    UsageSummary,
+)
 
 
-class CreateSessionRequest(BaseModel):
+class _PublicSessionInput(BaseModel):
+    """Clients cannot supply the authority attached by a parent worker."""
+
+    @model_validator(mode="before")
+    @classmethod
+    def reject_delegation_fields(cls, data: Any) -> Any:
+        if not isinstance(data, dict):
+            return data
+        for source in (data, data.get("context")):
+            if not isinstance(source, dict):
+                continue
+            if ({"agent_task", "task_scope", RUN_TASK_MANIFEST}.intersection(source)
+                    or source.get("kind") in ("agent", "task")
+                    or source.get("session_kind") in ("agent", "task")):
+                raise ValueError("Only the main agent can delegate tasks")
+            manifest = source.get("task_manifest")
+            if isinstance(manifest, dict):
+                policy = manifest.get("tool_policy")
+                if (str(manifest.get("task_type", "")).startswith("agent.")
+                        or isinstance(policy, dict) and "task_scope" in policy):
+                    raise ValueError("Agent task manifests are assigned by the server")
+        return data
+
+
+class CreateSessionRequest(_PublicSessionInput):
     context: dict[str, Any] = Field(default_factory=dict)
 
 
-class UpdateSessionRequest(BaseModel):
+class UpdateSessionRequest(_PublicSessionInput):
     title: str | None = Field(default=None, min_length=1, max_length=100)
     context: dict[str, Any] | None = None
     context_mode: Literal["merge", "replace"] = "merge"
@@ -128,7 +161,7 @@ class PageContext(BaseModel):
         return segments
 
 
-class StartRunRequest(BaseModel):
+class StartRunRequest(_PublicSessionInput):
     message: str = Field(min_length=1, max_length=100_000)
     model_id: str | None = Field(default=None, min_length=1, max_length=50)
     page_context: PageContext | None = None
@@ -139,8 +172,50 @@ class ApprovalDecision(StrEnum):
     REJECT = "reject"
 
 
+class ApproveCallDecision(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    type: Literal["approve"]
+
+
+class EditCallDecision(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    type: Literal["edit"]
+    args: dict[str, Any]
+
+
+class RejectCallDecision(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    type: Literal["reject"]
+    message: str | None = Field(default=None, max_length=10_000)
+
+
+CallDecision = Annotated[
+    ApproveCallDecision | EditCallDecision | RejectCallDecision,
+    Field(discriminator="type"),
+]
+
+
 class ApproveRunRequest(BaseModel):
-    decision: ApprovalDecision
+    """One decision for every pending call, or one decision per call.
+
+    `pause_sequence` is the sequence of the `awaiting_approval` event that
+    `decisions` answer.
+    """
+
+    decision: ApprovalDecision | None = None
+    decisions: list[CallDecision] | None = Field(default=None, min_length=1)
+    pause_sequence: int | None = Field(default=None, ge=1)
+
+    @model_validator(mode="after")
+    def exactly_one_form(self) -> Self:
+        if (self.decision is None) == (self.decisions is None):
+            raise ValueError("send either decision or decisions")
+        if (self.decisions is None) != (self.pause_sequence is None):
+            raise ValueError("pause_sequence is required with decisions only")
+        return self
 
 
 class AnswerRunRequest(BaseModel):
@@ -177,6 +252,32 @@ class RunResponse(BaseModel):
             input_tokens=run.usage.input_tokens,
             output_tokens=run.usage.output_tokens,
         )
+
+
+class AgentSessionResponse(BaseModel):
+    session_id: UUID
+    created_at: datetime
+    updated_at: datetime
+    messages: list[MessageResponse]
+    active_run: RunResponse | None
+
+    @classmethod
+    def from_domain(cls, detail: AgentSessionDetail) -> "AgentSessionResponse":
+        return cls(
+            session_id=detail.session.id,
+            created_at=detail.session.created_at,
+            updated_at=detail.session.updated_at,
+            messages=[MessageResponse.from_domain(message) for message in detail.messages],
+            active_run=(
+                RunResponse.from_domain(detail.active_run)
+                if detail.active_run is not None
+                else None
+            ),
+        )
+
+
+class AgentSessionMessagesResponse(BaseModel):
+    messages: list[MessageResponse]
 
 
 class RunListResponse(BaseModel):

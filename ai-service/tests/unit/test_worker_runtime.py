@@ -11,7 +11,7 @@ import pytest
 from sqlalchemy.exc import OperationalError, TimeoutError as PoolTimeoutError
 
 from domain.model_catalog import ModelNotAvailable
-from domain.models import Principal, Run, RunKind, RunStatus
+from domain.models import Principal, Run, RunKind, RunStatus, SessionKind, Usage
 from domain.ports import (
     CredentialLease,
     CredentialLeaseKey,
@@ -41,6 +41,7 @@ class FakeRuns:
         page_context: dict | None = None,
         previous_page_context: dict | None = None,
         tool_policy: dict | None = None,
+        session_kind: SessionKind = SessionKind.CHAT,
     ) -> None:
         self.run = run
         self.owner = owner
@@ -48,6 +49,7 @@ class FakeRuns:
         self.page_context = page_context
         self.previous_page_context = previous_page_context
         self.tool_policy = tool_policy
+        self.session_kind = session_kind
         self.claims = 0
         self.events: list[dict] = []
         self.heartbeats = 0
@@ -69,6 +71,7 @@ class FakeRuns:
                     page_context=self.page_context,
                     previous_page_context=self.previous_page_context,
                     tool_policy=self.tool_policy,
+                    session_kind=self.session_kind,
                 )
             if (
                 self.run.status
@@ -201,6 +204,20 @@ async def test_duplicate_delivery_calls_agent_once() -> None:
 
     assert [command.run_id for command in agent.commands] == [run.id]
     assert runs.claims == 1
+
+
+@pytest.mark.asyncio
+async def test_task_expired_lease_tells_teacher_to_reauthenticate_without_model_call(monkeypatch):
+    monkeypatch.setenv("AI_AGENT_TEACHERS", "*")
+    run = make_run()
+    runs = FakeRuns(run, Principal("issuer", "subject"), session_kind=SessionKind.TASK)
+    agent = FakeAgent()
+    credentials = FakeCredentials(error=McpAuthFailed("missing lease"))
+    worker = WorkerRuntime(runs, credentials, agent, FakeCheckpoints())
+    await worker.execute(run.id, "lease:subject", TRACE)
+    assert not agent.commands
+    assert runs.run.error_code == "MCP_AUTH_FAILED"
+    assert "重新登入" in runs.events[-1]["message"] and "重試" in runs.events[-1]["message"]
 
 
 @pytest.mark.asyncio
@@ -351,6 +368,98 @@ async def test_resume_command_uses_persisted_answer() -> None:
     assert agent.commands[0].operation is AgentOperation.ANSWER
     assert agent.commands[0].answer == "yes"
     assert agent.commands[0].prompt is None
+
+
+@pytest.mark.asyncio
+async def test_resume_command_passes_decisions() -> None:
+    decisions = [{"type": "approve"}, {"type": "reject", "message": "Harder options"}]
+    run = make_run(
+        kind=RunKind.RESUME,
+        pause_payload={"command": {"type": "approval", "decisions": decisions}},
+    )
+    agent = FakeAgent([{"type": "run_completed"}])
+    runtime = WorkerRuntime(
+        FakeRuns(run, Principal("issuer", "subject")),
+        FakeCredentials(),
+        agent,
+        FakeCheckpoints(),
+    )
+
+    await runtime.execute(run.id, "lease:subject", TRACE)
+
+    assert agent.commands[0].operation is AgentOperation.APPROVE
+    assert agent.commands[0].approval == {"decisions": decisions}
+
+
+@pytest.mark.asyncio
+async def test_resume_command_still_accepts_a_single_decision() -> None:
+    run = make_run(
+        kind=RunKind.RESUME,
+        pause_payload={"command": {"type": "approval", "decision": "approve"}},
+    )
+    agent = FakeAgent([{"type": "run_completed"}])
+    runtime = WorkerRuntime(
+        FakeRuns(run, Principal("issuer", "subject")),
+        FakeCredentials(),
+        agent,
+        FakeCheckpoints(),
+    )
+
+    await runtime.execute(run.id, "lease:subject", TRACE)
+
+    assert agent.commands[0].approval == {"decision": "approve"}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("session_kind", list(SessionKind))
+@pytest.mark.parametrize("changes", [
+    {},
+    {"kind": RunKind.RESUME, "pause_payload": {"command": {"type": "answer", "answer": "yes"}}},
+    {"kind": RunKind.RESUME, "pause_payload": {
+        "command": {"type": "approval", "decisions": [{"type": "approve"}]}}},
+], ids=["start", "answer", "approval"])
+async def test_command_carries_the_session_kind(changes, session_kind, monkeypatch) -> None:
+    monkeypatch.setenv("AI_AGENT_TEACHERS", "*")
+    run = make_run(**changes)
+    agent = FakeAgent([{"type": "run_completed"}])
+    runtime = WorkerRuntime(
+        FakeRuns(run, Principal("issuer", "subject"), session_kind=session_kind),
+        FakeCredentials(),
+        agent,
+        FakeCheckpoints(),
+    )
+
+    await runtime.execute(run.id, "lease:subject", TRACE)
+
+    assert agent.commands[0].session_kind is session_kind
+
+
+async def test_revoked_teacher_cannot_run_work_queued_before_revocation(monkeypatch):
+    monkeypatch.setenv("AI_AGENT_TEACHERS", "")
+    run = make_run()
+    runs = FakeRuns(run, Principal("issuer", "subject"), session_kind=SessionKind.TASK)
+    agent = FakeAgent()
+    runtime = WorkerRuntime(runs, FakeCredentials(), agent, FakeCheckpoints())
+    await runtime.execute(run.id, "lease:subject", TRACE)
+    assert not agent.commands
+    assert runs.run.error_code == "AGENT_ACCESS_DENIED"
+
+
+@pytest.mark.parametrize("kind", [SessionKind.AGENT, SessionKind.TASK])
+async def test_usage_after_review_preserves_tokens_from_before_pause(monkeypatch, kind):
+    monkeypatch.setenv("AI_AGENT_TEACHERS", "*")
+    run = make_run(
+        kind=RunKind.RESUME, usage=Usage(input_tokens=9, output_tokens=4),
+        pause_payload={"command": {"type": "answer", "answer": "yes"}},
+    )
+    runs = FakeRuns(run, Principal("issuer", "subject"), session_kind=kind)
+    agent = FakeAgent([
+        {"type": "usage_report", "input_tokens": 5, "output_tokens": 2},
+        {"type": "run_completed"},
+    ])
+    runtime = WorkerRuntime(runs, FakeCredentials(), agent, FakeCheckpoints())
+    await runtime.execute(run.id, "lease:subject", TRACE)
+    assert runs.events[0] == {"type": "usage_report", "input_tokens": 14, "output_tokens": 6}
 
 
 class LeaseStore:

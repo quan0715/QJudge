@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Install QJudge from scratch the way a self-hoster does, then switch it to
 # the E2E overrides and seed test data. Extra `--set KEY=VALUE` arguments are
-# passed to `deploy/qjudge init` and win over the defaults below.
+# passed to `deploy/qjudge init` and win over the defaults below. E2E_OVERLAY
+# names other overrides than ci/compose.e2e.yml, relative to the repository.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -41,7 +42,7 @@ fi
 
 deploy/qjudge upgrade "$target"
 
-dc+=(-f "$ROOT/ci/compose.e2e.yml")
+dc+=(-f "$ROOT/${E2E_OVERLAY:-ci/compose.e2e.yml}")
 export_compose_command
 
 "${dc[@]}" up -d --remove-orphans

@@ -3,18 +3,25 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from datetime import UTC, datetime
 from typing import Any
+from unittest.mock import AsyncMock
 from uuid import UUID, uuid4
 
 import pytest
 
+from application import agent_policy
+from application.approval_decisions import InvalidApprovalDecision
 from application.run_service import (
     InvalidRunState,
     RunCancellationRequested,
     RunNotFound,
     RunService,
+    SessionNotFound,
+    StaleApproval,
 )
-from domain.models import Principal, Run, RunKind, RunStatus, Session
+from domain.agent_access import AgentAccessDenied
+from domain.models import Principal, Run, RunKind, RunStatus, Session, SessionKind
 from domain.ports import CredentialLeaseKey, McpUnavailable, TraceContext
 from infrastructure.queue.celery_dispatcher import CeleryRunDispatcher
 
@@ -140,6 +147,7 @@ class FakeMessageRepository:
     def __init__(self) -> None:
         self.pairs: list[tuple[UUID, UUID, str]] = []
         self.metadata: list[dict[str, Any] | None] = []
+        self.decisions: list[tuple[UUID, list[dict[str, Any]]]] = []
 
     async def append_pair(
         self,
@@ -152,10 +160,16 @@ class FakeMessageRepository:
         self.metadata.append(metadata)
         return object(), object()
 
+    async def record_decisions(
+        self, run_id: UUID, decisions: list[dict[str, Any]]
+    ) -> None:
+        self.decisions.append((run_id, decisions))
+
 
 class FakeUnitOfWork:
     def __init__(self, state: "FakeState") -> None:
         self.state = state
+        self.session = object()
         self.sessions = FakeSessionRepository(state.sessions)
         self.runs = FakeRunRepository(state.runs, state.idempotency)
         self.runs.sessions = state.sessions
@@ -227,6 +241,58 @@ def run_service(state: FakeState, credential_service: FakeCredentialService) -> 
     )
     service.dispatcher = dispatcher
     return service
+
+
+@pytest.mark.parametrize(("kind", "role"), [
+    (SessionKind.AGENT, "orchestrator"), (SessionKind.TASK, "revise"),
+])
+async def test_workspace_follow_up_reuses_role_and_keeps_server_tool_policy(
+    run_service, principal, state, monkeypatch, kind, role,
+):
+    manifest = {"tool_policy": {"qjudge_exam": {"deny_actions": ["create"]}}}
+    session = replace(
+        next(iter(state.sessions.values())), kind=kind,
+        context={"agent_task": {"kind": "revise"}, "task_manifest": manifest},
+    )
+    state.sessions[session.id] = session
+    args = (principal, session.id, "追問", "client-selected", "key", "token")
+    monkeypatch.setenv("AI_AGENT_TEACHERS", "")
+    with pytest.raises(AgentAccessDenied):
+        await run_service.start(*args)
+    assert not state.runs
+
+    monkeypatch.setenv("AI_AGENT_TEACHERS", "*")
+    budget = AsyncMock()
+    monkeypatch.setattr(agent_policy, "check_budget", budget)
+    monkeypatch.setattr(agent_policy, "model_for", lambda role: f"selected-{role}")
+    run = await run_service.start(*args)
+    assert run.model_id == f"selected-{role}"
+    assert state.messages.metadata == [{"_run_task_manifest": manifest}]
+    assert await run_service.start(*args) == run
+    budget.assert_awaited_once()
+    assert budget.await_args.kwargs == {"task": kind is SessionKind.TASK}
+
+
+async def test_task_followup_does_not_change_bound_paper_or_model(run_service, principal, state, monkeypatch):
+    original = {"path": "/agent", "segments": [
+        {"type": "contest", "label": "期中考", "ids": {"contest_id": "c1"}},
+    ]}
+    manifest = {"task_type": "agent.revise", "tool_policy": {"task_scope": {"contest_id": "c1"}}}
+    session = replace(
+        next(iter(state.sessions.values())), kind=SessionKind.TASK, context={
+            "agent_task": {"kind": "revise", "page_context": original}, "task_manifest": manifest,
+        },
+    )
+    state.sessions[session.id] = session
+    monkeypatch.setenv("AI_AGENT_TEACHERS", "*")
+    monkeypatch.setattr(agent_policy, "check_budget", AsyncMock())
+    monkeypatch.setattr(agent_policy, "model_for", lambda role: f"selected-{role}")
+    other = {"path": "/agent", "segments": [
+        {"type": "contest", "label": "別卷", "ids": {"contest_id": "other"}},
+    ]}
+    run = await run_service.start(principal, session.id, "追問", "client-picked", "k", "t", page_context=other)
+    assert run.model_id == "selected-revise"
+    assert state.messages.metadata == [{"page_context": original, "_run_task_manifest": manifest}]
 
 
 async def test_duplicate_idempotency_key_returns_the_same_run(
@@ -332,6 +398,22 @@ async def test_failed_start_preflight_creates_no_run_or_messages(
     assert state.commits == 0
 
 
+async def test_start_is_refused_on_an_archived_session(
+    run_service: RunService, principal: Principal, state: FakeState
+) -> None:
+    session = next(iter(state.sessions.values()))
+    state.sessions[session.id] = replace(session, archived_at=datetime.now(UTC))
+
+    with pytest.raises(SessionNotFound):
+        await run_service.start(
+            principal, session.id, "hello", "deepseek-flash", "key-1", "token"
+        )
+
+    assert state.runs == {}
+    assert state.messages.pairs == []
+    assert run_service.dispatcher.calls == []
+
+
 async def test_approve_and_answer_resume_the_same_run_after_preflight(
     run_service: RunService, principal: Principal, state: FakeState
 ) -> None:
@@ -370,6 +452,237 @@ async def test_approve_and_answer_resume_the_same_run_after_preflight(
         "answer": "Quan",
     }
     assert run_service.dispatcher.run_ids == [approval.id, answer.id]
+
+
+UPDATE_REQUEST = {
+    "name": "qjudge_exam",
+    "args": {"action": "update", "contest_id": "c1", "question_id": "q1", "score": 10},
+}
+
+
+def pause_for_approval(state: FakeState, *action_requests: dict[str, Any]) -> Run:
+    session = next(iter(state.sessions.values()))
+    paused = Run(
+        id=uuid4(),
+        session_id=session.id,
+        status=RunStatus.AWAITING_APPROVAL,
+        kind=RunKind.CHAT,
+        model_id="deepseek-flash",
+        last_sequence=7,
+        pause_payload={"action_requests": list(action_requests)},
+    )
+    state.runs[paused.id] = paused
+    return paused
+
+
+@pytest.mark.parametrize("kind", [SessionKind.AGENT, SessionKind.TASK])
+@pytest.mark.parametrize("verdict", ["approve", "reject"])
+async def test_workspace_requires_a_current_decision_for_each_write(
+    run_service, principal, state, monkeypatch, kind, verdict,
+):
+    monkeypatch.setenv("AI_AGENT_TEACHERS", "*")
+    session = next(iter(state.sessions.values()))
+    state.sessions[session.id] = replace(session, kind=kind)
+    request = (
+        {"name": "qjudge_contest_manager", "args": {"action": "create", "name": "期中考"}}
+        if kind is SessionKind.AGENT else UPDATE_REQUEST
+    )
+    paused = pause_for_approval(state, request)
+    decisions = [{"type": verdict}]
+    with pytest.raises(InvalidApprovalDecision):
+        await run_service.approve(principal, paused.id, verdict, "token")
+    with pytest.raises(StaleApproval):
+        await run_service.approve(
+            principal, paused.id, None, "token", decisions=decisions, pause_sequence=6
+        )
+    assert state.runs[paused.id] == paused
+    assert not state.messages.decisions and not run_service.dispatcher.calls
+
+    updated = await run_service.approve(
+        principal, paused.id, None, "token", decisions=decisions, pause_sequence=7
+    )
+    assert updated.pause_payload["command"] == {"type": "approval", "decisions": decisions}
+    assert state.messages.decisions == [(paused.id, decisions)]
+    assert run_service.dispatcher.run_ids == [paused.id]
+
+
+async def test_decisions_are_stored_and_recorded_before_dispatch(
+    run_service: RunService, principal: Principal, state: FakeState
+) -> None:
+    paused = pause_for_approval(state, UPDATE_REQUEST, UPDATE_REQUEST, UPDATE_REQUEST)
+    edited_args = {**UPDATE_REQUEST["args"], "score": 6}
+
+    updated = await run_service.approve(
+        principal,
+        paused.id,
+        None,
+        "token",
+        decisions=[
+            {"type": "approve"},
+            {"type": "edit", "args": edited_args},
+            {"type": "reject", "message": "Harder options"},
+        ],
+        pause_sequence=7,
+    )
+
+    assert updated.status is RunStatus.QUEUED and updated.kind is RunKind.RESUME
+    assert updated.pause_payload["command"] == {
+        "type": "approval",
+        "decisions": [
+            {"type": "approve"},
+            {
+                "type": "edit",
+                "edited_action": {"name": "qjudge_exam", "args": edited_args},
+            },
+            {"type": "reject", "message": "Harder options"},
+        ],
+    }
+    assert state.messages.decisions == [
+        (
+            paused.id,
+            [
+                {"type": "approve"},
+                {"type": "edit"},
+                {"type": "reject", "message": "Harder options"},
+            ],
+        )
+    ]
+    assert state.messages.pairs == []
+    assert run_service.dispatcher.run_ids == [paused.id]
+    assert run_service.dispatcher.commit_counts == [1]
+
+
+@pytest.mark.parametrize(
+    "decisions",
+    [
+        [],
+        [{"type": "approve"}, {"type": "approve"}],
+        [{"type": "edit", "args": {**UPDATE_REQUEST["args"], "question_id": "q2"}}],
+    ],
+)
+async def test_invalid_decisions_leave_the_run_paused(
+    run_service: RunService,
+    principal: Principal,
+    state: FakeState,
+    decisions: list[dict[str, Any]],
+) -> None:
+    paused = pause_for_approval(state, UPDATE_REQUEST)
+
+    with pytest.raises(InvalidApprovalDecision):
+        await run_service.approve(
+            principal,
+            paused.id,
+            None,
+            "token",
+            decisions=decisions,
+            pause_sequence=7,
+        )
+
+    assert state.runs[paused.id] == paused
+    assert state.messages.decisions == []
+    assert state.commits == 0
+    assert run_service.dispatcher.calls == []
+
+
+async def test_grade_handling_from_the_model_needs_an_edit_in_the_new_form_only(
+    run_service: RunService, principal: Principal, state: FakeState
+) -> None:
+    request = {
+        **UPDATE_REQUEST,
+        "args": {**UPDATE_REQUEST["args"], "existing_grades_action": "regrade"},
+    }
+    paused = pause_for_approval(state, request)
+
+    with pytest.raises(InvalidApprovalDecision):
+        await run_service.approve(
+            principal,
+            paused.id,
+            None,
+            "token",
+            decisions=[{"type": "approve"}],
+            pause_sequence=7,
+        )
+
+    assert state.runs[paused.id] == paused
+    assert state.messages.decisions == []
+    assert state.commits == 0
+    assert run_service.dispatcher.calls == []
+
+    updated = await run_service.approve(principal, paused.id, "approve", "token")
+
+    assert updated.pause_payload["command"] == {
+        "type": "approval",
+        "decision": "approve",
+    }
+    assert run_service.dispatcher.run_ids == [paused.id]
+
+
+@pytest.mark.parametrize("pause_sequence", [6, 8])
+async def test_decisions_for_another_pause_are_refused(
+    run_service: RunService,
+    principal: Principal,
+    state: FakeState,
+    pause_sequence: int,
+) -> None:
+    paused = pause_for_approval(state, UPDATE_REQUEST)
+
+    with pytest.raises(StaleApproval):
+        await run_service.approve(
+            principal,
+            paused.id,
+            None,
+            "token",
+            decisions=[{"type": "approve"}],
+            pause_sequence=pause_sequence,
+        )
+
+    assert state.runs[paused.id] == paused
+    assert state.messages.decisions == []
+    assert state.commits == 0
+    assert run_service.dispatcher.calls == []
+
+
+@pytest.mark.parametrize(
+    ("decision", "decisions", "pause_sequence"),
+    [
+        (None, None, None),
+        (None, None, 7),
+        ("approve", None, 7),
+        ("approve", [{"type": "reject"}], 7),
+        (None, [{"type": "reject"}], None),
+    ],
+)
+async def test_approve_takes_exactly_one_complete_form(
+    run_service: RunService,
+    principal: Principal,
+    state: FakeState,
+    decision: str | None,
+    decisions: list[dict[str, Any]] | None,
+    pause_sequence: int | None,
+) -> None:
+    paused = pause_for_approval(state, UPDATE_REQUEST)
+
+    with pytest.raises(InvalidApprovalDecision):
+        await run_service.approve(
+            principal,
+            paused.id,
+            decision,
+            "token",
+            decisions=decisions,
+            pause_sequence=pause_sequence,
+        )
+
+    assert state.runs[paused.id] == paused
+
+
+async def test_single_decision_is_not_recorded(
+    run_service: RunService, principal: Principal, state: FakeState
+) -> None:
+    paused = pause_for_approval(state, UPDATE_REQUEST)
+
+    await run_service.approve(principal, paused.id, "reject", "token")
+
+    assert state.messages.decisions == []
 
 
 async def test_paused_cancel_dispatches_repair_once_without_credentials(

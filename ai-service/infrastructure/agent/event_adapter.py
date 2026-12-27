@@ -156,6 +156,11 @@ def adapt_langgraph_event(event: dict[str, Any]) -> list[InternalEvent] | None:
     kind: str = event.get("event", "")
     data: dict[str, Any] = event.get("data", {})
 
+    # The compactor runs under the same trace as the teacher-facing answer.
+    # Keep usage accounting, but never persist internal text or reasoning.
+    if (event.get("metadata") or {}).get("lc_source") == "summarization":
+        return None
+
     # Chat model token stream
     if kind == "on_chat_model_stream":
         chunk = data.get("chunk")
@@ -385,6 +390,9 @@ class SubagentEventTracker:
 
     def __init__(self) -> None:
         self._open_tasks: set[str] = set()
+
+    def is_nested(self, event: dict[str, Any]) -> bool:
+        return any(str(pid) in self._open_tasks for pid in event.get("parent_ids") or [])
 
     def annotate(
         self,

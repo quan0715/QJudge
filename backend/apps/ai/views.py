@@ -10,10 +10,12 @@ from django.http import StreamingHttpResponse
 from rest_framework import generics, serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
+from rest_framework.negotiation import DefaultContentNegotiation
 
 from apps.users.permissions import IsTeacherOrAdmin
 
 from .serializers import (
+    AgentSessionMessagesSerializer,
     CreateSessionSerializer,
     ModelInfoSerializer,
     RenameSessionSerializer,
@@ -224,6 +226,76 @@ class SessionViewSet(viewsets.ViewSet):
         )
 
 
+class AgentSessionViewSet(viewsets.ViewSet):
+    """The caller's single persistent agent conversation."""
+
+    permission_classes = [IsTeacherOrAdmin]
+    serializer_class = serializers.Serializer
+
+    def create(self, request):
+        return _proxy_json(request, method="POST", path="/v1/agent-session")
+
+    @action(detail=False, methods=["get"])
+    def access(self, request):
+        return _proxy_json(request, method="GET", path="/v1/agent-session/access")
+
+    @action(detail=False, methods=["get", "patch"])
+    def preferences(self, request):
+        return _proxy_json(
+            request, method=request.method, path="/v1/agent-session/preferences",
+            json_body=request.data if request.method == "PATCH" else None,
+        )
+
+    @action(detail=False, methods=["get"])
+    def tasks(self, request):
+        # Only the assistant can originate work, using the live parent turn.
+        return _proxy_json(request, method="GET", path="/v1/agent-session/tasks")
+
+    @action(detail=False, methods=["get"], url_path=r"tasks/(?P<task_id>[0-9a-fA-F-]{36})")
+    def open_task(self, request, task_id=None):
+        return _proxy_json(request, method="GET", path=f"/v1/agent-session/tasks/{task_id}")
+
+    @action(detail=False, methods=["get"], url_path=r"tasks/(?P<task_id>[0-9a-fA-F-]{36})/messages")
+    def task_messages(self, request, task_id=None):
+        serializer = AgentSessionMessagesSerializer(data=request.query_params)
+        serializer.is_valid(raise_exception=True)
+        before = serializer.validated_data["before"]
+        return _proxy_json(
+            request, method="GET", path=f"/v1/agent-session/tasks/{task_id}/messages?before={before}",
+        )
+
+    @action(detail=False, methods=["post"], url_path=r"tasks/(?P<task_id>[0-9a-fA-F-]{36})/retry")
+    def retry_task(self, request, task_id=None):
+        return _proxy_json(
+            request, method="POST", path=f"/v1/agent-session/tasks/{task_id}/retry",
+            json_body=request.data,
+        )
+
+    @action(detail=False, methods=["post"])
+    def restart(self, request):
+        return _proxy_json(request, method="POST", path="/v1/agent-session/restart")
+
+    @action(detail=False, methods=["get"])
+    def messages(self, request):
+        serializer = AgentSessionMessagesSerializer(data=request.query_params)
+        serializer.is_valid(raise_exception=True)
+        before = serializer.validated_data["before"]
+        return _proxy_json(
+            request,
+            method="GET",
+            path=f"/v1/agent-session/messages?before={before}",
+        )
+
+
+class _StreamNegotiation(DefaultContentNegotiation):
+    """The success body bypasses DRF rendering. Keep JSON for pre-stream errors."""
+
+    def select_renderer(self, request, renderers, format_suffix=None):
+        if "text/event-stream" in self.get_accept_list(request):
+            return renderers[0], renderers[0].media_type
+        return super().select_renderer(request, renderers, format_suffix)
+
+
 class ChatRunViewSet(viewsets.ViewSet):
     permission_classes = [IsTeacherOrAdmin]
     serializer_class = serializers.Serializer
@@ -242,7 +314,7 @@ class ChatRunViewSet(viewsets.ViewSet):
             path=f"/v1/runs/{pk}",
         )
 
-    @action(detail=True, methods=["get"])
+    @action(detail=True, methods=["get"], content_negotiation_class=_StreamNegotiation)
     def events(self, request, pk=None):
         query = {}
         if "after" in request.query_params:
@@ -287,7 +359,7 @@ class ChatRunViewSet(viewsets.ViewSet):
             request,
             method="POST",
             path=f"/v1/runs/{pk}/approve",
-            json_body={"decision": serializer.validated_data["decision"]},
+            json_body=dict(serializer.validated_data),
         )
 
     @action(detail=True, methods=["post"])

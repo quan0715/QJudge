@@ -43,6 +43,25 @@ def catalog(data, probe=None, clock=None, env=None):
     return ModelCatalog(config, env=env, probe=probe or FakeProbe({}), clock=clock or Clock())
 
 
+def test_public_view_filters_private_defaults_without_changing_internal_catalog():
+    probe = FakeProbe({"shared": 4096})
+    full = catalog({
+        "models": [
+            {"id": "reserved", "provider": "lab", "model": "shared", "agent_only": True},
+            {"id": "public", "provider": "lab", "model": "shared"},
+        ],
+        "endpoints": LAB, "default": "reserved",
+    }, probe=probe)
+    public = full.public_view()
+    assert public.resolve(None).id == "public"
+    assert [s.id for s in public.available()] == ["public"]
+    with pytest.raises(ModelNotAvailable):
+        public.resolve("reserved")
+    assert full.resolve(None).id == "reserved"
+    assert full.resolve("reserved").agent_only
+    assert probe.calls == 1
+
+
 def test_explicit_limit_needs_no_probe():
     probe = FakeProbe(httpx.ConnectError("down"))
     c = catalog(

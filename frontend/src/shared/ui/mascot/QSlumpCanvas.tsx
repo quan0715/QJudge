@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { buildGoldenPup } from "./buildGoldenPup";
 import { buildQSlump } from "./buildQSlump";
 import { QSlumpController } from "./QSlumpController";
 import { createSoftboxStudioEnv } from "./studioEnv";
@@ -8,6 +9,7 @@ import { DEFAULT_TUNING, type MascotMode, type MascotMood, type MascotTuning } f
 
 export interface QSlumpCanvasProps {
   mode: MascotMode;
+  golden?: boolean;
   mood: MascotMood;
   tuning?: MascotTuning;
   theme?: "light" | "dark";
@@ -72,6 +74,7 @@ function getCameraConfig(mode: MascotMode): {
 
 export function QSlumpCanvas({
   mode,
+  golden = false,
   mood,
   tuning = DEFAULT_TUNING,
   theme = "light",
@@ -208,7 +211,7 @@ export function QSlumpCanvas({
     shadowPlane.visible = mode !== "avatar";
     scene.add(shadowPlane);
 
-    const rig = buildQSlump();
+    const rig = golden ? buildGoldenPup() : buildQSlump();
     scene.add(rig.root);
 
     const controller = new QSlumpController(rig);
@@ -393,7 +396,7 @@ export function QSlumpCanvas({
       domElementRef.current = null;
       controllerRef.current = null;
     };
-  }, [interactive, mode, modelUrl, theme]);
+  }, [golden, interactive, mode, modelUrl, theme]);
 
   return (
     <div

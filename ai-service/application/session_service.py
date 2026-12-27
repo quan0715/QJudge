@@ -1,4 +1,7 @@
-"""Owner-scoped session use cases."""
+"""Owner-scoped use cases for chat sessions.
+
+Agent sessions have their own service and are reported as not found here.
+"""
 
 from __future__ import annotations
 
@@ -7,7 +10,7 @@ from dataclasses import replace
 from typing import Any
 from uuid import UUID, uuid4
 
-from domain.models import Principal, Session, SessionDetail
+from domain.models import Principal, Session, SessionDetail, SessionKind
 from domain.ports import CheckpointLifecycle, UnitOfWork
 
 
@@ -20,7 +23,7 @@ class SessionNotFound(LookupError):
 
 
 class SessionBusy(ValueError):
-    """Stop active and queued runs before deleting their session."""
+    """Stop active and queued runs before deleting or restarting their session."""
 
 
 class SessionService:
@@ -53,7 +56,7 @@ class SessionService:
     ) -> Session:
         async with self._uow_factory() as uow:
             session = await uow.sessions.get_for_owner(principal, session_id)
-            if session is None:
+            if session is None or session.kind is not SessionKind.CHAT:
                 raise SessionNotFound(session_id)
             return session
 
@@ -62,7 +65,7 @@ class SessionService:
     ) -> SessionDetail:
         async with self._uow_factory() as uow:
             detail = await uow.sessions.get_detail_for_owner(principal, session_id)
-            if detail is None:
+            if detail is None or detail.session.kind is not SessionKind.CHAT:
                 raise SessionNotFound(session_id)
             return detail
 
@@ -77,7 +80,7 @@ class SessionService:
     ) -> Session:
         async with self._uow_factory() as uow:
             session = await uow.sessions.get_for_owner(principal, session_id)
-            if session is None:
+            if session is None or session.kind is not SessionKind.CHAT:
                 raise SessionNotFound(session_id)
             if context is None:
                 updated_context = session.context
@@ -102,7 +105,7 @@ class SessionService:
     async def delete_session(self, principal: Principal, session_id: UUID) -> None:
         async with self._uow_factory() as uow:
             session = await uow.sessions.get_for_update(principal, session_id)
-            if session is None:
+            if session is None or session.kind is not SessionKind.CHAT:
                 raise SessionNotFound(session_id)
             if (
                 await uow.runs.has_blocking_run(session_id)

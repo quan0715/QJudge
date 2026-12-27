@@ -24,6 +24,7 @@ type ToolbarSegmentProps = ContentProps & {
   ref?: Ref<HTMLButtonElement>;
   buttonRef?: Ref<HTMLButtonElement>;
   onClick?: MouseEventHandler<HTMLElement>;
+  tabIndex?: number;
   "aria-label"?: string;
   "aria-expanded"?: boolean;
   "aria-haspopup"?: "menu" | "dialog" | "listbox";

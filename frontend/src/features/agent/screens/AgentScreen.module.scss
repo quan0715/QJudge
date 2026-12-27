@@ -1,0 +1,97 @@
+@use "../../../styles/focus";
+
+.screen {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  height: 100dvh;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--qj-surface);
+  color: var(--qj-text);
+  font-family: var(--qj-font);
+
+  > .split,
+  > .conversationOnly {
+    grid-template-rows: minmax(0, 1fr);
+    min-width: 0;
+    min-height: 0;
+  }
+
+  > .conversationOnly {
+    --qj-split-handle: none;
+
+    grid-template-columns: minmax(0, 1fr);
+    > .workspace { display: none; }
+  }
+}
+
+.conversation,
+.workspace {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+}
+
+.workspace {
+  outline: none;
+  @media (min-width: 673px) {
+    margin: var(--qj-space-3) var(--qj-space-3) var(--qj-space-3) 0;
+    border-radius: 18px;
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--qj-border) 66%, transparent), var(--qj-shadow);
+    overflow: hidden;
+  }
+
+  @include focus.ring(-2px);
+}
+
+@media (min-width: 673px) {
+  .screen > .split[data-orientation="horizontal"] {
+    // Keeping one track flexible fills the width even at the editor's minimum.
+    --chat-width: min(var(--qj-split-at), 100% - 326px);
+    grid-template-columns: var(--chat-width) minmax(0, 1fr);
+    > [role="separator"] { inset-inline-start: var(--chat-width); }
+  }
+}
+
+/* One pane at a time. Both keep their size and their scroll position in the same place. */
+.screen[data-single] {
+  --qj-bar: 44px;
+  --pt-control-md: 44px;
+  --pt-control-sm: 44px;
+
+  > .split {
+    --qj-split-handle: none;
+
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .conversation,
+  .workspace {
+    grid-area: 1 / 1;
+  }
+
+  .workspace {
+    border-inline-start: 0;
+  }
+
+  /* The kit has no size for touch. */
+  :where(button, [role="button"]) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  /* The box around a text field, which has a height of its own. */
+  :has(> input:not([type="radio"], [type="checkbox"])),
+  label:has(> input) {
+    box-sizing: border-box;
+    min-height: 44px;
+  }
+
+  /* Safari zooms in on smaller text when it takes the focus. */
+  input:not([type="radio"], [type="checkbox"]),
+  textarea {
+    font-size: 16px;
+  }
+}

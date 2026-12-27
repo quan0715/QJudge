@@ -7,13 +7,13 @@ E2E 與 API 整合測試在 CI 執行，對象是一套以正式安裝流程從�
 | Workflow | 何時執行 | 內容 |
 | --- | --- | --- |
 | `ci.yml` 的 Integration Tests | 每次 CI | `npm run test:api` 與 MCP Server 整合測試 |
-| `e2e.yml` | 每個目標為 `main` 的 pull request，或手動觸發 | 全部群組（auth、exam、contest、coding）；手動觸發可指定群組與 grep |
+| `e2e.yml` | 每個目標為 `main` 的 pull request，或手動觸發 | 全部群組（auth、exam、contest、coding、agent）；手動觸發可指定群組與 grep |
 
 每個 job 都先執行 `ci/e2e-stack.sh`：
 
 1. `deploy/qjudge init --non-interactive`：origin `http://localhost:8080`、bundled storage，公開的 storage 網址為 `http://minio:9000`（runner 以 `/etc/hosts` 把 `minio` 指到 `127.0.0.1`）。
 2. `deploy/qjudge addon storage up` 與 `init`，再以 `deploy/qjudge upgrade` 安裝目前的 commit。
-3. 疊加 `ci/compose.e2e.yml` 重新啟動：Django 使用 `config.settings.test`、Celery 非同步執行、AI 服務改接 fake adapters。
+3. 疊加 `ci/compose.e2e.yml` 重新啟動：Django 使用 `config.settings.test`、Celery 非同步執行、AI 服務改接 fake adapters。agent 群組改用 `ci/compose.agent.yml`，只有模型是假的。
 4. 執行 `seed_e2e_data`，建立 `admin`、`teacher`、`student`、`student2` 帳號與範例題目、競賽；測試使用的帳密在 `frontend/tests/helpers/data.helper.ts`。
 
 腳本會把之後使用的 compose 指令寫入 `$QJ_DC`，失敗時 CI 以它收集 service log 並上傳 artifact。

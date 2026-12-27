@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
+import re
 from collections.abc import Awaitable
 from contextlib import AsyncExitStack
 from typing import Any
@@ -52,7 +54,10 @@ class MCPToolProvider:
         self._server_url = server_url
         self._authorization_header = authorization_header
         self._denied_actions: dict[str, frozenset[str]] = {}
+        self._task_scope: dict[str, Any] | None = None
         if isinstance(tool_policy, dict):
+            if isinstance(tool_policy.get("task_scope"), dict):
+                self._task_scope = tool_policy["task_scope"]
             for name, rule in tool_policy.items():
                 actions = rule.get("deny_actions") if isinstance(rule, dict) else None
                 if isinstance(actions, list):
@@ -231,6 +236,13 @@ class MCPToolProvider:
                 }
 
             formatted = _format_tool_result(result)
+            if self._task_scope is not None:
+                # Filter here, before both the model and the run's tool history.
+                if tool_def.name == "qjudge_grading":
+                    formatted = _grading_task_view(formatted)
+                elif (tool_def.name == "qjudge_contest_manager" and kwargs.get("action") == "get_detail"
+                      and self._task_scope.get("kind") in {"grade", "analyze"}):
+                    formatted = _grading_task_view(formatted, contest=True)
             if result.is_error:
                 logger.warning(
                     "mcp_tool %s unsuccessful args=%s payload=%s",
@@ -255,7 +267,19 @@ class MCPToolProvider:
         arguments: dict[str, Any],
     ) -> dict[str, Any] | None:
         action = arguments.get("action")
-        if isinstance(action, str) and action in self._denied_actions.get(tool_name, ()):
+        denied = isinstance(action, str) and action in self._denied_actions.get(tool_name, ())
+        if self._task_scope is not None:
+            contest_id = self._task_scope.get("contest_id")
+            if contest_id and (
+                "contest_id" in arguments or tool_name in {
+                    "qjudge_exam", "qjudge_grading", "qjudge_contest_manager", "qjudge_coding_problems",
+                }
+            ):
+                denied |= arguments.get("contest_id") != contest_id
+            # batch_create can also replace a paper, despite its name.
+            if tool_name == "qjudge_exam" and action == "batch_create":
+                denied |= arguments.get("mode") not in (None, "append")
+        if denied:
             return {
                 "is_error": True,
                 "error_code": "TOOL_ACTION_DENIED",
@@ -282,6 +306,52 @@ class MCPToolProvider:
         if self._session is None:
             raise RuntimeError("MCP session is not initialized")
         return self._session
+
+
+# The public MCP projections include usernames even in projection="grading".
+# Keep the answer ID, rather than the student identity, for teacher follow-up.
+_GRADING_FIELDS = frozenset("""
+    index exam_answer_id question_id question_prompt question_type max_score
+    answer answer_text text selected blanks values is_correct score original_score
+    count items responses kind score_bands grading_progress graded total
+    option_distribution label percent omitted_count contest contest_type participant_count
+    completed_count summary average_score median_score max_total_score score_distribution
+    questions order question_label title score_policy answer_count missing_count score_rate
+    zero_rate full_rate status objective_stats correct_rate subjective_stats
+    graded_count pending_count grading_rate min max range
+""".split())
+_EMAIL = re.compile(r"[\w.+-]+@[\w.-]+\.[\w-]+")
+
+
+def _grading_task_view(payload: Any, *, contest: bool = False) -> dict[str, Any]:
+    """Fail closed on unknown wire shapes. Never pass through raw student records."""
+    if isinstance(payload, str):
+        try:
+            payload = json.loads(payload)
+        except ValueError:
+            payload = None
+    if isinstance(payload, dict) and "result" in payload and not payload.get("is_error"):
+        payload = payload["result"]
+    error = {"is_error": True, "detail": "Grading data unavailable"}
+    if not isinstance(payload, dict) or payload.get("error") or payload.get("is_error"):
+        return error
+    if contest:
+        # Contest detail otherwise carries assigned_student_ids and the owner account.
+        keys = {"id", "name", "contest_type", "participant_count", "exam_questions_count", "has_exam_attempts"}
+        return {k: v for k, v in payload.items() if k in keys and isinstance(v, (str, int, bool))}
+    if not {"items", "responses", "questions"}.intersection(payload):
+        return error
+
+    def project(value: Any) -> Any:
+        if isinstance(value, list):
+            return [project(item) for item in value]
+        if isinstance(value, dict):
+            return {k: project(v) for k, v in value.items() if k in _GRADING_FIELDS}
+        if isinstance(value, str):
+            return _EMAIL.sub("[email]", value)
+        return value
+
+    return project(payload)
 
 
 def _format_tool_result(result: CallToolResult) -> Any:

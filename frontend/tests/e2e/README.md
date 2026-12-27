@@ -15,12 +15,13 @@ application's delete APIs, including on failure.
 
 ## CI
 
-`e2e.yml` runs every Playwright group (auth, exam, contest, coding) on each pull request targeting main (no path
+`e2e.yml` runs every Playwright group (auth, exam, contest, coding, agent) on each pull request targeting main (no path
 filter) and on manual dispatch; its `coding` group calls `e2e-coding.yml`. Dev pull requests and branch pushes do not run E2E. Coding no longer runs `tag-management.e2e.spec.ts`, which tests tag API
 permissions rather than student code execution.
 
 Authentication runs in the auth group. The coding scenario performs its own login.
 The exam group includes `resident-integrity.e2e.spec.ts` for checkpoint delivery and recovery.
+The agent group uses `ci/compose.agent.yml` instead of `ci/compose.e2e.yml` (`E2E_OVERLAY`): real OAuth and MCP, with a scripted model.
 
 The workflow installs a fresh stack with `ci/e2e-stack.sh` (`deploy/qjudge init`
 + `upgrade`, then `ci/compose.e2e.yml`: test settings, non-eager Celery with both
@@ -41,6 +42,14 @@ CI=true npm run test:e2e -- tests/e2e/coding-submissions.e2e.spec.ts --no-deps -
 
 `--no-deps` skips the unrelated shared auth setup: this spec performs its own
 student login and teacher fixture authentication.
+
+The agent group needs its own overlay when the stack is installed. From the
+repository root, with the same `--set` arguments, and then from `frontend/`:
+
+```bash
+E2E_OVERLAY=ci/compose.agent.yml ci/e2e-stack.sh
+CI=true ../ci/run-e2e.sh agent
+```
 
 The published judge image is amd64 only; on Apple Silicon `deploy/qjudge upgrade`
 builds `oj-judge:latest` natively from `backend/judge/Dockerfile.judge`.

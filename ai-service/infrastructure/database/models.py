@@ -9,6 +9,7 @@ from uuid import UUID
 from sqlalchemy import (
     BigInteger,
     Boolean,
+    CheckConstraint,
     DateTime,
     ForeignKey,
     Index,
@@ -28,6 +29,8 @@ from .base import Base
 _SCHEMA = "ai"
 _EMPTY_JSON = text("'{}'::jsonb")
 
+ACTIVE_AGENT_SESSION = text("kind = 'agent' AND archived_at IS NULL")
+
 
 class SessionRow(Base):
     __tablename__ = "sessions"
@@ -37,6 +40,14 @@ class SessionRow(Base):
             "owner_issuer",
             "owner_subject",
             text("updated_at DESC"),
+        ),
+        CheckConstraint("kind IN ('chat', 'agent', 'task')", name="kind"),
+        Index(
+            "uq_sessions_active_agent",
+            "owner_issuer",
+            "owner_subject",
+            unique=True,
+            postgresql_where=ACTIVE_AGENT_SESSION,
         ),
         {"schema": _SCHEMA},
     )
@@ -50,6 +61,10 @@ class SessionRow(Base):
     context: Mapped[dict[str, Any]] = mapped_column(
         JSONB, nullable=False, default=dict, server_default=_EMPTY_JSON
     )
+    kind: Mapped[str] = mapped_column(
+        Text, nullable=False, default="chat", server_default="chat"
+    )
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     next_message_ordinal: Mapped[int] = mapped_column(
         Integer, nullable=False, default=1, server_default="1"
     )

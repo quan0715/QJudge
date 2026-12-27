@@ -1,5 +1,5 @@
-import { BrowserRouter, Route, Routes } from "react-router-dom";
-import { lazy } from "react";
+import { BrowserRouter, Route, Routes, useMatch } from "react-router-dom";
+import { lazy, type ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { I18nextProvider } from "react-i18next";
 import { HelmetProvider } from "react-helmet-async";
@@ -43,6 +43,7 @@ import ContestWorkspaceLayout from "@/features/contest/components/layout/Contest
 import { docsRoutes } from "@/features/docs/routes";
 import { errorRoutes, fallbackRoute } from "@/features/app/routes";
 import { adminRoutes } from "@/features/admin/routes";
+const AgentApp = lazy(() => import("@/features/agent/AgentApp"));
 import AppEntryScreen from "@/features/app/screens/AppEntryScreen";
 import { classroomDetailRoute, classroomLandingRoute } from "@/features/classroom/routes";
 import { questionBankDetailRoute, questionBankListRoute } from "@/features/question-banks/routes";
@@ -82,6 +83,18 @@ async function markdownImageUploader(file: File) {
   };
 }
 
+/** Keeps the agent page out of the main tree, whose chat panel would open its own conversation. */
+function AgentRouteSwitch({ children }: { children: ReactNode }) {
+  if (!useMatch("/agent")) return children;
+  return (
+    <ApiErrorProvider>
+      <RouteLoadingBoundary>
+        <AgentApp />
+      </RouteLoadingBoundary>
+    </ApiErrorProvider>
+  );
+}
+
 function App() {
   return (
     <HelmetProvider>
@@ -96,6 +109,7 @@ function App() {
                     <UserPreferencesHydrator />
                     <SettingsDialogProvider>
                     <BrowserRouter>
+                      <AgentRouteSwitch>
                       <WorkspaceProvider>
                       <QJudgeCopilotProvider>
                       <PageHeaderActionsProvider>
@@ -188,6 +202,7 @@ function App() {
                       </PageHeaderActionsProvider>
                       </QJudgeCopilotProvider>
                       </WorkspaceProvider>
+                      </AgentRouteSwitch>
                     </BrowserRouter>
                     <SettingsDialogHost />
                     </SettingsDialogProvider>

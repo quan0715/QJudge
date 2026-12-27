@@ -47,11 +47,12 @@ type PrepareOverviewProps = {
   settings: PrepareSettings;
   tab: PrepareTabKey;
   tabEmphasis?: TabsProps<PrepareTabKey>["emphasis"];
+  onCompose?(questionId?: string): void;
   onTab(tab: PrepareTabKey): void;
 };
 
 /** The prepare page as three tabs: the exam's settings edited in place, an overview of its paper, and the check before publishing. */
-export function PrepareOverview({ contest, paper, now, settings, tab, tabEmphasis = "neutral", onTab }: PrepareOverviewProps) {
+export function PrepareOverview({ contest, paper, now, settings, tab, tabEmphasis = "neutral", onTab, onCompose }: PrepareOverviewProps) {
   const { t, i18n } = useTranslation("contest");
   const navigate = useNavigate();
   // Set once a publish from this page lands; the teacher clears it.
@@ -98,6 +99,7 @@ export function PrepareOverview({ contest, paper, now, settings, tab, tabEmphasi
   const change = (target: PrepareTabKey) => <PartEditButton label={path("tab.change", "修改")} onClick={() => onTab(target)} />;
 
   const compose = (questionId?: string) => {
+    if (onCompose) return onCompose(questionId);
     if (questionId && classroomId) {
       navigate(examStepPath(classroomId, contest.id, "compose") + "?edit_item=" + encodeURIComponent(questionId));
     } else if (requestStep) {

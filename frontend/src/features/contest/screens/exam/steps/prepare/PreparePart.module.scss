@@ -9,6 +9,15 @@
   padding: var(--qj-space-5) 0;
   border-bottom: 1px solid var(--qj-border);
 
+  @container workbench (max-width: 672px) {
+    grid-template-columns: minmax(0, 1fr) auto;
+
+    .partBody {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+  }
+
   @media (max-width: 672px) {
     grid-template-columns: minmax(0, 1fr) auto;
 
@@ -29,6 +38,7 @@
 
 .partBody {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--qj-space-4);
   min-width: 0;
 }

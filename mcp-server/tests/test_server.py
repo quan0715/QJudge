@@ -856,6 +856,7 @@ def test_qjudge_exam_update_passes_explanation(monkeypatch):
             DummyContext(),
             question_id="eq-1",
             explanation="Updated explanation",
+            expected_revision="2026-04-03T00:05:32Z",
         )
     )
 
@@ -863,7 +864,7 @@ def test_qjudge_exam_update_passes_explanation(monkeypatch):
     assert captured == {
         "method": "PATCH",
         "path": "/api/v1/contests/11111111-1111-1111-1111-111111111111/exam-questions/eq-1/",
-        "json_body": {"explanation": "Updated explanation"},
+        "json_body": {"explanation": "Updated explanation", "expected_revision": "2026-04-03T00:05:32Z"},
     }
 
 

@@ -1,6 +1,8 @@
 export type {
   CopilotActiveSessionState,
+  CopilotApprovalDecision,
   CopilotApprovalRequest,
+  CopilotApprovalSubmission,
   CopilotAttachmentPart,
   CopilotCreateSessionInput,
   CopilotDataPart,

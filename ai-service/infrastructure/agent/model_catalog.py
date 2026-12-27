@@ -7,6 +7,7 @@ import os
 import threading
 import time
 from collections.abc import Callable, Mapping
+from copy import copy
 from dataclasses import replace
 from functools import lru_cache
 from pathlib import Path
@@ -102,6 +103,15 @@ class ModelCatalog:
             "\n".join(f"  - {problem}" for problem in problems),
         )
         return cls(None, problems, env=env, **kwargs)
+
+    def public_view(self) -> ModelCatalog:
+        """Expose only chat-selectable models, sharing probe caches and locks."""
+        if self._config is None:
+            return self
+        public = tuple(model for model in self._config.models if not model.agent_only)
+        view = copy(self)
+        view._config = replace(self._config, models=public)
+        return view
 
     def available(self) -> list[ModelSpec]:
         config = self._require_config()

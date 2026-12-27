@@ -71,11 +71,13 @@
 
 .paper {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--qj-space-3);
   justify-items: start;
 }
 
 .questions {
+  min-width: 0;
   justify-self: stretch;
   @include arrange.unstyled-list;
   border-top: 1px solid var(--qj-border);

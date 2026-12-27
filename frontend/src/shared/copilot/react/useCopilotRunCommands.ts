@@ -1,5 +1,6 @@
 import { useCallback, useRef } from "react";
 import type {
+  CopilotApprovalSubmission,
   CopilotAttachmentPart,
   CopilotError,
   CopilotMessage,
@@ -311,7 +312,7 @@ export function useCopilotRunCommands(
   ]);
 
   const submitInteraction = useCallback(
-    (input: { kind: "approval"; decision: "approve" | "reject" } | { kind: "answer"; answer: string }): Promise<void> => {
+    (input: { kind: "approval"; submission: CopilotApprovalSubmission } | { kind: "answer"; answer: string }): Promise<void> => {
       if (!enabledRef.current) return Promise.resolve();
       const ownershipEpoch = ownershipEpochRef.current;
       const sessionId = activeIdRef.current;
@@ -345,7 +346,7 @@ export function useCopilotRunCommands(
                   code: "unsupported-capability", operation, recoverable: false,
                 } satisfies CopilotError);
               }
-              run = await transport.submitApproval(awaiting.run.id, input.decision);
+              run = await transport.submitApproval(awaiting.run.id, input.submission);
             } else {
               if (!transport.capabilities.questions || !transport.submitAnswer) {
                 throw Object.assign(new Error("Questions are not supported"), {
@@ -391,7 +392,7 @@ export function useCopilotRunCommands(
   );
 
   const submitApproval = useCallback(
-    (decision: "approve" | "reject") => submitInteraction({ kind: "approval", decision }),
+    (submission: CopilotApprovalSubmission) => submitInteraction({ kind: "approval", submission }),
     [submitInteraction],
   );
   const submitAnswer = useCallback(

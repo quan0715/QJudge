@@ -28,6 +28,7 @@ async def test_ai_schema_has_only_three_uuid_primary_keys(db_engine) -> None:
             "runs",
             "run_events",
             "artifacts",
+            "agent_preferences",
         }
 
         def pk_columns(sync, table: str) -> list[str]:
@@ -51,3 +52,6 @@ async def test_ai_schema_has_only_three_uuid_primary_keys(db_engine) -> None:
         assert await connection.run_sync(
             lambda sync: pk_columns(sync, "run_events")
         ) == ["run_id", "sequence"]
+        assert await connection.run_sync(
+            lambda sync: pk_columns(sync, "agent_preferences")
+        ) == ["owner_issuer", "owner_subject"]

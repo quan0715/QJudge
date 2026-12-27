@@ -40,11 +40,11 @@ esac
         path.write_text(content)
         path.chmod(0o755)
 
-    def run_stack(self, fail=False):
+    def run_stack(self, fail=False, **env):
         return subprocess.run(["bash", "ci/e2e-stack.sh"], cwd=self.root, capture_output=True, text=True,
                               env={**os.environ, "PATH": f"{self.bin}:{os.environ['PATH']}",
                                    "TEST_SHA": SHA, "FAIL_UPGRADE": "1" if fail else "0",
-                                   "GITHUB_ENV": str(self.github_env), "DOCKER_CALLS": str(self.calls)})
+                                   "GITHUB_ENV": str(self.github_env), "DOCKER_CALLS": str(self.calls), **env})
 
     def test_failed_upgrade_exports_production_stack_for_failure_diagnostics(self):
         result = self.run_stack(fail=True)
@@ -69,6 +69,15 @@ esac
         self.assertIn("compose.e2e.yml", calls[-1])
         self.assertIn("exec -T backend python manage.py seed_e2e_data", calls[-1])
 
+    def test_a_group_can_bring_its_own_overlay(self):
+        overlay = "ci/compose.agent.yml"
+        self.assertTrue((ROOT / overlay).is_file())
+        result = self.run_stack(E2E_OVERLAY=overlay)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        command = self.github_env.read_text().splitlines()[-1]
+        self.assertIn(overlay, command)
+        self.assertNotIn("compose.e2e.yml", command)
+
 
 class PlaywrightGroupTests(unittest.TestCase):
     def setUp(self):
@@ -85,7 +94,7 @@ class PlaywrightGroupTests(unittest.TestCase):
                                                  "E2E_GREP": grep})
 
     def test_groups_select_existing_specs_and_propagate_failure(self):
-        for group, count in {"auth": 4, "exam": 3, "contest": 3, "coding": 1}.items():
+        for group, count in {"auth": 4, "exam": 3, "contest": 3, "coding": 1, "agent": 1}.items():
             with self.subTest(group=group):
                 result = self.run_group(group)
                 self.assertEqual(result.returncode, 23, result.stderr)

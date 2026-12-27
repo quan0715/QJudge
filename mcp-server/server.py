@@ -957,6 +957,7 @@ async def qjudge_exam(
     items: list[dict] | None = None,
     mode: str | None = None,
     existing_grades_action: Literal["regrade", "keep", "mark_pending"] | None = None,
+    expected_revision: str | None = None,
 ) -> Any:
     """Manage paper-exam questions within a paper_exam contest.
 
@@ -1003,6 +1004,7 @@ async def qjudge_exam(
       items                  → batch_create, import_from_bank only
       mode                   → batch_create only
       existing_grades_action → update only
+      expected_revision      → update only, updated_at from get. On conflict, re-read and request a new review.
     """
     base = f"/api/v1/contests/{contest_id}/exam-questions"
     uuid_error = _require_contest_id(contest_id, "qjudge_exam")
@@ -1036,6 +1038,8 @@ async def qjudge_exam(
     if action == "update":
         if not body:
             return _tool_error(tool_name="qjudge_exam", detail="No fields to update")
+        if expected_revision is not None:
+            body["expected_revision"] = expected_revision
         if existing_grades_action is not None:
             body["existing_grades_action"] = existing_grades_action
     normalized_mode = mode or "append"

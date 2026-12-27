@@ -13,6 +13,7 @@ from api.dependencies import (
     current_bearer_token,
     current_principal,
     get_active_run_reader,
+    get_agent_session_service,
     get_artifact_service,
     get_event_reader,
     get_model_catalog,
@@ -21,11 +22,13 @@ from api.dependencies import (
     get_session_service,
     get_usage_service,
 )
+from application.approval_decisions import InvalidApprovalDecision
 from application.artifacts import ArtifactNotFound
-from application.run_service import RunNotFound
-from application.session_service import SessionNotFound
+from application.run_service import RunNotFound, StaleApproval
+from application.session_service import SessionBusy, SessionNotFound
 from config import Settings
 from domain.models import (
+    AgentSessionDetail,
     Artifact,
     Message,
     Principal,
@@ -34,6 +37,7 @@ from domain.models import (
     RunStatus,
     Session,
     SessionDetail,
+    SessionKind,
     UsageSummary,
 )
 from infrastructure.agent.model_catalog import ModelCatalog
@@ -123,6 +127,45 @@ class FakeSessionService:
         await self.get_session(principal, session_id)
 
 
+class FakeAgentSessionService:
+    def __init__(self) -> None:
+        self.busy = False
+        self.before = None
+        timestamp = datetime(2026, 8, 6, tzinfo=UTC)
+        self.detail = AgentSessionDetail(
+            session=Session(
+                SESSION_ID,
+                OWNER,
+                "Agent",
+                {},
+                created_at=timestamp,
+                updated_at=timestamp,
+                kind=SessionKind.AGENT,
+            ),
+            messages=[
+                Message(SESSION_ID, 1, RUN_ID, "user", "hello", created_at=timestamp)
+            ],
+            active_run=Run(
+                RUN_ID, SESSION_ID, RunStatus.RUNNING, RunKind.CHAT, "deepseek-flash"
+            ),
+        )
+
+    async def open(self, principal):
+        assert principal == OWNER
+        return self.detail
+
+    async def restart(self, principal):
+        assert principal == OWNER
+        if self.busy:
+            raise SessionBusy
+        return replace(self.detail, messages=[], active_run=None)
+
+    async def messages_before(self, principal, before):
+        assert principal == OWNER
+        self.before = before
+        return self.detail.messages
+
+
 class FakeRunService:
     def __init__(self) -> None:
         self.run = Run(
@@ -131,6 +174,10 @@ class FakeRunService:
         self.start_token = None
         self.start_page_context = None
         self.approval_calls = 0
+        self.approval_error = None
+        self.decision = None
+        self.decisions = None
+        self.pause_sequence = None
 
     async def start(
         self,
@@ -159,8 +206,22 @@ class FakeRunService:
         self.run = replace(self.run, cancel_requested=True)
         return self.run
 
-    async def approve(self, principal, run_id, decision, subject_token):
+    async def approve(
+        self,
+        principal,
+        run_id,
+        decision,
+        subject_token,
+        *,
+        decisions=None,
+        pause_sequence=None,
+    ):
         self.approval_calls += 1
+        if self.approval_error is not None:
+            raise self.approval_error
+        self.decision = decision
+        self.decisions = decisions
+        self.pause_sequence = pause_sequence
         await self.get(principal, run_id)
         return self.run
 
@@ -375,6 +436,110 @@ def test_session_list_and_mutations_return_authoritative_summary_fields() -> Non
     assert replaced.json()["context"] == {"locale": "en"}
 
 
+def test_workspace_flag_uses_verified_subject_and_defaults_to_disabled(monkeypatch):
+    client, _ = make_client()
+    monkeypatch.delenv("AI_AGENT_TEACHERS", raising=False)
+    path = "/v1/agent-session"
+    assert client.get(path + "/access").json() == {"allowed": False}
+    for result in (
+        client.post(path),
+        client.get(path + "/tasks"),
+        client.get(path + "/preferences"),
+        client.patch(path + "/preferences", json={"instructions": "remember"}),
+    ):
+        assert result.status_code == 403
+        assert result.json()["error"]["code"] == "AGENT_ACCESS_DENIED"
+    monkeypatch.setenv("AI_AGENT_TEACHERS", "teacher-10")
+    assert not client.get(path + "/access").json()["allowed"]
+    monkeypatch.setenv("AI_AGENT_TEACHERS", "other, teacher-1 ")
+    assert client.get(path + "/access").json()["allowed"]
+
+
+def test_teacher_memory_patch_cannot_change_account_limits(monkeypatch):
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock, MagicMock
+    from api.routers import agent_preferences
+    from application import agent_policy
+
+    client, _ = make_client()
+    monkeypatch.setenv("AI_AGENT_TEACHERS", OWNER.subject)
+    db = MagicMock()
+    db.__aenter__.return_value = db
+    client.app.state.agent_db = lambda: db
+    repo = AsyncMock(return_value=SimpleNamespace(instructions="整數配分"))
+    monkeypatch.setattr(agent_preferences, "preferences", repo)
+    monkeypatch.setattr(agent_policy, "usage", AsyncMock(return_value={"tokens_today": 42, "token_limit": 100}))
+    path = "/v1/agent-session/preferences"
+    for invalid in (
+        {"instructions": "x" * 2001},
+        {"token_limit": 10000},
+    ):
+        assert client.patch(path, json=invalid).status_code == 422
+    repo.assert_not_awaited()
+    response = client.patch(path, json={"instructions": "整數配分"})
+    assert response.status_code == 200
+    assert response.json()["instructions"] == "整數配分"
+    assert response.json()["tokens_today"] == 42
+    repo.assert_awaited_once_with(db, OWNER, {"instructions": "整數配分"})
+
+
+def test_agent_session_returns_messages_and_the_active_run(monkeypatch) -> None:
+    monkeypatch.setenv("AI_AGENT_TEACHERS", "*")
+    client, _ = make_client()
+    client.app.dependency_overrides[get_agent_session_service] = FakeAgentSessionService
+
+    response = client.post("/v1/agent-session")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert set(body) == {
+        "session_id",
+        "created_at",
+        "updated_at",
+        "messages",
+        "active_run",
+    }
+    assert body["session_id"] == str(SESSION_ID)
+    assert [message["ordinal"] for message in body["messages"]] == [1]
+    assert body["active_run"]["run_id"] == str(RUN_ID)
+
+
+def test_agent_session_restart_returns_an_empty_session_or_conflict(monkeypatch) -> None:
+    monkeypatch.setenv("AI_AGENT_TEACHERS", "*")
+    client, _ = make_client()
+    service = FakeAgentSessionService()
+    client.app.dependency_overrides[get_agent_session_service] = lambda: service
+
+    restarted = client.post("/v1/agent-session/restart")
+    assert restarted.status_code == 200
+    assert restarted.json()["messages"] == []
+    assert restarted.json()["active_run"] is None
+
+    service.busy = True
+    refused = client.post("/v1/agent-session/restart")
+    assert refused.status_code == 409
+    assert refused.json()["error"]["code"] == "SESSION_BUSY"
+
+
+def test_agent_session_messages_require_an_ordinal_cursor(monkeypatch) -> None:
+    monkeypatch.setenv("AI_AGENT_TEACHERS", "*")
+    client, _ = make_client()
+    service = FakeAgentSessionService()
+    client.app.dependency_overrides[get_agent_session_service] = lambda: service
+
+    page = client.get("/v1/agent-session/messages", params={"before": 51})
+    assert page.status_code == 200
+    assert set(page.json()) == {"messages"}
+    assert [message["ordinal"] for message in page.json()["messages"]] == [1]
+    assert service.before == 51
+
+    assert client.get("/v1/agent-session/messages").status_code == 422
+    assert (
+        client.get("/v1/agent-session/messages", params={"before": 0}).status_code
+        == 422
+    )
+
+
 def test_session_update_requires_a_title_or_context() -> None:
     client, _ = make_client()
 
@@ -413,6 +578,87 @@ def test_invalid_approval_is_rejected_before_command_service() -> None:
     assert invalid_decision.status_code == 422
     assert invalid_decision.json()["error"]["code"] == "VALIDATION_ERROR"
     assert runs.approval_calls == 0
+
+
+def test_approve_accepts_the_single_decision_field() -> None:
+    client, runs = make_client()
+
+    response = client.post(f"/v1/runs/{RUN_ID}/approve", json={"decision": "approve"})
+
+    assert response.status_code == 200
+    assert (runs.decision, runs.decisions) == ("approve", None)
+
+
+def test_approve_passes_each_decision_to_the_service() -> None:
+    client, runs = make_client()
+    decisions = [
+        {"type": "approve"},
+        {"type": "edit", "args": {"action": "update", "question_id": "q1", "score": 6}},
+        {"type": "reject", "message": "字" * 10_000},
+        {"type": "reject"},
+    ]
+
+    response = client.post(
+        f"/v1/runs/{RUN_ID}/approve",
+        json={"decisions": decisions, "pause_sequence": 7},
+    )
+
+    assert response.status_code == 200
+    assert (runs.decision, runs.decisions, runs.pause_sequence) == (None, decisions, 7)
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {},
+        {"pause_sequence": 7},
+        {"decision": "approve", "pause_sequence": 7},
+        {"decision": "approve", "decisions": [{"type": "approve"}]},
+        {"decision": "approve", "decisions": [{"type": "approve"}], "pause_sequence": 7},
+        {"decisions": [{"type": "approve"}]},
+        {"decisions": [{"type": "approve"}], "pause_sequence": 0},
+        *(
+            {"decisions": decisions, "pause_sequence": 7}
+            for decisions in (
+                [],
+                [{"type": "maybe"}],
+                [{"type": "edit"}],
+                [{"type": "edit", "args": []}],
+                [{"type": "edit", "args": {}, "name": "qjudge_grading"}],
+                [{"type": "approve", "args": {}}],
+                [{"type": "reject", "message": "字" * 10_001}],
+            )
+        ),
+    ],
+)
+def test_malformed_decisions_are_rejected_before_command_service(body) -> None:
+    client, runs = make_client()
+
+    response = client.post(f"/v1/runs/{RUN_ID}/approve", json=body)
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+    assert runs.approval_calls == 0
+
+
+@pytest.mark.parametrize(
+    ("error", "status", "code"),
+    [
+        (InvalidApprovalDecision("mismatch"), 422, "INVALID_APPROVAL_DECISION"),
+        (StaleApproval(RUN_ID), 409, "RUN_STATE_CONFLICT"),
+    ],
+)
+def test_refused_decisions_have_stable_error_codes(error, status, code) -> None:
+    client, runs = make_client()
+    runs.approval_error = error
+
+    response = client.post(
+        f"/v1/runs/{RUN_ID}/approve",
+        json={"decisions": [{"type": "approve"}], "pause_sequence": 7},
+    )
+
+    assert response.status_code == status
+    assert response.json()["error"]["code"] == code
 
 
 def test_every_error_has_stable_envelope_and_echoed_request_id() -> None:
@@ -601,6 +847,27 @@ def test_start_run_accepts_null_model_id_and_uses_default() -> None:
     )
     assert created.status_code == 202
     assert created.json()["model_id"] == "deepseek-flash"
+
+
+def test_agent_only_models_cannot_be_selected_by_chat(monkeypatch) -> None:
+    full = ModelCatalog(parse_model_config({"models": [
+        {"id": "private", "provider": "openai", "agent_only": True, "max_input_tokens": 1000},
+        {"id": "general", "provider": "openai", "max_input_tokens": 1000},
+    ]}, {"OPENAI_API_KEY": "test"}))
+    monkeypatch.setattr("main.process_model_catalog", lambda: full)
+    client, _ = make_client()
+    del client.app.dependency_overrides[get_model_catalog]
+    listing = client.get("/v1/models")
+    assert [(m["model_id"], m["is_default"]) for m in listing.json()["models"]] == [
+        ("general", True)
+    ]
+    response = client.post(
+        f"/v1/sessions/{SESSION_ID}/runs",
+        headers={"Idempotency-Key": "attempt-private"},
+        json={"message": "hello", "model_id": "private"},
+    )
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "MODEL_NOT_AVAILABLE"
 
 
 def test_start_run_rejects_unavailable_model() -> None:

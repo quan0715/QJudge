@@ -5,13 +5,13 @@ E2E와 API 통합 테스트는 일반 설치 절차로 처음부터 구성한 QJ
 | Workflow | 실행 시점 | 내용 |
 | --- | --- | --- |
 | `ci.yml`의 Integration Tests | 모든 CI 실행 | `npm run test:api`와 MCP Server 통합 테스트 |
-| `e2e.yml` | `main` 대상의 모든 pull request 또는 수동 실행 | 모든 그룹(auth, exam, contest, coding). 수동 실행 시 그룹과 grep 지정 가능 |
+| `e2e.yml` | `main` 대상의 모든 pull request 또는 수동 실행 | 모든 그룹(auth, exam, contest, coding, agent). 수동 실행 시 그룹과 grep 지정 가능 |
 
 모든 job은 먼저 `ci/e2e-stack.sh`를 실행합니다.
 
 1. `deploy/qjudge init --non-interactive`: origin은 `http://localhost:8080`, bundled storage, 공개 storage URL은 `http://minio:9000`(runner는 `/etc/hosts`에서 `minio`를 `127.0.0.1`로 지정합니다).
 2. `deploy/qjudge addon storage up`과 `init` 후 `deploy/qjudge upgrade`로 현재 commit을 설치합니다.
-3. `ci/compose.e2e.yml`을 겹쳐 다시 시작합니다. Django는 `config.settings.test`를 사용하고, Celery는 비동기로 실행되며, AI 서비스는 fake adapters에 연결됩니다.
+3. `ci/compose.e2e.yml`을 겹쳐 다시 시작합니다. Django는 `config.settings.test`를 사용하고, Celery는 비동기로 실행되며, AI 서비스는 fake adapters에 연결됩니다. agent 그룹은 대신 `ci/compose.agent.yml`을 사용하며 모델만 fake입니다.
 4. `seed_e2e_data`가 `admin`, `teacher`, `student`, `student2` 계정과 예제 문제·대회를 만듭니다. 테스트용 계정 정보는 `frontend/tests/helpers/data.helper.ts`에 있습니다.
 
 스크립트는 이 스택의 compose 명령을 `$QJ_DC`에 저장하고, CI는 이를 사용해 서비스 로그를 수집하여 artifact로 업로드합니다.
