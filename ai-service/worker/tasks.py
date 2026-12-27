@@ -206,7 +206,7 @@ def _task_tools(service, command, lease_key: str, trace: TraceContext):
         try:
             task = await service.delegate(command, lease_key, trace, kind, instruction)
         except AgentLimitExceeded:
-            return {"is_error": True, "detail": "已達今日用量或工作數上限，尚未開始。"}
+            return {"is_error": True, "detail": "暫時無法開始新工作，請先處理待審項目或稍後再試。"}
         return brief(task)
 
     async def list_agent_tasks():

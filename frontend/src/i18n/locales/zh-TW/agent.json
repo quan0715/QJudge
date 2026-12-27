@@ -203,7 +203,7 @@
     "notStopped": "無法停止",
     "runFailed": "小米沒有完成",
     "accessDenied": "這個帳號尚未開通小米，請聯絡管理員。",
-    "agentLimit": "已達用量或工作數上限，請查看今日用量或先處理待審項目。",
+    "agentLimit": "暫時無法開始新工作。請先處理待審項目或稍後再試。",
     "quotaExhausted": "AI 額度已用完",
     "modelUnavailable": "AI 模型目前無法使用"
   },
@@ -232,7 +232,7 @@
   },
   "tasks": {
     "tasks": "小米的任務",
-    "preferences": "偏好與用量",
+    "preferences": "偏好設定",
     "loginAgain": "授權已過期，請重新登入後再試一次。",
     "back": "回到小米",
     "refresh": "重新載入",
@@ -244,7 +244,6 @@
     "instructions": "希望小米記住什麼？",
     "example": "例如，出題時使用繁體中文，附簡短詳解。",
     "usage": "今日用量 {{used}} / {{limit}} tokens",
-    "unlimited": "無上限",
     "save": "儲存偏好",
     "saved": "記住了",
     "waiting": "{{number}} 件等你確認",

@@ -203,7 +203,7 @@
     "notStopped": "Could not stop",
     "runFailed": "The assistant could not finish",
     "accessDenied": "Xiaomi is not enabled for this account. Contact your administrator.",
-    "agentLimit": "Limit reached. Check today's usage or finish pending reviews.",
+    "agentLimit": "I can’t start a new task right now. Finish any pending reviews or try again later.",
     "quotaExhausted": "The AI quota has run out",
     "modelUnavailable": "The AI model is currently unavailable"
   },
@@ -232,7 +232,7 @@
   },
   "tasks": {
     "tasks": "Tasks",
-    "preferences": "Preferences and usage",
+    "preferences": "Preferences",
     "loginAgain": "Access has expired. Sign in again, then retry.",
     "back": "Back to Xiaomi",
     "refresh": "Reload",
@@ -244,7 +244,6 @@
     "instructions": "What should Xiaomi remember?",
     "example": "For example, include a short explanation with each question.",
     "usage": "Today’s usage {{used}} / {{limit}} tokens",
-    "unlimited": "Unlimited",
     "save": "Save preferences",
     "saved": "Preferences saved",
     "waiting": "For review ({{number}})",

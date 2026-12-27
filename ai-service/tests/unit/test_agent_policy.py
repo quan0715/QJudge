@@ -74,6 +74,40 @@ async def test_access_checked_before_reading_budget(teacher):
         await policy.usage(None, stranger)
 
 
+@pytest.mark.parametrize("configured", [None, "", "0"])
+async def test_unlimited_usage_keeps_accounting_and_independent_queue_limits(
+    teacher, monkeypatch, configured,
+):
+    if configured is None:
+        monkeypatch.delenv("AI_AGENT_DAILY_TOKENS", raising=False)
+    else:
+        monkeypatch.setenv("AI_AGENT_DAILY_TOKENS", configured)
+    settings = Settings(_env_file=None, AI_AGENT_ACTIVE_TASKS=2)
+    monkeypatch.setattr(policy, "get_settings", lambda: settings)
+    recorded = 2_500_000
+    ledger = AsyncMock(return_value=recorded)
+    monkeypatch.setattr(policy.agent_budget, "tokens_since", ledger)
+    active = {SessionKind.AGENT: 0, SessionKind.TASK: 0}
+
+    async def count(db, principal, kind):
+        return active[kind]
+
+    monkeypatch.setattr(policy.agent_budget, "active_count", count)
+    db = AsyncMock()
+    await policy.check_budget(db, teacher)
+    active[SessionKind.TASK] = settings.agent_active_tasks
+    await policy.check_budget(db, teacher, task=False)
+    with pytest.raises(policy.AgentLimitExceeded):
+        await policy.check_budget(db, teacher)
+    ledger.assert_not_awaited()
+    assert await policy.usage(db, teacher) == {"tokens_today": recorded, "token_limit": 0}
+
+
+def test_negative_daily_limit_is_invalid():
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, AI_AGENT_DAILY_TOKENS=-1)
+
+
 async def test_budget_blocks_new_work_but_full_task_queue_does_not_block_chat(teacher):
     db = AsyncMock()
     db.scalar.side_effect = [500, 499, 2, 499, 0]

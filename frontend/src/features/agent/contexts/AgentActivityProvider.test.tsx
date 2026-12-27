@@ -108,17 +108,34 @@ it("directs teachers to chat when Xiaomi has no tasks and offers no assignment f
   await waitFor(() => expect(input()).toHaveValue("幫我改題"));
 });
 
-it("edits personal instructions and shows usage", async () => {
-  const save = vi.spyOn(api, "save").mockResolvedValue({ ...prefs, instructions: "英文" });
+async function openPreferences() {
+  const t = i18n.getFixedT("zh-TW", "agent");
   open();
   await screen.findByText("主對話");
-  fireEvent.keyDown(screen.getByRole("button", { name: "選單" }), { key: "Enter" });
-  fireEvent.click(await screen.findByRole("menuitem", { name: "偏好與用量" }));
+  fireEvent.keyDown(screen.getByRole("button", { name: t("menu") }), { key: "Enter" });
+  fireEvent.click(await screen.findByRole("menuitem", { name: t("tasks.preferences") }));
   const dialog = within(await screen.findByRole("dialog"));
-  expect(await dialog.findByText(/今日用量 120/)).toBeVisible();
-  fireEvent.change(await dialog.findByRole("textbox"), { target: { value: "英文" } });
-  fireEvent.click(dialog.getByRole("button", { name: "儲存偏好" }));
+  const instructions = await dialog.findByRole("textbox");
+  expect(instructions).toHaveValue(prefs.instructions);
+  return { dialog, instructions, t };
+}
+
+it("edits personal instructions without showing daily usage when no limit is configured", async () => {
+  const unlimited = { ...prefs, token_limit: 0 };
+  vi.mocked(api.preferences).mockResolvedValue(unlimited);
+  const save = vi.spyOn(api, "save").mockResolvedValue({ ...unlimited, instructions: "英文" });
+  const { dialog, instructions, t } = await openPreferences();
+  expect(dialog.queryByText(prefs.tokens_today.toLocaleString(), { exact: false })).not.toBeInTheDocument();
+  fireEvent.change(instructions, { target: { value: "英文" } });
+  fireEvent.click(dialog.getByRole("button", { name: t("tasks.save") }));
   await waitFor(() => expect(save).toHaveBeenCalledWith({ instructions: "英文" }));
+});
+
+it("shows both usage and the configured daily limit in preferences", async () => {
+  const { dialog } = await openPreferences();
+  const usage = dialog.getByText(prefs.tokens_today.toLocaleString(), { exact: false });
+  expect(usage).toBeVisible();
+  expect(usage).toHaveTextContent(prefs.token_limit.toLocaleString());
 });
 
 it("opens the assigned question without following a model-supplied URL", () => {
