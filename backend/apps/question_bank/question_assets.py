@@ -18,7 +18,7 @@ QUESTION_TYPE_EXAM = "exam"
 def extract_content_from_payload(payload: dict) -> dict[str, str]:
     """Read the canonical statement shared by the editor, translation hashes and exports."""
     keys = ("description", "input_description", "output_description", "hint")
-    source = payload or {}
+    source = payload if isinstance(payload, dict) else {}
     # Old imports stored whole statements by locale. Never fill a deliberately
     # cleared modern field from that snapshot or mix fields across languages.
     if not any(key in source for key in keys):

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  cellKey, composition, isResultsTableMode, fitColumnWidths, needsAttention, outcomeOf, parseResultsState, gradeBand, rateTone,
+  cellKey, composition, fitColumnWidths, needsAttention, outcomeOf, parseResultsState, gradeBand, rateTone,
   columnMembers, sortStudents, stackColumns, studentOutcomes, studentRate, tileSpan, type ResultsData, type ResultsQuestion,
 } from "./resultsModel";
 
@@ -24,7 +24,6 @@ describe("parseResultsState", () => {
   it.each(["mode=table", "view=students&layout=table", "view=questions&layout=table", "view=heat", "view=table", "tab=standings", "grading_view=matrix"])(
     "opens the results table for %s", (query) => {
       expect(parseResultsState(new URLSearchParams(query)).page).toBe("table");
-      expect(isResultsTableMode(new URLSearchParams(query))).toBe(true);
     });
 
   it("opens the given dashboard when the address names none", () => {
@@ -34,7 +33,7 @@ describe("parseResultsState", () => {
   });
 
   it("keeps the overview off the results table", () => {
-    expect(isResultsTableMode(new URLSearchParams("view=students"))).toBe(false);
+    expect(parseResultsState(new URLSearchParams("view=students")).page).toBe("overview");
   });
 });
 

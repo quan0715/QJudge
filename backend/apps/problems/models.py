@@ -84,10 +84,7 @@ class CodingProblem(models.Model):
 
     def __str__(self):
         if self.question_asset_id:
-            try:
-                return f"{self.id}. {self.question_asset.title}"
-            except Exception:
-                pass
+            return f"{self.id}. {self.question_asset.title}"
         return f"{self.id}"
 
     def public_sample_cases(self):

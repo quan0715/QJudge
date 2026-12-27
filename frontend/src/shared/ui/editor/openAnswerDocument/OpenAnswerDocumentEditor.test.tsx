@@ -1,4 +1,4 @@
-import { render, within } from '@testing-library/react';
+import { render, waitFor, within } from '@testing-library/react';
 import { it, expect, vi } from 'vitest';
 import { OpenAnswerDocumentRenderer } from './OpenAnswerDocumentRenderer';
 import { OpenAnswerDocumentEditor } from './OpenAnswerDocumentEditor';
@@ -36,7 +36,7 @@ it("updates translated editor labels without recreating the document or saving",
   expect(onChange).not.toHaveBeenCalled();
 });
 
-it("shows inline and standalone formulas in both read and edit views without saving", () => {
+it("shows inline and standalone formulas in both read and edit views without saving", async () => {
   const document = {
     version: 1 as const,
     nodes: [
@@ -46,10 +46,10 @@ it("shows inline and standalone formulas in both read and edit views without sav
   };
   const onChange = vi.fn();
   const view = render(<OpenAnswerDocumentRenderer document={document} />);
-  expect(view.container.querySelectorAll(".katex")).toHaveLength(2);
+  await waitFor(() => expect(view.container.querySelectorAll(".katex")).toHaveLength(2));
   expect(view.container.querySelectorAll(".katex-display")).toHaveLength(1);
   view.rerender(<OpenAnswerDocumentEditor value={document} onChange={onChange} />);
-  expect(view.container.querySelectorAll(".katex")).toHaveLength(2);
+  await waitFor(() => expect(view.container.querySelectorAll(".katex")).toHaveLength(2));
   expect(view.container.querySelectorAll(".katex-display")).toHaveLength(1);
   expect(onChange).not.toHaveBeenCalled();
 });

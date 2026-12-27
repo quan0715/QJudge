@@ -1,8 +1,6 @@
 import { beforeAll, afterAll, describe, expect, it } from "vitest";
-import {
-  getContest,
-  getContests,
-} from "@/infrastructure/api/repositories/contest.repository";
+import { getContest } from "@/infrastructure/api/repositories/contest.repository";
+import { getContests } from "./helpers/contests";
 import { loginAndSetToken, setAuthToken, setupApiTestEnv } from "./helpers/apiTestEnv";
 import { TEST_CONTESTS, TEST_USERS } from "@/tests/helpers/data.helper";
 

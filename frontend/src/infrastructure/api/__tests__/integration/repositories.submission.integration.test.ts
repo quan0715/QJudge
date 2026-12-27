@@ -4,7 +4,8 @@ import {
   getSubmissions,
   submitSolution,
 } from "@/infrastructure/api/repositories/submission.repository";
-import { getContest, getContests } from "@/infrastructure/api/repositories/contest.repository";
+import { getContest } from "@/infrastructure/api/repositories/contest.repository";
+import { getContests } from "./helpers/contests";
 import { setupApiTestEnv, loginAndSetToken, setAuthToken } from "./helpers/apiTestEnv";
 import {
   TEST_CODE_SAMPLES,
