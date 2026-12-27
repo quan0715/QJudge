@@ -47,7 +47,17 @@ describe("conversationProblem", () => {
     });
   });
 
+  it("does not offer a reload to a teacher without workspace access", () => {
+    const cause = { envelope: { error: { code: "AGENT_ACCESS_DENIED" } } };
+    expect(conversationProblem(ready, error({ operation: "load-sessions", cause }))).toEqual({
+      kind: "accessDenied",
+      action: null,
+    });
+  });
+
   it.each([
+    ["AGENT_ACCESS_DENIED", "accessDenied"],
+    ["AGENT_LIMIT_EXCEEDED", "agentLimit"],
     ["MODEL_QUOTA_EXHAUSTED", "quotaExhausted"],
     ["MODEL_NOT_AVAILABLE", "modelUnavailable"],
     ["MODEL_CONFIG_INVALID", "modelUnavailable"],

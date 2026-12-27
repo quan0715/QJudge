@@ -185,6 +185,8 @@ async def test_manifest_guards_the_bound_exam_and_grades_on_execution(setup, kin
     assert not allowed("qjudge_contest_manager", "get_detail", contest_id="another")
     assert not allowed("qjudge_contest_manager", "update")
     grading = kind in {"grade", "analyze"}
+    for action in ("list", "get", "send"):
+        assert not allowed("qjudge_appeals", action)
     assert not allowed("qjudge_results", "gradebook")
     assert not allowed("qjudge_results", "get_submission")
     assert not allowed("qjudge_results", "standings", contest_id="another")
@@ -254,6 +256,13 @@ async def test_task_grading_keeps_the_work_and_answer_reference_without_a_roster
         ))
         return await tool.ainvoke({"action": action, "contest_id": "c1"})
 
+    student = {**identity, "user_id": 7, "anonymous_name": "cat"}
+    assert await invoke("qjudge_results", "standings", {
+        "standings": [{**student, "rank": 1, "total_score": 90}],
+    }) == {"standings": [{"rank": 1, "total_score": 90}]}
+    assert await invoke("qjudge_results", "list_submissions", {
+        "items": [{**student, "problem_id": "p1", "status": "AC"}], "next_page": 2,
+    }) == {"items": [{"problem_id": "p1", "status": "AC"}], "next_page": 2}
     result = await invoke("qjudge_grading", "question_detail", {"result": detail})
     assert result == {"responses": [work], "option_distribution": [{"label": "A", "count": 1}]}
     listed = await invoke("qjudge_grading", "list_answers", json.dumps({

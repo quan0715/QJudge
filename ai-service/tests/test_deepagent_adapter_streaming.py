@@ -64,12 +64,12 @@ class _FakeRecursionHandler:
         return "recursion summary"
 
 
-async def _collect_events(runner: DeepAgentAdapter, agent: _FakeAgent):
+async def _collect_events(runner: DeepAgentAdapter, agent: _FakeAgent, *, workspace=False):
     events = []
     async for item in runner._runner._stream_events(
         agent=agent,
         agent_input={"messages": []},
-        config={"configurable": {"thread_id": "thread-1"}},
+        config={"configurable": {"thread_id": "thread-1"}, "metadata": {"workspace_agent": workspace}},
         run_id="run-1",
         thread_id="thread-1",
         model_id="deepseek-flash",
@@ -91,6 +91,35 @@ def _build_runner() -> DeepAgentAdapter:
 
 def _event_types(events: list[dict]) -> list[str]:
     return [event["type"] for event in events]
+
+
+@pytest.mark.parametrize(
+    ("workspace", "fail", "totals"),
+    [
+        (True, True, [(2, 3), (7, 10)]),
+        (True, False, [(2, 3), (7, 10)]),
+        (False, True, []),
+        (False, False, [(7, 10)]),
+    ],
+)
+def test_workspace_checkpoints_completed_calls_before_later_failures(workspace, fail, totals):
+    class MultiCallAgent(_FakeAgent):
+        async def astream_events(self, *args, **kwargs):
+            for n, m in [(2, 3), (0, 0), (5, 7)]:
+                yield {
+                    "event": "on_chat_model_end",
+                    "data": {"output": _UsageOutput({"input_tokens": n, "output_tokens": m})},
+                }
+            if fail:
+                raise RuntimeError("later model failed")
+
+    agent = MultiCallAgent([], SimpleNamespace(interrupts=()))
+    events = asyncio.run(_collect_events(_build_runner(), agent, workspace=workspace))
+    assert events[-1]["type"] == ("run_failed" if fail else "run_completed")
+    assert [
+        (event["input_tokens"], event["output_tokens"])
+        for event in events if event["type"] == "usage_report"
+    ] == totals
 
 
 def test_stream_events_orders_usage_before_run_completed_on_normal_path():

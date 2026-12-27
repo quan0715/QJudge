@@ -9,6 +9,8 @@ export type ConversationProblemKind =
   | "notAnswered"
   | "notStopped"
   | "runFailed"
+  | "accessDenied"
+  | "agentLimit"
   | "quotaExhausted"
   | "modelUnavailable";
 
@@ -19,6 +21,8 @@ export interface ConversationProblem {
 }
 
 const CODE_KINDS: Record<string, ConversationProblemKind> = {
+  AGENT_ACCESS_DENIED: "accessDenied",
+  AGENT_LIMIT_EXCEEDED: "agentLimit",
   MODEL_QUOTA_EXHAUSTED: "quotaExhausted",
   MODEL_NOT_AVAILABLE: "modelUnavailable",
   MODEL_CONFIG_INVALID: "modelUnavailable",
@@ -29,7 +33,10 @@ export function conversationProblem(
   run: CopilotRunState,
   loadError: CopilotError | null,
 ): ConversationProblem | null {
-  if (loadError) return { kind: "loadFailed", action: "reload" };
+  if (loadError) {
+    const kind = CODE_KINDS[aiErrorCode(loadError) ?? ""];
+    return kind ? { kind, action: null } : { kind: "loadFailed", action: "reload" };
+  }
   if (run.status === "awaiting-answer" && run.interactionError) {
     return { kind: "notAnswered", action: null };
   }

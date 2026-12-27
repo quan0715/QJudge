@@ -202,6 +202,8 @@
     "notAnswered": "回答を送信できませんでした",
     "notStopped": "停止できませんでした",
     "runFailed": "処理を完了できませんでした",
+    "accessDenied": "このアカウントでは小米を利用できません。管理者にお問い合わせください。",
+    "agentLimit": "上限に達しました。本日の使用量を確認するか、保留中のレビューを完了してください。",
     "quotaExhausted": "AI の利用枠を使い切りました",
     "modelUnavailable": "AI モデルは現在利用できません"
   },

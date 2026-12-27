@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import type { TodoListItemStatus } from "@/shared/ai/TodoList";
+import type { TodoListItemStatus } from "@/shared/ai/todoSummary";
 import { StatusIndicator, type StatusTone } from "@/shared/ui/kit";
 import type { ProgressItem } from "../../domain/messageProgress";
 import styles from "./Conversation.module.scss";

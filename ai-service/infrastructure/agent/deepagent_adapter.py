@@ -565,7 +565,7 @@ class _DeepAgentRuntime:
         orchestrating = session_kind is SessionKind.AGENT and "delegate_work" in tool_names
         if orchestrating:
             # Student work belongs in the delegated grading/analysis conversation.
-            student_tools = {"qjudge_results", "qjudge_grading"}
+            student_tools = {"qjudge_results", "qjudge_grading", "qjudge_appeals"}
             tools = [tool for tool in tools if getattr(tool, "name", None) not in student_tools]
             tool_names -= student_tools
         # The SOP owns the text. Both model contexts receive it without a
@@ -866,7 +866,8 @@ class _DeepAgentRuntime:
         usage_accumulator: UsageAccumulator,
     ) -> AsyncGenerator[dict[str, Any], None]:
         subagents = SubagentEventTracker()
-        drafts = DraftProgress() if config.get('metadata', {}).get('workspace_agent') else None
+        workspace = config.get("metadata", {}).get("workspace_agent")
+        drafts = DraftProgress() if workspace else None
         async for event in agent.astream_events(
             agent_input,
             config=config,
@@ -878,7 +879,15 @@ class _DeepAgentRuntime:
                 while not event_queue.empty():
                     yield event_queue.get_nowait()
 
-            usage_accumulator.ingest_langgraph_event(event)
+            if event.get("event") == "on_chat_model_end":
+                # Save completed calls before a later tool or model can fail.
+                # Reports replace the run totals, so always send cumulative usage.
+                before = usage_accumulator.build_usage_report() if workspace else None
+                usage_accumulator.ingest_langgraph_event(event)
+                if workspace:
+                    after = usage_accumulator.build_usage_report()
+                    if after != before:
+                        yield to_sse_dict(after)
             if drafts is not None and not subagents.is_nested(event):
                 for progress in drafts.observe(event):
                     yield progress
@@ -1024,6 +1033,7 @@ class _DeepAgentRuntime:
         yield to_sse_dict(RunStarted(run_id=run_id, thread_id=thread_id))
 
         usage_accumulator = UsageAccumulator()
+        usage_streamed = False
         recovery_manager = CheckpointRecoveryManager(
             checkpointer=self._checkpointer,
             repair_dangling_tool_calls=self._repair_dangling_tool_calls,
@@ -1047,6 +1057,8 @@ class _DeepAgentRuntime:
                     thread_id=thread_id,
                     passthrough_predicate=self._recursion_handler.is_graph_recursion_error,
                 ):
+                    if sse_dict.get("type") == "usage_report":
+                        usage_streamed = True
                     yield sse_dict
             except Exception as exc:
                 if self._recursion_handler.is_graph_recursion_error(exc):
@@ -1058,6 +1070,8 @@ class _DeepAgentRuntime:
                     )
                     if handled_events:
                         for recursion_event in handled_events:
+                            if usage_streamed and recursion_event.get("type") == "usage_report":
+                                continue
                             yield recursion_event
                         return
                 raise
@@ -1069,6 +1083,8 @@ class _DeepAgentRuntime:
                 thread_id=thread_id,
                 usage_event=_build_usage_event(),
             ):
+                if usage_streamed and sse_dict.get("type") == "usage_report":
+                    continue
                 yield sse_dict
 
         except Exception as exc:

@@ -1,6 +1,6 @@
 import type { CopilotMessage, CopilotToolPart } from "@copilot";
 import { selectLatestTodoItems } from "@/features/chatbot/adapters/qJudgeCopilotMessageData";
-import type { TodoListItem, TodoListItemStatus } from "@/shared/ai/TodoList";
+import type { TodoListItem, TodoListItemStatus } from "@/shared/ai/todoSummary";
 
 export type ProgressStep =
   | "browse"

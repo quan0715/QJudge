@@ -798,7 +798,24 @@ class WorkerRuntime:
                     run_id, claim.execution_epoch
                 ):
                     return
-                if await self._runs.cancel_requested(run_id):
+                cancelled = await self._runs.cancel_requested(run_id)
+                workspace_usage = workspace and event.get("type") == "usage_report"
+                if workspace_usage and claim.run.kind is RunKind.RESUME:
+                    # A resumed graph has a fresh usage accumulator. Persistence
+                    # expects absolute run totals, including all earlier pauses.
+                    event = {
+                        **event,
+                        "input_tokens": claim.run.usage.input_tokens + event["input_tokens"],
+                        "output_tokens": claim.run.usage.output_tokens + event["output_tokens"],
+                    }
+                # A completed call still counts when a stop races its usage event.
+                if not cancelled or workspace_usage:
+                    accepted = await self._runs.append_event(
+                        run_id, claim.execution_epoch, event
+                    )
+                    if not accepted:
+                        return
+                if cancelled:
                     if not await self._runs.begin_cancel_repair(
                         run_id, claim.execution_epoch
                     ):
@@ -812,19 +829,6 @@ class WorkerRuntime:
                     terminalized = await self._runs.complete_cancel_repair(
                         run_id, claim.execution_epoch
                     )
-                    return
-                if workspace and claim.run.kind is RunKind.RESUME and event.get("type") == "usage_report":
-                    # A resumed graph has a fresh usage accumulator. Persistence
-                    # expects absolute run totals, including all earlier pauses.
-                    event = {
-                        **event,
-                        "input_tokens": claim.run.usage.input_tokens + event["input_tokens"],
-                        "output_tokens": claim.run.usage.output_tokens + event["output_tokens"],
-                    }
-                accepted = await self._runs.append_event(
-                    run_id, claim.execution_epoch, event
-                )
-                if not accepted:
                     return
                 if event.get("type") in _TERMINAL_EVENTS:
                     terminalized = True

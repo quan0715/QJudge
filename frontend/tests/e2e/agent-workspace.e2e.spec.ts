@@ -101,7 +101,7 @@ const test = base.extend<{ api: APIRequestContext; conversation: void; exam: Exa
   ],
   exam: async ({ api }, provide, testInfo) => {
     // The agent finds the exam by this name.
-    const name = `小米 E2E ${testInfo.testId}-${testInfo.retry}-${Date.now()}`;
+    const name = `小米 E2E ${testInfo.parallelIndex}-${testInfo.retry}-${Date.now()}`;
     const created: string[] = [];
     try {
       const classroom = await json(await api.post("/api/v1/classrooms/", { data: { name } }));
@@ -164,7 +164,7 @@ async function tasks(api: APIRequestContext): Promise<Task[]> {
 async function visitTask(page: Page, instruction: string) {
   await page.getByRole("button", { name: "選單", exact: true }).click();
   await page.getByRole("menuitem", { name: "小米的任務", exact: true }).click();
-  const item = page.getByRole("dialog").getByRole("button", { name: instruction.slice(0, 80), exact: true });
+  const item = page.getByRole("dialog").getByRole("button", { name: instruction, exact: true });
   await expect(item).toBeVisible(REPLY);
   await item.click();
   await expect(page).toHaveURL(/[?&]task=/);
@@ -202,9 +202,8 @@ for (const operation of ["出題", "改題"] as const) {
     const create = operation === "出題";
     const request = `背景${operation}「${exam.name}」`;
     const instruction = create ? `出一題「${exam.name}」` : `修改「${exam.name}」第 2 題`;
-    const title = instruction.slice(0, 80);
     async function task(): Promise<Task | undefined> {
-      return (await tasks(api)).find((item) => item.title === title);
+      return (await tasks(api)).find((item) => item.title === instruction);
     }
 
     await openAgent(page, exam);
@@ -274,7 +273,7 @@ test("two tasks can wait for separate reviews while chat stays available", async
   const direct = await api.post(TASKS, { data: { kind: "generate", instruction: create, request_id: "manual" } });
   expect(direct.status()).toBe(405);
   await openAgent(page, exam);
-  const titles = [create, revise].map((text) => text.slice(0, 80));
+  const titles = [create, revise];
   const jobs = async () => (await tasks(api)).filter((row) => titles.includes(row.title));
   try {
     await say(page, create);

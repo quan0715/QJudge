@@ -5,7 +5,7 @@ E2E and API integration tests run in CI against a QJudge instance built from scr
 | Workflow | When | What |
 | --- | --- | --- |
 | Integration Tests in `ci.yml` | Every CI run | `npm run test:api` and the MCP Server integration tests |
-| `e2e.yml` | Every pull request targeting `main`, or manual dispatch | All groups (auth, exam, contest, coding, agent); manual runs can pick one group and a grep |
+| `e2e.yml` | Every `main` PR, `dev` PRs changing `.github/workflows/e2e*.yml`, `.github/actions/` or `ci/`, and manual dispatch | All groups (auth, exam, contest, coding, agent); manual runs can pick one group and a grep |
 
 Every job starts with `ci/e2e-stack.sh`:
 

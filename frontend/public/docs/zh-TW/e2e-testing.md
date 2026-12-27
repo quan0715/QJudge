@@ -7,7 +7,7 @@ E2E 與 API 整合測試在 CI 執行，對象是一套以正式安裝流程從�
 | Workflow | 何時執行 | 內容 |
 | --- | --- | --- |
 | `ci.yml` 的 Integration Tests | 每次 CI | `npm run test:api` 與 MCP Server 整合測試 |
-| `e2e.yml` | 每個目標為 `main` 的 pull request，或手動觸發 | 全部群組（auth、exam、contest、coding、agent）；手動觸發可指定群組與 grep |
+| `e2e.yml` | 所有以 `main` 為目標的 PR、修改下列路徑的 `dev` PR（`.github/workflows/e2e*.yml`、`.github/actions/`、`ci/`），以及手動執行 | 全部群組（auth、exam、contest、coding、agent）；手動觸發可指定群組與 grep |
 
 每個 job 都先執行 `ci/e2e-stack.sh`：
 

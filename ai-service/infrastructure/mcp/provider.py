@@ -238,7 +238,7 @@ class MCPToolProvider:
             formatted = _format_tool_result(result)
             if self._task_scope is not None:
                 # Filter here, before both the model and the run's tool history.
-                if tool_def.name == "qjudge_grading":
+                if tool_def.name in {"qjudge_grading", "qjudge_results"}:
                     formatted = _grading_task_view(formatted)
                 elif (tool_def.name == "qjudge_contest_manager" and kwargs.get("action") == "get_detail"
                       and self._task_scope.get("kind") in {"grade", "analyze"}):
@@ -269,10 +269,16 @@ class MCPToolProvider:
         action = arguments.get("action")
         denied = isinstance(action, str) and action in self._denied_actions.get(tool_name, ())
         if self._task_scope is not None:
+            # Enforce this on older tasks as well as on new manifests. No
+            # classroom-wide result, individual submission or appeal is needed.
+            denied |= tool_name == "qjudge_appeals"
+            if tool_name == "qjudge_results":
+                denied |= (self._task_scope.get("kind") not in {"grade", "analyze"}
+                           or action not in ("standings", "list_submissions"))
             contest_id = self._task_scope.get("contest_id")
             if contest_id and (
                 "contest_id" in arguments or tool_name in {
-                    "qjudge_exam", "qjudge_grading", "qjudge_contest_manager", "qjudge_coding_problems",
+                    "qjudge_exam", "qjudge_grading", "qjudge_results", "qjudge_contest_manager", "qjudge_coding_problems",
                 }
             ):
                 denied |= arguments.get("contest_id") != contest_id
@@ -319,6 +325,8 @@ _GRADING_FIELDS = frozenset("""
     questions order question_label title score_policy answer_count missing_count score_rate
     zero_rate full_rate status objective_stats correct_rate subjective_stats
     graded_count pending_count grading_rate min max range
+    standings rank solved total_score has_finished_exam page next_page problem_id
+    problem_title language exec_time memory_usage
 """.split())
 _EMAIL = re.compile(r"[\w.+-]+@[\w.-]+\.[\w-]+")
 
@@ -339,7 +347,7 @@ def _grading_task_view(payload: Any, *, contest: bool = False) -> dict[str, Any]
         # Contest detail otherwise carries assigned_student_ids and the owner account.
         keys = {"id", "name", "contest_type", "participant_count", "exam_questions_count", "has_exam_attempts"}
         return {k: v for k, v in payload.items() if k in keys and isinstance(v, (str, int, bool))}
-    if not {"items", "responses", "questions"}.intersection(payload):
+    if not {"items", "responses", "questions", "standings"}.intersection(payload):
         return error
 
     def project(value: Any) -> Any:

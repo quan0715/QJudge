@@ -202,6 +202,8 @@
     "notAnswered": "回答沒有送出",
     "notStopped": "無法停止",
     "runFailed": "小米沒有完成",
+    "accessDenied": "這個帳號尚未開通小米，請聯絡管理員。",
+    "agentLimit": "已達用量或工作數上限，請查看今日用量或先處理待審項目。",
     "quotaExhausted": "AI 額度已用完",
     "modelUnavailable": "AI 模型目前無法使用"
   },

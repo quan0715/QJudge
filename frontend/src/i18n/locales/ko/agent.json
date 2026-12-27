@@ -202,6 +202,8 @@
     "notAnswered": "답변을 보내지 못했습니다",
     "notStopped": "중지하지 못했습니다",
     "runFailed": "처리를 완료하지 못했습니다",
+    "accessDenied": "이 계정에서는 샤오미를 사용할 수 없습니다. 관리자에게 문의하세요.",
+    "agentLimit": "한도에 도달했습니다. 오늘 사용량을 확인하거나 대기 중인 검토를 마쳐 주세요.",
     "quotaExhausted": "AI 사용 한도를 모두 사용했습니다",
     "modelUnavailable": "현재 AI 모델을 사용할 수 없습니다"
   },

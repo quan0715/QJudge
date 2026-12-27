@@ -16,7 +16,7 @@ application's delete APIs, including on failure.
 ## CI
 
 `e2e.yml` runs every Playwright group (auth, exam, contest, coding, agent) on each pull request targeting main (no path
-filter) and on manual dispatch; its `coding` group calls `e2e-coding.yml`. Dev pull requests and branch pushes do not run E2E. Coding no longer runs `tag-management.e2e.spec.ts`, which tests tag API
+filter) and on manual dispatch; its `coding` group calls `e2e-coding.yml`. PRs targeting dev run all groups when they change any of `.github/workflows/e2e*.yml`, `.github/actions/` or `ci/`. Coding no longer runs `tag-management.e2e.spec.ts`, which tests tag API
 permissions rather than student code execution.
 
 Authentication runs in the auth group. The coding scenario performs its own login.

@@ -202,6 +202,8 @@
     "notAnswered": "The answer was not sent",
     "notStopped": "Could not stop",
     "runFailed": "The assistant could not finish",
+    "accessDenied": "Xiaomi is not enabled for this account. Contact your administrator.",
+    "agentLimit": "Limit reached. Check today's usage or finish pending reviews.",
     "quotaExhausted": "The AI quota has run out",
     "modelUnavailable": "The AI model is currently unavailable"
   },

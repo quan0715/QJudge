@@ -462,6 +462,29 @@ async def test_usage_after_review_preserves_tokens_from_before_pause(monkeypatch
     assert runs.events[0] == {"type": "usage_report", "input_tokens": 14, "output_tokens": 6}
 
 
+@pytest.mark.parametrize("kind", [SessionKind.AGENT, SessionKind.TASK, SessionKind.CHAT])
+async def test_cancel_racing_completed_call_keeps_workspace_usage(monkeypatch, kind):
+    monkeypatch.setenv("AI_AGENT_TEACHERS", "*")
+    run = make_run(
+        kind=RunKind.RESUME, usage=Usage(input_tokens=9, output_tokens=4),
+        pause_payload={"command": {"type": "answer", "answer": "yes"}},
+    )
+    runs = FakeRuns(run, Principal("issuer", "subject"), session_kind=kind)
+
+    class CancelDuringModel(FakeAgent):
+        async def execute(self, command):
+            runs.run = replace(runs.run, cancel_requested=True)
+            yield {"type": "usage_report", "input_tokens": 5, "output_tokens": 2}
+            yield {"type": "run_completed"}
+
+    runtime = WorkerRuntime(runs, FakeCredentials(), CancelDuringModel(), FakeCheckpoints())
+    await runtime.execute(run.id, "lease:subject", TRACE)
+    expected = [{"type": "run_cancelled"}]
+    if kind is not SessionKind.CHAT:
+        expected.insert(0, {"type": "usage_report", "input_tokens": 14, "output_tokens": 6})
+    assert runs.events == expected
+
+
 class LeaseStore:
     def __init__(self, lease: CredentialLease) -> None:
         self.lease = lease
