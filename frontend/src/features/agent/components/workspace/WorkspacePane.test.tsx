@@ -132,8 +132,11 @@ describe("a question", () => {
     });
     expect(screen.queryByRole("region", { name: "題組" })).not.toBeInTheDocument();
     for (const label of ["2(a)", "2(b)"]) {
-      fireEvent.click(questionButton(label));
-      await waitFor(() => expect(shownQuestion()).toBe(questionButton(label)));
+      // Selection waits for the editor to flush before updating the route.
+      await act(async () => {
+        fireEvent.click(questionButton(label));
+      });
+      expect(shownQuestion()).toBe(questionButton(label));
       const group = screen.getByRole("region", { name: "題組" });
       expect(within(group).getByRole("heading", { name: "Trees" })).toBeInTheDocument();
       expect(within(group).getByText("this tree")).toBeInTheDocument();
@@ -1084,7 +1087,10 @@ describe("an exam with answers", () => {
     expect(screen.getByRole("textbox", { name: "題目" })).toHaveValue("Unsaved");
     leave();
     dialog = await screen.findByRole("alertdialog");
-    fireEvent.click(within(dialog).getByRole("button", { name: "捨棄變更" }));
+    // Confirming resolves the pending departure before the new question is rendered.
+    await act(async () => {
+      fireEvent.click(within(dialog).getByRole("button", { name: "捨棄變更" }));
+    });
     await waitFor(() => expect(screen.queryByText("Unsaved")).not.toBeInTheDocument());
     await waitFor(arrived);
     expect(server.saves).toEqual([]);

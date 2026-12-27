@@ -551,20 +551,41 @@ describe("after a decision", () => {
   });
 
   it("does not send a draft with a second press when another device has decided", async () => {
-    await renderScreen({
+    const { fake, startRun } = await renderScreen({
       requests: [two[0]],
-      submit: () => Promise.reject(Object.assign(new Error("Conflict"), { status: 409, code: "RUN_STATE_CONFLICT" })),
+      submit: async () => {
+        fake.state.activeRun = null;
+        throw Object.assign(new Error("Conflict"), { status: 409, code: "RUN_STATE_CONFLICT" });
+      },
       path: WITH_EXAM,
     });
     const before = input();
-    fireEvent.change(before, { target: { value: "Half a sentence" } });
-    await press("套用");
-    await waitFor(() => expect(before).not.toBeInTheDocument());
-    await waitFor(() => expect(input()).toHaveFocus());
-    fireEvent.click(button("送出"));
-    fireEvent.keyDown(input(), { key: "Enter" });
-    await settle();
-    expect(input()).toHaveValue("Half a sentence");
+    const draft = "Half a sentence";
+    fireEvent.change(before, { target: { value: draft } });
+    // Keep the second tap in the same gesture regardless of how long rendering takes.
+    const tap = performance.now();
+    const clock = vi.spyOn(performance, "now").mockReturnValue(tap);
+    try {
+      await press("套用");
+      await waitFor(() => expect(before).not.toBeInTheDocument());
+      await waitFor(() => expect(input()).toHaveFocus());
+      fireEvent.click(button("送出"));
+      fireEvent.keyDown(input(), { key: "Enter" });
+      await act(async () => {});
+      expect(startRun).not.toHaveBeenCalled();
+      expect(input()).toHaveValue(draft);
+
+      // A deliberate later press must still be able to send that draft.
+      clock.mockReturnValue(tap + 1000);
+      await act(async () => {
+        fireEvent.click(button("送出"));
+      });
+      await waitFor(() => expect(input()).toHaveValue(""));
+      expect(startRun).toHaveBeenCalledTimes(1);
+      expect(startRun).toHaveBeenCalledWith(expect.anything(), draft, expect.anything());
+    } finally {
+      clock.mockRestore();
+    }
   });
 
   const card = { name: "qjudge_exam", args: { action: "import_from_bank", contest_id: "c1", question_id: "b1" } };

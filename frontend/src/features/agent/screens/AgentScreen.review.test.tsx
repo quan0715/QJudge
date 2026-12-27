@@ -134,11 +134,13 @@ it.each([
   { button: "建立考試", args: { action: "create", classroom_id: "room-1", name: "期末考", contest_type: "paper_exam" } },
   { button: "確認執行", args: { action: "update", contest_id: "c1", name: "期末考" } },
 ])("submits a versioned decision for the exam manager's $button card", async ({ button, args }) => {
-  const { submitDecisions } = await renderReview({
+  // Restoring the conversation and restoring its paused run are separate updates.
+  const { submitDecisions } = await act(() => renderReview({
     path: "/agent",
     requests: [{ name: "qjudge_contest_manager", args }],
-  });
-  const approve = await screen.findByRole("button", { name: button });
+  }));
+  await screen.findByText(args.name);
+  const approve = screen.getByRole("button", { name: button });
   expect(submitDecisions).not.toHaveBeenCalled();
   fireEvent.click(approve);
   await waitFor(() => expect(submitDecisions).toHaveBeenCalledWith("run-1", [{ type: "approve" }], 7));
@@ -207,7 +209,9 @@ describe("showing the changes", () => {
     const { submitDecisions } = await renderReview({
       requests: [exam("batch_create", { items: [NEW_QUESTION, { ...NEW_QUESTION, prompt: "Explain iteration" }] })],
     });
-    const second = await screen.findByRole("button", { name: /新題目 2.*Explain iteration/ });
+    // The conversation can render before the paper reload builds the review drafts.
+    await bar();
+    const second = screen.getByRole("button", { name: /新題目 2.*Explain iteration/ });
     fireEvent.click(second);
     await waitFor(() => expect(second).toHaveAttribute("aria-current", "true"));
     fireEvent.click(screen.getByRole("button", { name: "更多操作" }));
@@ -533,10 +537,12 @@ describe("after the changes were sent", () => {
     const { server, fake } = await renderReview({ requests: [update("q1", { score: 6 })] });
     await press("套用");
     await waitFor(() => expect(within(strip()).getByRole("button", { name: "第 1 題，已決定" })).toBeInTheDocument());
-    server.state.questions = server.state.questions.map((question) =>
-      question.id === "q1" ? { ...question, score: 6, updated_at: "2026-12-25T05:00:00Z" } : question,
-    );
-    act(() =>
+    // The strip updates optimistically. The fake cannot deliver completion until
+    // the resumed run has subscribed and the decision has been accepted.
+    await waitFor(() => expect(fake.stream.callbacks?.onComplete).toBeTypeOf("function"));
+    await screen.findByText("套用中：1 項");
+    rewrite(server, "q1", { score: 6 });
+    await act(async () =>
       fake.completeRun([
         storedMessage(1, "user", "檢查期中考"),
         storedMessage(2, "assistant", "建議如下。改好了。", {
