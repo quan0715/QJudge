@@ -62,7 +62,7 @@ export function AgentCopilotBoundary({
   const inputFocusRef = useRef<InputFocus>(null);
   const carryoverRef = saved.changes;
   const [pauses] = useState(createPauseLedger);
-  const { queue, returned, review: reviewMemory } = saved;
+  const { queue, returned, review: reviewMemoryRef } = saved;
   const [runCheck] = useState(createRunCheck);
   const unconfirmedRef = useRef<SentDecision | null>(null);
   const holdsRef = useRef(0);
@@ -94,7 +94,7 @@ export function AgentCopilotBoundary({
     };
     return {
       pauses,
-      reviewMemory,
+      reviewMemory: reviewMemoryRef,
       unconfirmedRef,
       hold,
       queue,
@@ -116,14 +116,14 @@ export function AgentCopilotBoundary({
         const waiting = queue.cancel();
         if (waiting !== null) returned.add(waiting);
         await repository.restart(expectedSessionId);
-        reviewMemory.current = null;
+        reviewMemoryRef.current = null;
         unconfirmedRef.current = null;
         reopen({ focusInput: true });
       },
       getMessagesBefore: async (ordinal) =>
         (await repository.getMessagesBefore(ordinal)).map(mapChatMessageToCopilot),
     };
-  }, [pauses, queue, repository, returned, reviewMemory, runCheck]);
+  }, [pauses, queue, repository, returned, reviewMemoryRef, runCheck]);
   const watchedTransport = useMemo(() => runCheck.watch(transport), [runCheck, transport]);
   const draftValue = useMemo(() => [draft, setDraft] as const, [draft]);
   const paneValue = useMemo(() => [pane, setPane] as const, [pane]);
