@@ -7,7 +7,7 @@ import { ATTENDANCE_ERROR_CODES } from "./attendanceErrorCodes";
 
 const BACKEND_SOURCE = resolve(
   __dirname,
-  "../../../../../backend/apps/contests/services/attendance.py",
+  "../../../../../backend/apps/contests/services/attendance_policy.py",
 );
 
 function parseBackendCodes(): string[] {

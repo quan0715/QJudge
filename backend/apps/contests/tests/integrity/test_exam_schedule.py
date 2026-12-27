@@ -154,7 +154,7 @@ def test_paper_answer_revalidates_after_lock(contest, participant, boundary):
     from apps.contests.models import ExamAnswer, ExamQuestion
     from apps.contests.views import exam_answer
     question = ExamQuestion.objects.create(contest=contest, question_type="single_choice", prompt="Pick", options=["A", "B"], correct_answer="A", score=1, order=1)
-    original = exam_answer.validate_exam_operation_for_view
+    original = exam_answer.validate_exam_operation
     calls = 0
     def validation(*args, **kwargs):
         nonlocal calls
@@ -168,7 +168,7 @@ def test_paper_answer_revalidates_after_lock(contest, participant, boundary):
         return result
     client = APIClient()
     client.force_authenticate(participant.user)
-    with patch.object(exam_answer, "validate_exam_operation_for_view", side_effect=validation):
+    with patch.object(exam_answer, "validate_exam_operation", side_effect=validation):
         response = client.post(f"/api/v1/contests/{contest.pk}/exam-answers/submit/", {"question_id": str(question.pk), "answer": {"selected": "A"}}, format="json")
     assert response.status_code == 400, response.data
     assert not ExamAnswer.objects.exists()

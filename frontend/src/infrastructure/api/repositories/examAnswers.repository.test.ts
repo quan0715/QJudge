@@ -85,8 +85,8 @@ describe("exam answer draft lifetime", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("does not retry validation errors", async () => {
-    fetchMock.mockResolvedValue(new Response(JSON.stringify({ detail: "Invalid" }), {status: 422}));
-    await expect(submitExamAnswer("contest-1", "q1", {text: "one"})).rejects.toMatchObject({status: 422});
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ errors: [{ code: "invalid", message: "Invalid", field: "answer", details: {} }], meta: {} }), {status: 422}));
+    await expect(submitExamAnswer("contest-1", "q1", {text: "one"})).rejects.toMatchObject({status: 422, code: "invalid", message: "Invalid"});
     expect(fetchMock).toHaveBeenCalledOnce();
   });
 
@@ -104,13 +104,13 @@ describe("exam answer draft lifetime", () => {
     const save = submitExamAnswer("contest-1", "q1", oldAnswer);
     const newAnswer = { text: "latest unsent edit" };
     saveExamAnswerDraft("contest-1", "q1", newAnswer);
-    resolveSave(new Response(JSON.stringify({ id: 1, question_id: "q1", answer: oldAnswer,
-      created_at: "2026-10-05T00:00:00Z", updated_at: "2026-10-05T00:00:00Z" }), { status: 200 }));
+    resolveSave(new Response(JSON.stringify({ meta: {}, data: { id: 1, question_id: "q1", answer: oldAnswer,
+      created_at: "2026-10-05T00:00:00Z", updated_at: "2026-10-05T00:00:00Z" } }), { status: 200 }));
     await save;
     clearExamAnswerDraft("contest-1", "q1", oldAnswer);
     expect(getExamAnswerDraft("contest-1", "q1")).toEqual(newAnswer);
-    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ id: 1, question_id: "q1", answer: newAnswer,
-      created_at: "2026-10-05T00:00:00Z", updated_at: "2026-10-05T00:00:00Z" }), { status: 200 }));
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ meta: {}, data: { id: 1, question_id: "q1", answer: newAnswer,
+      created_at: "2026-10-05T00:00:00Z", updated_at: "2026-10-05T00:00:00Z" } }), { status: 200 }));
     await submitExamAnswer("contest-1", "q1", newAnswer);
     clearExamAnswerDraft("contest-1", "q1", newAnswer);
     expect(getExamAnswerDraft("contest-1", "q1")).toBeNull();

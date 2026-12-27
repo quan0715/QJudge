@@ -1,6 +1,28 @@
 import type { SubmissionStatus } from "./submission.entity";
 import type { Difficulty } from "./problem.entity";
 import type { TranslatedQuestion } from "./questionTranslation.entity";
+import type { AttendancePhotoPolicy, ContestAttendanceStatus } from "./contestAttendance.entity";
+
+export type {
+  ParticipantDashboardStatus, ParticipantDashboardTimelineItem,
+  ParticipantDashboardActions, ParticipantOverviewSummary,
+  ParticipantPaperQuestionDetail, ParticipantCodingProblemDetail, EventFeedItem,
+  ParticipantDashboard,
+} from "./contestDashboard.entity";
+export type {
+  IntegrityRegistrySnapshot, ContestIntegrityRun, ExamRuntimeState,
+  ContestAnticheatConfig,
+} from "./contestIntegrity.entity";
+export type { ScoreboardProblemCell, ScoreboardRow, ScoreboardData } from "./scoreboard.entity";
+export type {
+  ExamQuestionType, ExamQuestionScorePolicy, ExamQuestionAnswerFormat, OpenInlineNode,
+  OpenAnswerNode, OpenAnswerDocument, ExamQuestionGroup, ExamQuestion,
+  ExamPaperSection, ExamPaperBlock, ExamPaper,
+} from "./examPaper.entity";
+export type {
+  AttendancePurpose, AttendancePhotoPolicy, AttendancePhotoKind,
+  AttendanceCheckInStatus, AttendanceCheckOutStatus, ContestAttendanceStatus,
+} from "./contestAttendance.entity";
 
 export type ContestStatus = "draft" | "published";
 export type ContestType = "coding" | "paper_exam";
@@ -81,119 +103,6 @@ export interface ContestParticipant {
   lockReason?: string;
   violationCount: number;
   submitReason?: string;
-}
-
-export interface ParticipantDashboardStatus {
-  code: string;
-  label: string;
-  color: string;
-}
-
-export interface ParticipantDashboardTimelineItem {
-  id: string;
-  source: "exam_event" | "activity";
-  eventType: string;
-  timestamp: string;
-  message: string;
-  metadata: Record<string, unknown>;
-}
-
-export interface ParticipantDashboardActions {
-  canDownloadReport: boolean;
-  canEditStatus: boolean;
-  canUnlock: boolean;
-  canReopenExam: boolean;
-  retakeAttemptId?: string | null;
-  canViewEvidence: boolean;
-  canOpenGrading: boolean;
-}
-
-export interface ParticipantOverviewSummary {
-  totalScore: number;
-  maxScore: number;
-  solved?: number;
-  totalProblems?: number;
-  rank?: number | null;
-  totalParticipants?: number;
-  effectiveSubmissions?: number;
-  acceptedSubmissions?: number;
-  acceptedRate?: number;
-  correctRate?: number;
-  gradedCount?: number;
-  totalQuestions?: number;
-}
-
-export interface ParticipantPaperQuestionDetail {
-  questionLabel?: string;
-  questionId: string;
-  index: number;
-  questionType: ExamQuestionType;
-  prompt: string;
-  options: string[];
-  correctAnswer: unknown;
-  explanation: string;
-  answer: Record<string, unknown>;
-  score: number | null;
-  maxScore: number;
-  feedback: string;
-  gradedByUsername: string | null;
-  gradedAt: string | null;
-  isCorrect: boolean | null;
-  status: ParticipantDashboardStatus;
-  scorePolicy?: string;
-}
-
-export interface ParticipantCodingProblemDetail {
-  problemId: string;
-  label: string;
-  title: string;
-  difficulty?: string | null;
-  status?: string | null;
-  score: number;
-  maxScore: number;
-  tries: number;
-  time?: number | null;
-  bestSubmission: {
-    id: string;
-    status: SubmissionStatus;
-    score: number;
-    language: string;
-    createdAt: string;
-  } | null;
-}
-
-export interface EventFeedItem {
-  incidentKey: string;
-  eventId?: string;
-  eventType: string;
-  priority: number;
-  category: string;
-  penalized: boolean;
-  firstAt: string;
-  lastAt: string;
-  count: number;
-  hasEvidence: boolean;
-  summary: string;
-  source: "exam_event" | "activity";
-  userName?: string;
-  userId?: string;
-  metadata?: Record<string, unknown>;
-}
-
-export interface ParticipantDashboard {
-  contestType: ContestType;
-  participant: ContestParticipant & {
-    startedAt?: string;
-    leftAt?: string;
-    lockedAt?: string;
-  };
-  overview: ParticipantOverviewSummary;
-  report:
-    | { questionDetails: ParticipantPaperQuestionDetail[] }
-    | { problemDetails: ParticipantCodingProblemDetail[] };
-  timeline: ParticipantDashboardTimelineItem[];
-  eventFeed: EventFeedItem[];
-  actions: ParticipantDashboardActions;
 }
 
 export interface Contest {
@@ -290,180 +199,6 @@ export interface ContestDetail extends Contest {
 
 }
 
-export interface IntegrityRegistrySnapshot {
-  version: string;
-  definitions: Record<string, unknown>;
-}
-
-export interface ContestIntegrityRun {
-  id: string;
-  sessionState: string;
-  health: string;
-  participantId: number | null;
-  policySnapshot: Record<string, unknown>;
-  webcamRequired: boolean;
-  registrySnapshot: IntegrityRegistrySnapshot;
-}
-
-/** Self-scoped authoritative runtime wire state; no problem/answer tree. */
-export interface ExamRuntimeState {
-  server_now: string;
-  start_time: string | null;
-  end_time: string | null;
-  deadline_at?: string | null;
-  individual_duration_minutes?: number | null;
-  schedule_revision: number;
-  exam_status: ExamStatusType;
-  lock_reason?: string;
-  participant_id: number;
-  integrity_run: null | {
-    id: string;
-    session_state: string; schedule_revision: number; health: string; accept_until: string | null;
-  };
-  session_identity: {
-    active_device_matches: boolean; device_id: string | null;
-    attempt_id: string | null; next_sequence: number | null;
-  };
-  integrity_upload: null | {
-    upload_status: "pending" | "complete" | "expired"; accept_until: string;
-    final_seq: number | null; received_seq: number; processed_seq: number; commands_drained: boolean;
-  };
-  serverOffsetMs?: number;
-}
-
-export interface ContestAnticheatConfig {
-  webcamRequired: boolean;
-  integrityRun?: ContestIntegrityRun;
-}
-
-// Scoreboard Types
-export interface ScoreboardProblemCell {
-  submission_count?: number;
-  status: SubmissionStatus | null;
-  tries: number;
-  time: number | null; // Minutes
-  pending: boolean;
-  score: number;
-  max_score?: number;
-}
-
-export interface ScoreboardRow {
-  anonymousName?: string;
-  avatarSeed?: number;
-  userId: string;
-  displayName: string;
-  solvedCount: number;
-  totalScore: number;
-  penalty: number;
-  rank: number;
-  problems: Record<string, ScoreboardProblemCell>;
-}
-
-export interface ScoreboardData {
-  contestId: string;
-  contestName: string;
-  problems: Array<{
-    id: string;
-    label: string;
-    problemId: string;
-    title?: string | null;
-    order: number;
-    score: number;
-  }>;
-  rows: ScoreboardRow[];
-}
-
-export type ExamQuestionType =
-  | "true_false"
-  | "single_choice"
-  | "multiple_choice"
-  | "short_answer"
-  | "essay";
-
-export type ExamQuestionScorePolicy = "normal" | "excluded" | "full_marks" | "redistribute";
-
-export type ExamQuestionAnswerFormat =
-  | "plain_text"
-  | "markdown"
-  | "markdown_math"
-  | "open_document";
-
-export type OpenInlineNode =
-  | { type: "text"; text: string }
-  | { type: "math"; latex: string };
-
-export type OpenAnswerNode =
-  | { type: "paragraph"; format?: undefined; children: OpenInlineNode[] }
-  | { type: "paragraph"; format: "code"; children: { type: "text"; text: string }[] };
-
-export interface OpenAnswerDocument {
-  version: 1;
-  nodes: OpenAnswerNode[];
-}
-
-export interface ExamQuestionGroup {
-  id: string;
-  contestId: string;
-  title: string;
-  sharedStemMarkdown: string;
-  order: number;
-  totalScore: number;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface ExamQuestion extends TranslatedQuestion {
-  /** Read-only question text including shared group instructions for grading. */
-  gradingPrompt?: string;
-  id: string;
-  contestId: string;
-  questionType: ExamQuestionType;
-  prompt: string;
-  options: string[];
-  correctAnswer?: unknown;
-  referenceAnswerDocument?: OpenAnswerDocument | null;
-  explanation: string;
-  explanationDocument?: OpenAnswerDocument | null;
-  score: number;
-  effectiveMaxScore?: number;
-  scorePolicy?: ExamQuestionScorePolicy;
-  scorePolicyConfig?: { redistributeTo?: string[] } | null;
-  order: number;
-  groupId?: string | null;
-  expandQuestionNumbers?: boolean;
-  orderInGroup?: number | null;
-  answerFormat?: ExamQuestionAnswerFormat;
-  sourceBank?: {
-    id: string;
-    name: string;
-  } | null;
-  sourceQuestionId?: string | null;
-  sourceMode?: "manual" | "json" | "copy" | "reference";
-  createdAt: string;
-  updatedAt: string;
-}
-
-export type ExamPaperSection =
-  | { kind: "group"; group: ExamQuestionGroup; items: ExamQuestion[] }
-  | { kind: "flat"; item: ExamQuestion };
-
-export type ExamPaperBlock =
-  | { kind: "question"; id: string; question: ExamQuestion }
-  | {
-      kind: "group";
-      id: string;
-      group: ExamQuestionGroup;
-      children: ExamQuestion[];
-    };
-
-export interface ExamPaper {
-  expandQuestionNumbers?: boolean;
-  questions: ExamQuestion[];
-  groups: ExamQuestionGroup[];
-  sections: ExamPaperSection[];
-  blocks: ExamPaperBlock[];
-}
-
 export interface ExamModeState {
   isActive: boolean;
   isLocked: boolean;
@@ -494,28 +229,6 @@ export interface ContestUpdateRequest {
   allowMultipleJoins?: boolean;
   expandQuestionNumbers?: boolean;
   resultsPublished?: boolean;
-}
-
-export type AttendancePurpose = "check_in" | "check_out";
-export type AttendancePhotoPolicy = "room" | "room_and_selfie";
-export type AttendancePhotoKind = "room" | "selfie";
-export type AttendanceCheckInStatus =
-  | "not_required"
-  | "missing"
-  | "event_created"
-  | "photo_confirmed"
-  | "teacher_assisted";
-export type AttendanceCheckOutStatus = "unavailable" | AttendanceCheckInStatus;
-
-export interface ContestAttendanceStatus {
-  attendanceRequired: boolean;
-  photoPolicy?: AttendancePhotoPolicy;
-  requiredPhotoKinds?: AttendancePhotoKind[];
-  checkInStatus: AttendanceCheckInStatus;
-  checkOutStatus: AttendanceCheckOutStatus;
-  canCheckIn: boolean;
-  canStartExam: boolean;
-  canCheckOut: boolean;
 }
 
 // ============ Contest State Utilities ============

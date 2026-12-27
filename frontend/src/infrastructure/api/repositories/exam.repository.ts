@@ -1,3 +1,4 @@
+import { fetchData } from "@/infrastructure/api/envelope";
 import { httpClient, requestJson } from "@/infrastructure/api/http.client";
 import type {
   EventFeedItem,
@@ -186,7 +187,7 @@ export const getExamDashboardSummary = async (
   if (opts.kind) search.set("kind", opts.kind);
   const query = search.toString();
   const url = `/api/v1/contests/${contestId}/exam-answers/dashboard-summary/${query ? `?${query}` : ""}`;
-  return requestJson<ExamDashboardSummaryDto>(
+  return fetchData<ExamDashboardSummaryDto>(
     httpClient.get(url),
     "Failed to fetch exam dashboard summary",
   );

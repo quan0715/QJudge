@@ -140,15 +140,14 @@ def test_database_overload_keeps_retry_headers():
 
 
 
-@pytest.mark.parametrize("mode", ["plain", "action", "contract"])
+@pytest.mark.parametrize("mode", ["plain", "contract"])
 def test_overload_keeps_retry_headers_and_endpoint_error_shape(mode):
     from types import SimpleNamespace
     from django.db import OperationalError
     from apps.core.exceptions import custom_exception_handler
 
     request = SimpleNamespace(request_id="request-7")
-    view = SimpleNamespace(api_contract_enabled=mode == "contract", action="list",
-                           envelope_error_actions={"list"} if mode == "action" else set())
+    view = SimpleNamespace(api_contract_enabled=mode == "contract")
     context = {"request": request, "view": view}
     assert custom_exception_handler(OperationalError("connection lost"), context) is None
     response = custom_exception_handler(OperationalError("too many clients already"), context)

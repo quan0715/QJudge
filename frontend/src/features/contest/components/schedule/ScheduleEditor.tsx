@@ -4,7 +4,7 @@ import { ErrorFilled, WarningAltFilled } from "@popcornt/ui";
 import { isPresetLength } from "./examLengths";
 import { LengthChoices } from "./ExamLengthChoices";
 import { useExamDuration } from "./useExamDuration";
-import { useInterval } from "@/shared/hooks/useInterval";
+import { useNowMs } from "@/features/contest/hooks/useNowMs";
 import { DateTimeRangePicker } from "@/shared/ui/kit";
 import { DAY, dateOf, inputAt, readWindow } from "@/shared/ui/kit/dateTime/localTime";
 import styles from "./ScheduleEditor.module.scss";
@@ -33,8 +33,7 @@ export function ScheduleEditor({
 }: ScheduleEditorProps) {
   const { t, i18n } = useTranslation("contest");
   const path = (key: string, fallback: string, options?: Record<string, unknown>) => t("examWorkspace.prepare.path." + key, fallback, options);
-  const [now, setNow] = useState(Date.now);
-  useInterval(() => setNow(Date.now()), checkPast ? 60_000 : null);
+  const now = useNowMs(checkPast ? 60_000 : null);
   const saved = readWindow(startInput, endInput, DEFAULT_LENGTH);
   const length = saved ? saved.end - saved.start : null;
   const [custom, setCustom] = useState(() => saved !== null && !isPresetLength(length));

@@ -15,7 +15,9 @@ from apps.contests.models import (
     ExamEvidenceFrame,
     ExamStatus,
 )
-from apps.contests.services import attendance as svc
+from apps.contests.services import attendance_credentials as credentials
+from apps.contests.services import attendance_status
+from apps.contests.services import attendance_policy as policy
 from apps.users.models import User
 
 
@@ -23,8 +25,8 @@ from apps.users.models import User
 def test_attendance_credential_requires_valid_expiry(expiry):
     contest = Contest()
     payload = {"contest_id": str(contest.id), "purpose": "check_in", **expiry}
-    with pytest.raises(svc.AttendanceValidationError, match="invalid_attendance_token"):
-        svc.validate_attendance_cache_payload(contest, "check_in", payload)
+    with pytest.raises(policy.AttendanceValidationError, match="invalid_attendance_token"):
+        credentials.validate_attendance_cache_payload(contest, "check_in", payload)
 
 
 def _make_user(username: str, role: str = "student") -> User:
@@ -60,54 +62,54 @@ def _clear_cache():
 @pytest.mark.django_db
 class TestCredentialValidation:
     def test_refresh_interval_matches_attendance_credential_lifetime(self) -> None:
-        assert svc.ATTENDANCE_REFRESH_SECONDS == 300
-        assert svc.ATTENDANCE_TOKEN_MAX_AGE_SECONDS == 300
-        assert svc.ATTENDANCE_SCAN_SECONDS == 600
+        assert policy.ATTENDANCE_REFRESH_SECONDS == 300
+        assert policy.ATTENDANCE_TOKEN_MAX_AGE_SECONDS == 300
+        assert policy.ATTENDANCE_SCAN_SECONDS == 600
 
     def test_token_validates_when_cache_payload_matches(self) -> None:
         owner = _make_user("svc_token_owner", role="teacher")
         contest = _make_contest(owner)
-        credential = svc.create_attendance_credential(contest, "check_in")
+        credential = credentials.create_attendance_credential(contest, "check_in")
 
-        payload = svc.validate_attendance_token(contest, "check_in", credential["token"])
+        payload = credentials.validate_attendance_token(contest, "check_in", credential["token"])
         assert payload["contest_id"] == str(contest.pk)
         assert payload["token"] == credential["token"]
 
     def test_token_raises_when_cache_expires(self) -> None:
         owner = _make_user("svc_token_expiry_owner", role="teacher")
         contest = _make_contest(owner)
-        credential = svc.create_attendance_credential(contest, "check_in")
+        credential = credentials.create_attendance_credential(contest, "check_in")
 
-        cache.delete(svc._token_cache_key(credential["token"]))
+        cache.delete(credentials._token_cache_key(credential["token"]))
 
         with pytest.raises(ValueError, match="invalid_attendance_token"):
-            svc.validate_attendance_token(contest, "check_in", credential["token"])
+            credentials.validate_attendance_token(contest, "check_in", credential["token"])
 
     def test_token_works_for_both_purposes(self) -> None:
         owner = _make_user("svc_token_purpose_owner", role="teacher")
         contest = _make_contest(owner)
-        credential = svc.create_attendance_credential(contest, "check_in")
+        credential = credentials.create_attendance_credential(contest, "check_in")
 
-        assert svc.validate_attendance_token(contest, "check_out", credential["token"])["token"] == credential["token"]
+        assert credentials.validate_attendance_token(contest, "check_out", credential["token"])["token"] == credential["token"]
 
     def test_manual_code_raises_when_cache_expires(self) -> None:
         owner = _make_user("svc_manual_expiry_owner", role="teacher")
         contest = _make_contest(owner)
-        credential = svc.create_attendance_credential(contest, "check_in")
+        credential = credentials.create_attendance_credential(contest, "check_in")
 
-        cache.delete(svc._manual_code_cache_key(credential["manual_code"]))
+        cache.delete(credentials._manual_code_cache_key(credential["manual_code"]))
 
         with pytest.raises(ValueError, match="invalid_attendance_manual_code"):
-            svc.validate_attendance_manual_code(
+            credentials.validate_attendance_manual_code(
                 contest, "check_in", credential["manual_code"]
             )
 
     def test_manual_code_validates_when_payload_present(self) -> None:
         owner = _make_user("svc_manual_owner", role="teacher")
         contest = _make_contest(owner)
-        credential = svc.create_attendance_credential(contest, "check_in")
+        credential = credentials.create_attendance_credential(contest, "check_in")
 
-        payload = svc.validate_attendance_manual_code(
+        payload = credentials.validate_attendance_manual_code(
             contest, "check_in", credential["manual_code"]
         )
         assert payload["contest_id"] == str(contest.pk)
@@ -115,17 +117,17 @@ class TestCredentialValidation:
     def test_active_credential_is_reused_within_token_lifetime(self) -> None:
         owner = _make_user("svc_refresh_owner", role="teacher")
         contest = _make_contest(owner)
-        with mock.patch.object(svc, "_generate_attendance_manual_code", side_effect=["111111", "222222"]):
-            first = svc.create_attendance_credential(contest, "check_in")
-            second = svc.create_attendance_credential(contest, "check_in")
+        with mock.patch.object(credentials, "_generate_attendance_manual_code", side_effect=["111111", "222222"]):
+            first = credentials.create_attendance_credential(contest, "check_in")
+            second = credentials.create_attendance_credential(contest, "check_in")
 
         assert second["token"] == first["token"]
         assert second["manual_code"] == first["manual_code"]
         assert second["generation"] == "1"
 
-        payload = svc.validate_attendance_token(contest, "check_in", first["token"])
+        payload = credentials.validate_attendance_token(contest, "check_in", first["token"])
         assert payload["manual_code"] == first["manual_code"]
-        payload = svc.validate_attendance_manual_code(contest, "check_in", first["manual_code"])
+        payload = credentials.validate_attendance_manual_code(contest, "check_in", first["manual_code"])
         assert payload["token"] == first["token"]
 
     def test_expired_credential_rotates_without_extending_public_code(self) -> None:
@@ -133,46 +135,46 @@ class TestCredentialValidation:
         contest = _make_contest(owner)
         base_time = timezone.now()
 
-        with mock.patch.object(svc, "_generate_attendance_manual_code", side_effect=["111111", "222222"]):
-            with mock.patch.object(svc.timezone, "now", return_value=base_time):
-                first = svc.create_attendance_credential(contest, "check_in")
+        with mock.patch.object(credentials, "_generate_attendance_manual_code", side_effect=["111111", "222222"]):
+            with mock.patch.object(credentials.timezone, "now", return_value=base_time):
+                first = credentials.create_attendance_credential(contest, "check_in")
 
             with mock.patch.object(
-                svc.timezone,
+                credentials.timezone,
                 "now",
-                return_value=base_time + timedelta(seconds=svc.ATTENDANCE_TOKEN_MAX_AGE_SECONDS + 1),
+                return_value=base_time + timedelta(seconds=policy.ATTENDANCE_TOKEN_MAX_AGE_SECONDS + 1),
             ):
-                second = svc.create_attendance_credential(contest, "check_in")
+                second = credentials.create_attendance_credential(contest, "check_in")
 
                 with pytest.raises(ValueError, match="invalid_attendance_token"):
-                    svc.validate_attendance_token(contest, "check_in", first["token"])
+                    credentials.validate_attendance_token(contest, "check_in", first["token"])
 
-        payload = svc.validate_attendance_token(contest, "check_in", second["token"])
+        payload = credentials.validate_attendance_token(contest, "check_in", second["token"])
         assert payload["manual_code"] == second["manual_code"]
-        payload = svc.validate_attendance_manual_code(contest, "check_in", second["manual_code"])
+        payload = credentials.validate_attendance_manual_code(contest, "check_in", second["manual_code"])
         assert payload["token"] == second["token"]
         assert second["generation"] == "2"
 
         with mock.patch.object(
-            svc.timezone,
+            credentials.timezone,
             "now",
             return_value=base_time
             + timedelta(
-                seconds=svc.ATTENDANCE_TOKEN_MAX_AGE_SECONDS
+                seconds=policy.ATTENDANCE_TOKEN_MAX_AGE_SECONDS
                 + 1
             ),
         ):
             with pytest.raises(ValueError, match="invalid_attendance_token"):
-                svc.validate_attendance_token(contest, "check_in", first["token"])
+                credentials.validate_attendance_token(contest, "check_in", first["token"])
             with pytest.raises(ValueError, match="invalid_attendance_manual_code"):
-                svc.validate_attendance_manual_code(contest, "check_in", first["manual_code"])
+                credentials.validate_attendance_manual_code(contest, "check_in", first["manual_code"])
 
     def test_manual_code_raises_for_wrong_length(self) -> None:
         owner = _make_user("svc_manual_len_owner", role="teacher")
         contest = _make_contest(owner)
 
         with pytest.raises(ValueError, match="invalid_attendance_manual_code"):
-            svc.validate_attendance_manual_code(contest, "check_in", "12345")
+            credentials.validate_attendance_manual_code(contest, "check_in", "12345")
 
 
 @pytest.mark.django_db
@@ -181,14 +183,14 @@ class TestManualCodeCollisionRetry:
         owner = _make_user("svc_collision_owner", role="teacher")
         contest = _make_contest(owner)
         cache.set(
-            svc._manual_code_cache_key("000000"),
+            credentials._manual_code_cache_key("000000"),
             {"purpose": "check_in", "contest_id": "other"},
-            timeout=svc.ATTENDANCE_TOKEN_MAX_AGE_SECONDS,
+            timeout=policy.ATTENDANCE_TOKEN_MAX_AGE_SECONDS,
         )
 
         codes = iter(["000000", "111111"])
-        with mock.patch.object(svc, "_generate_attendance_manual_code", side_effect=lambda: next(codes)):
-            credential = svc.create_attendance_credential(contest, "check_in")
+        with mock.patch.object(credentials, "_generate_attendance_manual_code", side_effect=lambda: next(codes)):
+            credential = credentials.create_attendance_credential(contest, "check_in")
 
         assert credential["manual_code"] == "111111"
 
@@ -196,14 +198,14 @@ class TestManualCodeCollisionRetry:
         owner = _make_user("svc_collision_fail_owner", role="teacher")
         contest = _make_contest(owner)
         cache.set(
-            svc._manual_code_cache_key("999999"),
+            credentials._manual_code_cache_key("999999"),
             {"purpose": "check_in", "contest_id": "other"},
-            timeout=svc.ATTENDANCE_TOKEN_MAX_AGE_SECONDS,
+            timeout=policy.ATTENDANCE_TOKEN_MAX_AGE_SECONDS,
         )
 
-        with mock.patch.object(svc, "_generate_attendance_manual_code", return_value="999999"):
+        with mock.patch.object(credentials, "_generate_attendance_manual_code", return_value="999999"):
             with pytest.raises(ValueError, match="attendance_manual_code_generation_failed"):
-                svc.create_attendance_credential(contest, "check_in")
+                credentials.create_attendance_credential(contest, "check_in")
 
 
 @pytest.mark.django_db
@@ -250,7 +252,7 @@ class TestBuildAttendanceStatusMultipleEvents:
             contest, student, event_type="attendance_check_in", photo_kind=None
         )
 
-        status = svc.build_attendance_status(contest, participant)
+        status = attendance_status.build_attendance_status(contest, participant)
         assert status["checkInStatus"] == "photo_confirmed"
 
     def test_falls_back_to_latest_status_when_no_event_is_ready(self) -> None:
@@ -267,7 +269,7 @@ class TestBuildAttendanceStatusMultipleEvents:
             contest, student, event_type="attendance_check_in", photo_kind=None
         )
 
-        status = svc.build_attendance_status(contest, participant)
+        status = attendance_status.build_attendance_status(contest, participant)
         assert status["checkInStatus"] == "event_created"
 
 
@@ -290,7 +292,7 @@ class TestParticipantSummaryAnomalies:
             },
         )
 
-        summary = svc.build_participant_attendance_summary(contest, participant)
+        summary = attendance_status.build_participant_attendance_summary(contest, participant)
         assert "missing_photo" in summary["anomalies"]
 
     def test_missing_photo_when_teacher_assisted_lacks_evidence(self) -> None:
@@ -310,7 +312,7 @@ class TestParticipantSummaryAnomalies:
             },
         )
 
-        summary = svc.build_participant_attendance_summary(contest, participant)
+        summary = attendance_status.build_participant_attendance_summary(contest, participant)
         assert "missing_photo" in summary["anomalies"]
 
     def test_missing_check_in_anomaly_when_no_event(self) -> None:
@@ -321,5 +323,5 @@ class TestParticipantSummaryAnomalies:
             contest=contest, user=student, exam_status=ExamStatus.NOT_STARTED
         )
 
-        summary = svc.build_participant_attendance_summary(contest, participant)
+        summary = attendance_status.build_participant_attendance_summary(contest, participant)
         assert "missing_check_in" in summary["anomalies"]

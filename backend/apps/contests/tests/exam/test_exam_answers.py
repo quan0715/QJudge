@@ -10,6 +10,7 @@ from apps.contests.models import (
     Contest, ContestParticipant, ExamQuestion, ExamAnswer,
     ExamStatus, ExamQuestionType, ExamQuestionScorePolicy,
 )
+from apps.contests.services.anti_cheat_session import active_session_key
 from apps.contests.services.question_edit_lock import has_exam_attempts
 
 User = get_user_model()
@@ -97,6 +98,10 @@ class ExamAnswerSubmitTests(ExamAnswerTestBase):
             'answer': {'selected': 1},
         }, format='json')
         self.assertEqual(resp.status_code, status.HTTP_201_CREATED)
+        body = resp.json()
+        self.assertEqual(set(body), {"data", "meta"})
+        self.assertEqual(body["data"]["answer"], {"selected": 1})
+        self.assertIsInstance(body["meta"], dict)
         ans = ExamAnswer.objects.get(participant=self.participant, question=self.q_single)
         self.assertTrue(ans.is_correct)
         self.assertEqual(ans.score, 5)
@@ -174,6 +179,30 @@ class ExamAnswerSubmitTests(ExamAnswerTestBase):
         self.assertFalse(
             ExamAnswer.objects.filter(participant=self.participant, question=self.q_essay).exists()
         )
+
+    def test_invalid_answer_uses_the_same_contract_as_grading(self):
+        self.client.force_authenticate(user=self.student)
+        response = self.client.post(self._url(), {}, format="json")
+        self.assertEqual(response.status_code, 400)
+        body = response.json()
+        self.assertEqual(set(body), {"errors", "meta"})
+        self.assertIn("timestamp", body["meta"])
+        self.assertIn("question_id", {item["field"] for item in body["errors"]})
+
+    def test_device_conflict_preserves_exam_context_and_does_not_save(self):
+        self.client.force_authenticate(user=self.student)
+        key = active_session_key(self.contest.pk, self.student.pk)
+        cache.set(key, {"device_id": "first"}, timeout=60)
+        self.addCleanup(cache.delete, key)
+        response = self.client.post(self._url(), {
+            'question_id': self.q_single.id,
+            'answer': {'selected': 1},
+        }, format='json', HTTP_X_DEVICE_ID="second")
+        self.assertEqual(response.status_code, status.HTTP_409_CONFLICT)
+        error = response.json()["errors"][0]
+        self.assertEqual(error["code"], "exam_active_other_device")
+        self.assertEqual(str(error["details"]["active_exam"]["contest_id"]), str(self.contest.pk))
+        self.assertFalse(ExamAnswer.objects.filter(participant=self.participant).exists())
 
     def test_upsert_answer(self):
         """Submitting again updates the existing answer."""

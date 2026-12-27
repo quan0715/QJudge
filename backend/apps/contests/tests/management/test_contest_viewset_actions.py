@@ -12,7 +12,7 @@ from rest_framework.test import APIClient
 from apps.contests.models import Contest, ContestParticipant, ContestActivity, ExamStatus
 from apps.contests.tests import bind_problem_to_contest
 from apps.question_bank.models import ContestQuestionBinding
-from apps.contests.views import contest as contest_view_module
+from apps.contests.views import contest as contest_view_module, contest_reports
 from apps.problems.models import CodingProblem
 from apps.question_bank.models import QuestionAsset, QuestionBank, QuestionBankMembership
 from apps.question_bank.question_assets import create_question_asset, ensure_question_bank_membership
@@ -917,7 +917,7 @@ def test_export_results_generates_csv_with_problem_cells(
             }
         ],
     )
-    monkeypatch.setattr(contest_view_module.ScoreboardService, "calculate", staticmethod(lambda *_a, **_k: result))
+    monkeypatch.setattr(contest_reports.ScoreboardService, "calculate", staticmethod(lambda *_a, **_k: result))
     api_client.force_authenticate(user=owner)
 
     response = api_client.get(f"/api/v1/contests/{contest.id}/export_results/")
@@ -943,7 +943,7 @@ def test_download_returns_400_on_export_validation_error(
         from apps.contests.services.export_service import ExportValidationError
         raise ExportValidationError("invalid export options")
 
-    monkeypatch.setattr(contest_view_module, "build_contest_download_response", _raise_validation)
+    monkeypatch.setattr(contest_reports, "build_contest_download_response", _raise_validation)
     api_client.force_authenticate(user=owner)
 
     response = api_client.get(f"/api/v1/contests/{contest.id}/download/?scale=1.0")
@@ -962,7 +962,7 @@ def test_download_returns_500_on_unexpected_exception(
     def _raise_unexpected(*args, **kwargs):
         raise RuntimeError("boom")
 
-    monkeypatch.setattr(contest_view_module, "build_contest_download_response", _raise_unexpected)
+    monkeypatch.setattr(contest_reports, "build_contest_download_response", _raise_unexpected)
     api_client.force_authenticate(user=owner)
 
     response = api_client.get(f"/api/v1/contests/{contest.id}/download/?scale=1.0")
@@ -1023,7 +1023,7 @@ def test_participant_report_error_paths(
     def _raise_report(*args, **kwargs):
         raise RuntimeError("report failed")
 
-    monkeypatch.setattr(contest_view_module, "build_student_report_response", _raise_report)
+    monkeypatch.setattr(contest_reports, "build_student_report_response", _raise_report)
     report_failed = api_client.get(
         f"/api/v1/contests/{contest.id}/participants/{student.id}/report/?scale=1.0"
     )
@@ -1044,7 +1044,7 @@ def test_my_report_returns_500_when_report_generation_fails(
     def _raise_report(*args, **kwargs):
         raise RuntimeError("personal report failed")
 
-    monkeypatch.setattr(contest_view_module, "build_student_report_response", _raise_report)
+    monkeypatch.setattr(contest_reports, "build_student_report_response", _raise_report)
     api_client.force_authenticate(user=student)
 
     response = api_client.get(f"/api/v1/contests/{contest.id}/my_report/?scale=1.0")

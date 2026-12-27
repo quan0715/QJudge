@@ -1,3 +1,4 @@
+import { useInterval } from "@/shared/hooks/useInterval";
 import { useCallback, useEffect, useEffectEvent, useInsertionEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { ContestIntegrityRun, ExamRuntimeState } from "@/core/entities/contest.entity";
 import type { IntegritySignalEmitter } from "../anticheat/integrity/IntegrityRuntimeContext";
@@ -75,11 +76,7 @@ export function IntegrityUploadProvider({ contestId, runtimeState, children }: {
   }), []);
   const flush = useCallback(async () => { await owner.current?.flush(); }, []);
 
-  useEffect(() => {
-    if (!resident) return;
-    const timer = setInterval(() => setClock(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, [resident]);
+  useInterval(() => setClock(Date.now()), resident ? 1000 : null);
 
   const runId = run?.id;
   const attemptId = identity?.attempt_id;

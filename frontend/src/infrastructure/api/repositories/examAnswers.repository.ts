@@ -1,5 +1,5 @@
-import { httpClient, requestJson } from "@/infrastructure/api/http.client";
-import { fetchEnvelope, type BaseMeta } from "@/infrastructure/api/envelope";
+import { httpClient } from "@/infrastructure/api/http.client";
+import { fetchData, fetchEnvelope, type BaseMeta } from "@/infrastructure/api/envelope";
 
 // ── Types ──
 
@@ -213,12 +213,8 @@ export const submitExamAnswer = async (
       await sleep(300 * attempt);
       continue;
     }
-    if (response.ok) return mapAnswerDto(await response.json() as ExamAnswerDto);
     if (response.status < 500 || attempt >= 3) {
-      const data = await response.json().catch(() => null);
-      throw Object.assign(new Error(data?.detail ?? data?.message ?? data?.error ?? "Failed to save answer"), {
-        status: response.status,
-      });
+      return mapAnswerDto(await fetchData<ExamAnswerDto>(Promise.resolve(response), "Failed to save answer"));
     }
     await sleep(300 * attempt);
   }
@@ -228,7 +224,7 @@ export const submitExamAnswer = async (
 export const getMyExamAnswers = async (
   contestId: string
 ): Promise<ExamAnswer[]> => {
-  const data = await requestJson<ExamAnswerDto[]>(
+  const data = await fetchData<ExamAnswerDto[]>(
     httpClient.get(`/api/v1/contests/${contestId}/exam-answers/my-answers/`),
     "Failed to fetch answers"
   );
@@ -289,7 +285,7 @@ export const gradeExamAnswer = async (
   answerId: string,
   payload: { score: number; feedback?: string }
 ): Promise<ExamAnswerDetail> => {
-  const dto = await requestJson<ExamAnswerDetailDto>(
+  const dto = await fetchData<ExamAnswerDetailDto>(
     httpClient.post(
       `/api/v1/contests/${contestId}/exam-answers/${answerId}/grade/`,
       payload
@@ -310,7 +306,7 @@ export const ungradeExamAnswer = async (
   answerId: string,
   expected?: { score: number; feedback: string; batchSessionId?: string }
 ): Promise<ExamAnswerDetail> => {
-  const dto = await requestJson<ExamAnswerDetailDto>(
+  const dto = await fetchData<ExamAnswerDetailDto>(
     httpClient.post(
       `/api/v1/contests/${contestId}/exam-answers/${answerId}/ungrade/`,
       expected
@@ -337,7 +333,7 @@ export const getBatchGradeWrites = async (
   contestId: string,
   sessionId: string,
 ): Promise<BatchGradeWrite[]> => {
-  const response = await requestJson<{ writes: BatchGradeWrite[] }>(
+  const response = await fetchData<{ writes: BatchGradeWrite[] }>(
     httpClient.get(`/api/v1/contests/${contestId}/exam-answers/batch-writes/?session_id=${encodeURIComponent(sessionId)}`),
     "無法載入整批批改紀錄",
   );
@@ -356,7 +352,7 @@ export interface GradingUnitProgress {
 }
 
 export async function getGradingProgress(contestId: string, sessionId: string): Promise<GradingUnitProgress[]> {
-  const response = await requestJson<{ units: GradingUnitProgress[] }>(
+  const response = await fetchData<{ units: GradingUnitProgress[] }>(
     httpClient.get(`/api/v1/contests/${contestId}/exam-answers/grading-progress/?session_id=${encodeURIComponent(sessionId)}`),
     "無法載入批改草稿進度",
   );
@@ -370,5 +366,5 @@ export interface GradingUnitDetail extends GradingUnitProgress {
 
 export async function getGradingUnit(contestId: string, sessionId: string, unitId: string): Promise<GradingUnitDetail> {
   const query = new URLSearchParams({ session_id: sessionId, unit_id: unitId });
-  return requestJson<GradingUnitDetail>(httpClient.get(`/api/v1/contests/${contestId}/exam-answers/grading-unit/?${query}`), "無法載入批改標準與草稿");
+  return fetchData<GradingUnitDetail>(httpClient.get(`/api/v1/contests/${contestId}/exam-answers/grading-unit/?${query}`), "無法載入批改標準與草稿");
 }

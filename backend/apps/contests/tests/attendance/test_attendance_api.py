@@ -1036,7 +1036,7 @@ def test_attendance_evidence_rejects_non_attendance_event() -> None:
 @pytest.mark.django_db
 def test_validated_scan_survives_rotation_and_is_bound_to_student_and_action():
     from django.core.cache import cache
-    from apps.contests.services.attendance import _token_cache_key
+    from apps.contests.services.attendance_credentials import _token_cache_key
 
     teacher = make_user("rotation_teacher", role="teacher")
     student, other = make_user("rotation_student"), make_user("rotation_other")

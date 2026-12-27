@@ -1,4 +1,4 @@
-// Mirror of backend ATTENDANCE_ERROR_CODES (see backend/apps/contests/services/attendance.py).
+// Mirror of backend ATTENDANCE_ERROR_CODES (see backend/apps/contests/services/attendance_policy.py).
 // Keep this list in sync; the parity test compares the two as sets (order does not matter).
 export const ATTENDANCE_ERROR_CODES = [
   "attendance_check_in_already_completed",
