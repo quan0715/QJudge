@@ -31,7 +31,7 @@ function conversationMemory() {
     saveDraft: (text: string) => { draft = text; },
     queue: createMessageQueue(),
     returned: createReturnedText(),
-    review: { current: null } as AgentSessionValue["reviewMemory"],
+    review: { current: null } as NonNullable<AgentSessionValue["reviewMemory"]>,
     changes: { current: { settled: Promise.resolve(), changes: new Map(), place: null } } as { current: QuestionCarryover },
   };
 }
