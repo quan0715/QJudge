@@ -88,3 +88,8 @@ export const fetchEnvelope = async <TData, TMeta extends BaseMeta = BaseMeta>(
   }
   return { data: body.data as TData, meta: body.meta as TMeta };
 };
+
+/** Use only when the action has no metadata the caller needs. */
+export async function fetchData<T>(request: Promise<Response>, fallbackMessage?: string): Promise<T> {
+  return (await fetchEnvelope<T>(request, fallbackMessage)).data;
+}

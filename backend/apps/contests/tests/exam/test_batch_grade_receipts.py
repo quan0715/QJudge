@@ -64,7 +64,7 @@ class BatchGradeReceiptTests(ExamAnswerTestBase):
         self.assertEqual(self._roster_total(), 8)
 
     def test_receipt_failure_rolls_back_the_grade(self):
-        with patch('apps.contests.views.exam_answer.ExamBatchGradeWrite.objects.create',
+        with patch('apps.contests.views.exam_grades.ExamBatchGradeWrite.objects.create',
                    side_effect=IntegrityError('receipt failed')):
             with self.assertRaises(IntegrityError):
                 self.grade()

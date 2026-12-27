@@ -76,16 +76,9 @@ some URLs contain `/api/`.
 
 ## Backend implementation boundaries
 
-Two mechanisms are in use:
-
-1. Users views inherit `SchemaAPIView` in `backend/apps/users/views/common.py`.
-   It sets `api_contract_enabled = True` and uses `ContractJSONRenderer`.
-   Views return raw success data; the renderer wraps it. **Do not call
-   `envelope()` for a success already passing through this renderer:** the
-   current renderer would wrap it twice.
-2. Selected contest actions call `envelope()` explicitly and opt into exception
-   conversion with `envelope_error_actions`. That attribute controls exceptions,
-   not success rendering or manually constructed errors.
+Classrooms, exam answers and grade appeals use JSONContractMixin. Users use
+SchemaAPIView. The JSON renderer wraps plain successes and recognizes explicit
+EnvelopeResponse objects, including result totals and pagination metadata.
 
 For explicit envelope actions, use the helpers in
 `backend/apps/core/api/envelope.py`, rather than constructing envelope JSON by
@@ -93,8 +86,7 @@ hand. For request-aware manual errors, prefer `contract_error_response()` or
 `contract_validation_error_response()`; preserve the endpoint's existing error
 codes and semantics until its contract migration is coordinated with callers.
 
-`backend/apps/core/exceptions.py` selects envelope errors when either the view
-has `api_contract_enabled` or its action is in `envelope_error_actions`.
+The DRF exception handler uses the same api_contract_enabled flag as the renderer.
 Unmarked views retain the legacy exception format. The production framework
 500 handler in `backend/apps/core/views/errors.py` currently covers only
 `/api/v1/users`, `/api/v1/auth`, and `/api/v1/action-links`; it is not a global
@@ -155,11 +147,12 @@ This is a summary of known boundaries, not an exhaustive endpoint inventory.
 | JSON users/auth/action-links views inheriting `SchemaAPIView` | Renderer envelope | Envelope |
 | `exam-answers/results/` | Explicit envelope | Envelope |
 | `exam-answers/all-answers/?projection=grading` | Explicit envelope | Envelope |
-| `exam-answers/all-answers/` without that projection | Bare array | Envelope (same action) |
+| Exam answer reads, saves, dashboard and teacher grading | Renderer envelope | Envelope |
+| AI grading write commands and artifact export | Tool-specific response | Tool-specific error |
+| Classrooms and gradebooks | Renderer envelope | Envelope |
 | Grade appeal list/create/retrieve/messages/close/reopen | Explicit envelope | Envelope |
 | `exam-questions/?kind=...` | Bare array | Legacy by default |
-| `exam-answers/dashboard-summary/?kind=...` | Bare object | Legacy by default |
-| Other classroom/problem/submission/exam/AI endpoints | Endpoint-specific; inspect view and caller | Legacy by default, with manual/proxy exceptions |
+| Other problem/submission/exam/AI endpoints | Endpoint-specific; inspect view and caller | Legacy by default, with manual/proxy exceptions |
 
 Source owners: `backend/apps/contests/views/exam_answer.py`,
 `grade_appeal.py`, `exam_question.py`, and the matching frontend repositories.
@@ -168,8 +161,7 @@ Do not treat the table as permission to change unrelated endpoints globally.
 ## Query parameters
 
 - Use snake-case IDs such as `question_id`, `participant_id`, `user_id`.
-- `projection=grading` on `all-answers` selects both slim fields and an envelope;
-  omitting it currently changes the top-level shape as well.
+- Both answer projections use the same envelope. The grading projection only changes the row fields and metadata.
 - `kind` supports aliases such as `subjective` and `objective`, and comma-separated
   question types where implemented. Unknown tokens are ignored by these filters;
   do not generalize that behavior to all API validation.

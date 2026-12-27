@@ -157,7 +157,7 @@ test.describe("Exam full lifecycle E2E", () => {
     await teacherPage.getByRole("button", { name: "儲存並下一位", exact: true }).click();
     const saved = await gradeResp;
     expect(saved.ok()).toBeTruthy();
-    const answerId = (await saved.json()).id;
+    const answerId = (await saved.json()).data.id;
     expect(answerId).toBeTruthy();
 
     const headers = await authHeaders(teacherPage);
@@ -168,7 +168,7 @@ test.describe("Exam full lifecycle E2E", () => {
           { headers },
         );
         if (!r.ok()) return -1;
-        const rows = (await r.json()) as { id: string; score: number | null }[];
+        const rows = (await r.json()).data as { id: string; score: number | null }[];
         return Number(rows.find((row) => row.id === answerId)?.score);
       }, { timeout: 20000 })
       .toBe(5);

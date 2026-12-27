@@ -1212,6 +1212,11 @@ async def qjudge_grading(
     if uuid_error:
         return uuid_error
 
+    async def grading_request(method: str, path: str, *, json_body: dict | None = None) -> Any:
+        return _unwrap_envelope(await django_api(
+            method, base + path, ctx, json_body=json_body, expect_envelope=True,
+        ))
+
     if action == "list_answers":
         query: dict[str, str] = {}
         # Rows expose the student's user id as participant_id. The endpoint's own
@@ -1221,7 +1226,7 @@ async def qjudge_grading(
         if question_id:
             query["question_id"] = question_id
         suffix = f"?{urlencode(query)}" if query else ""
-        raw = await django_api("GET", f"{base}/all-answers/{suffix}", ctx)
+        raw = await grading_request("GET", f"/all-answers/{suffix}")
         if projection == "grading":
             return _compact_answers_for_grading(raw)
         return _compact_answers(raw)
@@ -1229,7 +1234,7 @@ async def qjudge_grading(
     if action == "question_detail":
         if not question_id:
             return _tool_error(tool_name="qjudge_grading", detail="question_id is required")
-        raw = await django_api("GET", f"{base}/question-detail/?{urlencode({'question_id': question_id})}", ctx)
+        raw = await grading_request("GET", f"/question-detail/?{urlencode({'question_id': question_id})}")
         return _compact_question_detail(
             raw,
             include_participants=include_participants,
@@ -1237,7 +1242,7 @@ async def qjudge_grading(
         )
 
     if action == "dashboard":
-        raw = await django_api("GET", f"{base}/dashboard-summary/", ctx)
+        raw = await grading_request("GET", "/dashboard-summary/")
         return _compact_dashboard(raw, include_full_titles=include_full_titles)
 
     if action == "grade":
@@ -1248,7 +1253,7 @@ async def qjudge_grading(
         body: dict[str, Any] = {"score": score}
         if feedback is not None:
             body["feedback"] = feedback
-        result = await django_api("POST", f"{base}/{_quote(exam_answer_id)}/grade/", ctx, json_body=body)
+        result = await grading_request("POST", f"/{_quote(exam_answer_id)}/grade/", json_body=body)
         if isinstance(result, dict) and result.get("error"):
             return result
         return {"status": "success", "exam_answer_id": exam_answer_id, "score": score}
@@ -1256,7 +1261,7 @@ async def qjudge_grading(
     if action == "batch_grade":
         if not grades:
             return _tool_error(tool_name="qjudge_grading", detail="grades array is required")
-        result = await django_api("POST", f"{base}/batch-grade/", ctx, json_body={"grades": grades})
+        result = await grading_request("POST", "/batch-grade/", json_body={"grades": grades})
         if isinstance(result, dict) and result.get("error"):
             return result
         if not isinstance(result, dict):
@@ -1275,7 +1280,7 @@ async def qjudge_grading(
     if action == "ungrade":
         if not exam_answer_id:
             return _tool_error(tool_name="qjudge_grading", detail="exam_answer_id is required")
-        result = await django_api("POST", f"{base}/{_quote(exam_answer_id)}/ungrade/", ctx)
+        result = await grading_request("POST", f"/{_quote(exam_answer_id)}/ungrade/")
         if isinstance(result, dict) and result.get("error"):
             return result
         return {"status": "success", "exam_answer_id": exam_answer_id}

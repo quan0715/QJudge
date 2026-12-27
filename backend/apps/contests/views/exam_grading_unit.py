@@ -79,17 +79,26 @@ class ExamGradingUnitMixin:
         unit = get_object_or_404(units, run_id=identifier(request.data, 'run_id'), unit_id=request.data.get('unit_id'))
         return contest, unit
 
-    @action(detail=False, methods=['get', 'post'], url_path='grading-unit')
-    def grading_unit(self, request, contest_pk=None):
-        data = request.query_params if request.method == 'GET' else request.data
-        contest, units = self._grading_scope(request, contest_pk, data, write=request.method == 'POST')
+    def _unit_request(self, request, contest_pk, data, *, write):
+        contest, units = self._grading_scope(request, contest_pk, data, write=write)
         unit_id = data.get('unit_id')
         if not isinstance(unit_id, str) or not unit_id.strip() or len(unit_id) > 255:
             raise ValidationError('unit_id must be a non-empty string up to 255 characters.')
-        if request.method == 'GET':
-            if data.get('run_id'):
-                units = units.filter(run_id=identifier(data, 'run_id'))
-            return Response(detail(get_object_or_404(units.filter(unit_id=unit_id).order_by('-created_at', '-pk')[:1])))
+        return contest, units, unit_id
+
+    @action(detail=False, methods=['get'], url_path='grading-unit')
+    def grading_unit(self, request, contest_pk=None):
+        data = request.query_params
+        _, units, unit_id = self._unit_request(request, contest_pk, data, write=False)
+        if data.get('run_id'):
+            units = units.filter(run_id=identifier(data, 'run_id'))
+        return Response(detail(get_object_or_404(units.filter(unit_id=unit_id).order_by('-created_at', '-pk')[:1])))
+
+    @grading_unit.mapping.post
+    def create_grading_unit(self, request, contest_pk=None):
+        """The agent write protocol returns a tool result directly."""
+        data = request.data
+        contest, units, unit_id = self._unit_request(request, contest_pk, data, write=True)
         run_id = identifier(data, 'run_id')
         ids = data.get('question_ids')
         if not isinstance(ids, list) or not ids:
