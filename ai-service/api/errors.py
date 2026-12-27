@@ -88,7 +88,7 @@ def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(AgentLimitExceeded)
     async def agent_limit(request: Request, _exc: AgentLimitExceeded) -> JSONResponse:
         return error_response(request, status_code=429, code="AGENT_LIMIT_EXCEEDED",
-                              message="Daily usage or concurrent task limit reached.")
+                              message="Workspace limit reached. Finish pending reviews or try again later.")
 
     @app.exception_handler(SessionBusy)
     async def session_busy(request: Request, _exc: SessionBusy) -> JSONResponse:

@@ -71,7 +71,7 @@ class Settings(BaseSettings):
         Annotated[str, Field(pattern=r"^\S+$")],
     ] = Field(default_factory=dict, validation_alias=AliasChoices("AI_AGENT_MODELS"))
     agent_daily_tokens: int = Field(
-        default=1_000_000, gt=0, validation_alias=AliasChoices("AI_AGENT_DAILY_TOKENS")
+        default=0, ge=0, validation_alias=AliasChoices("AI_AGENT_DAILY_TOKENS")
     )
     agent_active_tasks: int = Field(
         default=5, gt=0, validation_alias=AliasChoices("AI_AGENT_ACTIVE_TASKS")

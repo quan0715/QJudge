@@ -58,9 +58,11 @@ async def check_budget(db: Any, principal: Principal, *, task: bool = True) -> N
     """Call inside the transaction creating the run, after idempotency checks."""
     require_agent_access(principal)
     await agent_budget.lock_owner(db, principal)
-    balance = await usage(db, principal)
-    if balance["tokens_today"] >= balance["token_limit"]:
-        raise AgentLimitExceeded("Daily token limit reached")
+    # With no daily cap, avoid summing the ledger on every turn and delegation.
+    if get_settings().agent_daily_tokens > 0:
+        balance = await usage(db, principal)
+        if balance["tokens_today"] >= balance["token_limit"]:
+            raise AgentLimitExceeded("Daily token limit reached")
     # Background work and foreground turns have independent queue limits.
     kind = SessionKind.TASK if task else SessionKind.AGENT
     if await agent_budget.active_count(db, principal, kind) >= get_settings().agent_active_tasks:

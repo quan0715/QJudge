@@ -138,8 +138,12 @@ function PersonalSettings({ preferences, activity, busy, execute }: {
     <div className={styles.form}>
       <TextArea label={t("tasks.instructions")} maxLength={2000} rows={5} value={instructions}
         placeholder={t("tasks.example")} onChange={(event) => setInstructions(event.target.value)} disabled={busy} />
-      <span>{t("tasks.usage", { used: preferences.tokens_today.toLocaleString(),
-        limit: preferences.token_limit > 0 ? preferences.token_limit.toLocaleString() : t("tasks.unlimited") })}</span>
+      {preferences.token_limit > 0 && (
+        <span>{t("tasks.usage", {
+          used: preferences.tokens_today.toLocaleString(),
+          limit: preferences.token_limit.toLocaleString(),
+        })}</span>
+      )}
       <Button kind="primary" disabled={busy || instructions.trim() === preferences.instructions} onClick={() => void save()}>
         {t("tasks.save")}
       </Button>

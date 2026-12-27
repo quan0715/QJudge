@@ -13,7 +13,7 @@
 | --- | --- | --- |
 | `AI_AGENT_TEACHERS` | 空白，關閉 | 填入逗號分隔的老師使用者 ID，對應驗證後的 OAuth subject。試行期間請逐一列出帳號。`*` 會放行所有通過驗證的帳號。 |
 | `AI_AGENT_MODELS` | `{}` | JSON 物件，每個鍵是下表角色，值是模型目錄中的 ID。可只指定部分角色。 |
-| `AI_AGENT_DAILY_TOKENS` | `1000000` | 每位老師每天的已記帳輸入與輸出 token 合計上限，須為正整數。 |
+| `AI_AGENT_DAILY_TOKENS` | `0` | 留空或設為 0 時不限制每日用量，工作台隱藏用量欄位。設為正整數時，每位老師的主對話與背景工作共用這個每日輸入與輸出 token 上限。 |
 | `AI_AGENT_ACTIVE_TASKS` | `5` | 每位老師可保留的未結束回合數，背景任務與主對話各自計數。須為正整數。 |
 
 ## 依工作選模型
@@ -46,7 +46,8 @@ AI_AGENT_MODELS='{"orchestrator":"xiaomi-high","generate":"xiaomi-high","verify"
 ## 排查與回復
 
 - 工作留在 `queued` 時，先查是否已有其他背景工作在跑。空出位置後，背景服務預設每 10 秒補送最早可執行的工作。若持續沒有進展，檢查 worker、beat、Redis 和憑證狀態。查看 `GET /v1/runs/{run_id}/events` 可區分等待審核、等待回答與執行失敗。
-- 收到 `429 AGENT_LIMIT_EXCEEDED` 時，從 `GET /v1/agent-session/preferences` 比較 `tokens_today` 與 `token_limit`。依回合開始執行的時間採台北日界，主對話與所有工作合計，包含已封存的對話。這是新增回合時的檢查，已接受的回合仍可完成、審核或取消，實際用量可能超過門檻。若未達每日額度，檢查排隊、執行、待審與待回答的回合，完成或取消後再試。
+- 收到 `429 AGENT_LIMIT_EXCEEDED` 時，先檢查排隊、執行、待審與待回答的回合，完成或取消後再試。
+- `GET /v1/agent-session/preferences` 的 `tokens_today` 仍會記錄用量，按回合開始時間以台北時間午夜為日界，包含已封存的對話。只有 `token_limit` 大於 0 且已達上限時，才會因每日用量拒絕新回合。已接受的回合仍可完成、審核或取消。
 - 取消用 `POST /v1/runs/{run_id}/cancel`。失敗或取消的工作可用 `POST /v1/agent-session/tasks/{session_id}/retry` 並提供新的 `request_id`。若只是同次請求連線中斷，沿用原本的 `request_id` 防止重複建立。
 - 停止試行前先記下進行中的工作，讓老師完成審核或取消。清空 `AI_AGENT_TEACHERS`，讓 API 與 worker 重新載入，確認 `allowed` 為 `false`。關閉入口不會撤銷已套用的變更，也不保證中止執行中的模型呼叫。
 - 路由有問題時還原前一版模型設定，保留尚有工作引用的模型 ID。若需回復程式版本，先確認舊版能讀取 `task` 類型的資料，再依既有 release 流程回復相容版本。保留工作、偏好、checkpoint 和備份，避免直接降版刪表。
