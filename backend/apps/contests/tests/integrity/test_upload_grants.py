@@ -478,7 +478,9 @@ def test_active_grant_never_reopens_answer_writes(resident, participant, api_cli
         HTTP_X_DEVICE_ID="device-a",
     )
     assert response.status_code == 400
-    assert "not in progress" in response.json()["error"].lower()
+    body = response.json()
+    assert set(body) == {"errors", "meta"}
+    assert "not in progress" in body["errors"][0]["message"].lower()
     assert not ExamAnswer.objects.filter(participant=participant).exists()
 
 

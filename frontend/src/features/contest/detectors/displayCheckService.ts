@@ -1,3 +1,5 @@
+import { withTimeout } from "@/shared/utils/withTimeout";
+
 export interface ScreenDetailsLike extends EventTarget {
   screens?: unknown[];
 }
@@ -15,22 +17,6 @@ export interface DisplayDiagnostics {
   isExtended: boolean;
   permissionState: string | null;
   errorMessage: string | null;
-}
-
-async function withTimeout<T>(
-  promise: Promise<T>,
-  timeoutMs: number,
-  timeoutMessage: string,
-): Promise<T> {
-  let timeoutId: ReturnType<typeof setTimeout> | null = null;
-  try {
-    const timeoutPromise = new Promise<never>((_, reject) => {
-      timeoutId = setTimeout(() => reject(new Error(timeoutMessage)), timeoutMs);
-    });
-    return await Promise.race([promise, timeoutPromise]);
-  } finally {
-    if (timeoutId) clearTimeout(timeoutId);
-  }
 }
 
 async function getPermissionState(): Promise<string | null> {

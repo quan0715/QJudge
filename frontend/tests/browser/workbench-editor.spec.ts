@@ -368,7 +368,9 @@ for (const conflict of [false, true]) {
     await page.route("**/exam-answers/*/ungrade/", route => {
       writes.push([new URL(route.request().url()).pathname, route.request().postDataJSON()]);
       Object.assign(answers[0], conflict ? { score: "9", feedback: "複評" } : { score: null, feedback: "" });
-      return route.fulfill({ status: conflict ? 409 : 200, json: conflict ? { error: "changed" } : answers[0] });
+      return route.fulfill({ status: conflict ? 409 : 200, json: conflict
+        ? { errors: [{ code: "grade_conflict", message: "changed", field: null, details: {} }], meta: {} }
+        : { data: answers[0], meta: {} } });
     });
     await page.goto("/tests/browser/fixtures/workbench-editor.html?grading_question=q2");
     const press = (name: string | RegExp) => {

@@ -173,7 +173,7 @@ test("resident monitored paper exam survives checkpoint outage and resets to a n
     const clipboardEvents = async () => (await studentEvents()).filter((event) => event.event_type === "clipboard_action");
     type OpenAnswer = { document?: { nodes: Array<{ children: Array<{ text?: string }> }> } };
     const savedAnswer = async () => {
-      const answers = await json<Array<{ question_id: string; answer: OpenAnswer }>>(await student.request.get(`/api/v1/contests/${contestId}/exam-answers/my-answers/`, { headers: studentHeaders }));
+      const { data: answers } = await json<{ data: Array<{ question_id: string; answer: OpenAnswer }> }>(await student.request.get(`/api/v1/contests/${contestId}/exam-answers/my-answers/`, { headers: studentHeaders }));
       const document = answers.find((answer) => String(answer.question_id) === String(question.id))?.answer.document;
       return document?.nodes.map((node) => node.children.map((child) => child.text ?? "").join("")).join("\n");
     };

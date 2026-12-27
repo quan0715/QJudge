@@ -2,7 +2,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from apps.contests.services.integrity_commands import _policy_suppression_reason
+from apps.contests.services.integrity_event_policy import _policy_suppression_reason
 
 
 @pytest.mark.parametrize("frozen, current, definition, expected", [

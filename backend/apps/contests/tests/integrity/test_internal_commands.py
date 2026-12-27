@@ -79,7 +79,7 @@ def test_run_local_auto_submit_is_rejected_even_when_exam_is_due(
 ):
     """Only the backend's own due-exam sweep owns schedule submission."""
     finalizer = mocker.patch(
-        "apps.contests.services.integrity_commands.finalize_submission",
+        "apps.contests.services.integrity_event_policy.finalize_submission",
     )
     command = bind_run(auto_submit_command(participant), running_integrity_run)
 
