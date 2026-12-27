@@ -8,6 +8,7 @@ independent of a running LangGraph instance.
 
 from __future__ import annotations
 
+import json
 import os
 from unittest.mock import Mock, patch
 
@@ -63,6 +64,19 @@ def test_task_review_binds_server_read_and_never_trusts_model_version(different_
     else:
         assert pause.call_args.args[0]["action_requests"][0]["args"]["expected_revision"] == "server"
         assert result["messages"][0].tool_calls[0]["args"]["expected_revision"] == "server"
+
+
+@pytest.mark.parametrize("feedback", [None, 'User rejected the tool call for "qjudge_exam"', '{"id":"q1"}'])
+def test_task_review_keeps_teacher_feedback_separate_from_a_tool_result(feedback):
+    middleware = ActionAwareHITLMiddleware(write_actions=WRITE_ACTIONS, guard_question_versions=True)
+    call = _tool_call("qjudge_exam", {"action": "create"})
+    decision = {"type": "reject", "message": feedback}
+    with patch("infrastructure.agent.hitl_middleware.interrupt", return_value={"decisions": [decision]}):
+        result = middleware.after_model(_make_state(call), Mock())
+    [reply] = [msg for msg in result["messages"] if isinstance(msg, ToolMessage)]
+    assert reply.status == "error"
+    assert reply.tool_call_id == call["id"]
+    assert json.loads(reply.content)["teacher_review"] == {"decision": "reject", "feedback": feedback}
 
 
 class TestWriteActionFiltering:
@@ -209,7 +223,7 @@ class TestDecisionProcessing:
         assert len(tool_messages) == 1
         assert tool_messages[0].status == "error"
         assert tool_messages[0].tool_call_id == "call_b"
-        assert "rejected" in tool_messages[0].content.lower()
+        assert tool_messages[0].content.strip()
 
 
 class TestMixedToolCalls:

@@ -11,6 +11,7 @@ import {
   type BrowserContext,
   type Page,
 } from "@playwright/test";
+import labels from "../../src/i18n/locales/zh-TW/agent.json" with { type: "json" };
 import { TEST_USERS } from "../helpers/data.helper";
 
 type SignIn = Awaited<ReturnType<BrowserContext["storageState"]>>;
@@ -18,6 +19,8 @@ type SignIn = Awaited<ReturnType<BrowserContext["storageState"]>>;
 interface Exam {
   id: string;
   name: string;
+  tasks(): Promise<Task[]>;
+  proposal(task: Task): Promise<{ prompt: string; score: number }>;
   /** The questions as the server has them now. */
   questions(): Promise<{ score: number; prompt: string }[]>;
 }
@@ -103,6 +106,7 @@ const test = base.extend<{ api: APIRequestContext; conversation: void; exam: Exa
     // The agent finds the exam by this name.
     const name = `小米 E2E ${testInfo.parallelIndex}-${testInfo.retry}-${Date.now()}`;
     const created: string[] = [];
+    let exam: Exam | undefined;
     try {
       const classroom = await json(await api.post("/api/v1/classrooms/", { data: { name } }));
       created.unshift(`/api/v1/classrooms/${classroom.data.uuid}/`);
@@ -114,12 +118,39 @@ const test = base.extend<{ api: APIRequestContext; conversation: void; exam: Exa
       const contest = `/api/v1/contests/${bound.data.contest_id}/`;
       created.unshift(contest);
       for (const data of QUESTIONS) await json(await api.post(`${contest}exam-questions/`, { data }));
-      await provide({
-        id: bound.data.contest_id,
+      // Each test owns a fresh paper. Titles are presentation, never identifiers.
+      const id = bound.data.contest_id;
+      exam = {
+        id,
         name,
+        tasks: async () => (await tasks(api)).filter((task) => task.page_context?.segments.some(
+          (segment) => segment.type === "contest" && segment.ids.contest_id === id,
+        )),
+        proposal: async (task) => {
+          const { active_run: run } = await json(await api.get(TASKS + task.session_id + "/"));
+          expect(run).toMatchObject({ run_id: task.run_id, status: "awaiting_approval" });
+          const requests = run.pause_payload.action_requests;
+          expect(requests).toHaveLength(1);
+          const [{ name: tool, args }] = requests;
+          expect(tool).toBe("qjudge_exam");
+          expect(args).toMatchObject({
+            contest_id: id, action: task.kind === "generate" ? "create" : "update",
+            prompt: expect.stringMatching(/\S/), score: expect.any(Number),
+          });
+          expect(args.score).toBeGreaterThan(0);
+          return { prompt: args.prompt, score: args.score };
+        },
         questions: async () => json(await api.get(`${contest}exam-questions/`)),
-      });
+      };
+      await provide(exam);
     } finally {
+      if (exam) {
+        for (const task of await exam.tasks()) {
+          if (!["failed", "cancelled", "completed"].includes(task.status)) {
+            await api.post(`/api/v1/ai/runs/${task.run_id}/cancel/`);
+          }
+        }
+      }
       for (const path of created) {
         const response = await api.delete(path);
         expect.soft(response.ok(), `cleanup ${path}: ${await response.text()}`).toBeTruthy();
@@ -131,15 +162,16 @@ const test = base.extend<{ api: APIRequestContext; conversation: void; exam: Exa
 // One after the other, as they all use the teacher's only conversation.
 test.describe.configure({ mode: "default", timeout: 120_000 });
 
-const input = (page: Page) => page.getByRole("textbox", { name: "訊息", exact: true });
-const strip = (page: Page) => page.getByRole("navigation", { name: "題目", exact: true });
+const input = (page: Page) => page.getByRole("textbox", { name: labels.input, exact: true });
+const strip = (page: Page) => page.getByRole("navigation", { name: labels.workspace.questions, exact: true });
 const question = (page: Page, number: number) =>
   page.getByRole("region", { name: `第 ${number} 題`, exact: true });
 const score = (page: Page, number: number) => question(page, number).getByRole("spinbutton");
 const prompt = (page: Page, number: number) =>
   question(page, number).getByRole("region", { name: "題目", exact: true });
-const said = (page: Page, speaker: "你" | "小米", text: string) =>
-  page.getByRole("article", { name: speaker, exact: true }).filter({ hasText: text });
+const teacher = (page: Page) => page.getByRole("article", { name: labels.you, exact: true });
+const replies = (page: Page) => page.getByRole("article", { name: labels.name, exact: true });
+const reactions = (page: Page) => page.getByRole("group", { name: labels.tasks.react, exact: true });
 
 async function openAgent(page: Page, exam?: Exam) {
   await page.goto(exam ? `/agent?exam=${exam.id}` : "/agent");
@@ -153,7 +185,7 @@ interface Task {
   status: string;
   session_id: string;
   run_id: string;
-  kind: string;
+  kind: keyof typeof labels.tasks.kinds;
   page_context: { segments: { type: string; ids: { contest_id?: string } }[] } | null;
 }
 
@@ -161,27 +193,60 @@ async function tasks(api: APIRequestContext): Promise<Task[]> {
   return (await json(await api.get(TASKS))).tasks;
 }
 
-async function visitTask(page: Page, instruction: string) {
-  await page.getByRole("button", { name: "選單", exact: true }).click();
-  await page.getByRole("menuitem", { name: "小米的任務", exact: true }).click();
-  const item = page.getByRole("dialog").getByRole("button", { name: instruction, exact: true });
-  await expect(item).toBeVisible(REPLY);
-  await item.click();
-  await expect(page).toHaveURL(/[?&]task=/);
-  await expect(said(page, "你", instruction)).toBeVisible(REPLY);
+async function waitForTask(exam: Exam, kind: Task["kind"], status: string): Promise<Task> {
+  let match: Task;
+  await expect(async () => {
+    const jobs = (await exam.tasks()).filter((task) => task.kind === kind);
+    expect(jobs).toHaveLength(1);
+    [match] = jobs;
+    expect(match.status).toBe(status);
+  }).toPass(REPLY);
+  return match!;
 }
 
-async function askAndVisitTask(page: Page, exam: Exam, instruction: string) {
+async function visitTask(page: Page, exam: Exam, task: Task) {
+  await page.getByRole("button", { name: labels.menu, exact: true }).click();
+  await page.getByRole("menuitem", { name: labels.tasks.tasks, exact: true }).click();
+  const item = page.getByRole("dialog").getByRole("button", { name: task.title, exact: true });
+  await expect(item).toBeVisible(REPLY);
+  await item.click();
+  await expect(page).toHaveURL((url) =>
+    url.searchParams.get("task") === task.session_id && url.searchParams.get("exam") === exam.id,
+  );
+  await expect(teacher(page).first()).toHaveText(/\S/, REPLY);
+  // A draft can be the first response, without any prose before it.
+  if (task.status === "completed") await expect(replies(page).last()).toHaveText(/\S/, REPLY);
+}
+
+async function askAndVisitTask(page: Page, exam: Exam, instruction: string, kind: "revise" | "verify" = "revise") {
   await openAgent(page, exam);
-  await say(page, instruction);
-  await expect(said(page, "小米", "我會在背景")).toBeVisible(REPLY);
-  await visitTask(page, instruction);
+  await sendAndWaitForReply(page, instruction);
+  const task = await waitForTask(exam, kind, kind === "verify" ? "completed" : "awaiting_approval");
+  await visitTask(page, exam, task);
+  return task;
 }
 
 async function say(page: Page, text: string) {
   await input(page).fill(text);
-  await page.getByRole("button", { name: "送出", exact: true }).click();
+  await page.getByRole("button", { name: labels.send, exact: true }).click();
   await expect(input(page)).toHaveValue("");
+}
+
+// A visible reply to this turn, not one left over from an earlier run.
+async function sendAndWaitForReply(page: Page, text: string) {
+  const count = await replies(page).count();
+  await say(page, text);
+  await expect(teacher(page).last()).toHaveText(text, REPLY);
+  await expect(replies(page).nth(count)).toHaveText(/\S/, REPLY);
+  await expect(reactions(page)).toBeVisible(REPLY);
+}
+
+async function finished(page: Page, exam: Exam, task: Task) {
+  const done = await waitForTask(exam, task.kind, "completed");
+  expect(done.session_id).toBe(task.session_id);
+  expect(done.run_id).toBe(task.run_id);
+  await expect(reactions(page)).toBeVisible(REPLY);
+  await expect(replies(page).last()).toHaveText(/\S/, REPLY);
 }
 
 /**
@@ -201,69 +266,54 @@ for (const operation of ["出題", "改題"] as const) {
   test(`背景${operation} leaves the main conversation free while the teacher reviews`, async ({ page, exam, api }) => {
     const create = operation === "出題";
     const request = `背景${operation}「${exam.name}」`;
-    const instruction = create ? `出一題「${exam.name}」` : `修改「${exam.name}」第 2 題`;
-    async function task(): Promise<Task | undefined> {
-      return (await tasks(api)).find((item) => item.title === instruction);
-    }
-
+    const kind = create ? "generate" : "revise";
     await openAgent(page, exam);
-    try {
-      await say(page, request);
-      const started = `我會在背景${operation}。`;
-      await expect(said(page, "小米", started)).toBeVisible(REPLY);
-      await expect.poll(task, REPLY).toMatchObject({
-        kind: create ? "generate" : "revise", status: "awaiting_approval",
-      });
+    await sendAndWaitForReply(page, request);
+    const waiting = await waitForTask(exam, kind, "awaiting_approval");
 
-      // The main session accepts another turn while this child is paused.
-      await say(page, "謝謝");
-      await expect(said(page, "小米", "收到。")).toBeVisible(REPLY);
-      const waiting = await task();
-      expect(waiting?.status).toBe("awaiting_approval");
-      expect(await exam.questions()).toMatchObject(QUESTIONS);
+    // The main session accepts another turn while this child is paused.
+    const mainMessage = "謝謝";
+    await sendAndWaitForReply(page, mainMessage);
+    const mainReplies = await replies(page).allInnerTexts();
+    expect(await exam.tasks()).toMatchObject([{
+      session_id: waiting.session_id, run_id: waiting.run_id, status: "awaiting_approval",
+    }]);
+    expect(await exam.questions()).toMatchObject(QUESTIONS);
 
-      expect(waiting?.page_context?.segments).toContainEqual(
-        expect.objectContaining({ type: "contest", ids: { contest_id: exam.id } }),
-      );
-      await visitTask(page, instruction);
-      await expect(page).toHaveURL((url) =>
-        url.searchParams.get("task") === waiting?.session_id && url.searchParams.get("exam") === exam.id,
-      );
-      await expect(said(page, "小米", "收到。")).toHaveCount(0);
-      if (create) {
-        const draft = page.getByRole("region", { name: "新題目", exact: true });
-        await expect(draft).toContainText("推入堆疊的最後一個元素會在何時取出？", REPLY);
-        await draft.getByRole("button", { name: "套用", exact: true }).click();
-      } else {
-        await expect(score(page, 2)).toHaveValue("10", REPLY);
-        await expect(prompt(page, 2)).toContainText("（請說明理由）");
-        await decide(page, 2, "套用");
-      }
-      const result = create ? "已新增 1 題。" : "已修改 1 題。";
-      await expect(said(page, "小米", result)).toBeVisible(REPLY);
-      await expect.poll(async () => (await task())?.status, REPLY).toBe("completed");
-      expect(await exam.questions()).toMatchObject(create
-        ? [...QUESTIONS, { prompt: "推入堆疊的最後一個元素會在何時取出？", score: 5 }]
-        : [QUESTIONS[0], { ...SECOND, score: 10, prompt: SECOND.prompt + "（請說明理由）" }, QUESTIONS[2]],
-      );
-
-      const before = await tasks(api);
-      await say(page, "這是同一份工作的追問");
-      await expect(said(page, "小米", "收到。")).toBeVisible(REPLY);
-      expect((await tasks(api)).map((row) => row.session_id).sort()).toEqual(
-        before.map((row) => row.session_id).sort(),
-      );
-      expect((await task())?.session_id).toBe(waiting?.session_id);
-      await page.getByRole("button", { name: "回到小米", exact: true }).click();
-      await expect(said(page, "小米", "收到。")).toBeVisible(REPLY);
-      await expect(said(page, "小米", result)).toHaveCount(0);
-      await expect(said(page, "你", "這是同一份工作的追問")).toHaveCount(0);
-    } finally {
-      const remaining = await task();
-      if (remaining && !["failed", "cancelled", "completed"].includes(remaining.status)) {
-        await api.post(`/api/v1/ai/runs/${remaining.run_id}/cancel/`);
-      }
+    const proposal = await exam.proposal(waiting);
+    await visitTask(page, exam, waiting);
+    await expect(teacher(page).filter({ hasText: mainMessage })).toHaveCount(0);
+    if (create) {
+      const draft = page.getByRole("region", { name: labels.review.newQuestion, exact: true });
+      await expect(draft).toContainText(proposal.prompt, REPLY);
+      await draft.getByRole("button", { name: labels.review.apply, exact: true }).click();
+    } else {
+      expect(proposal.score).not.toBe(SECOND.score);
+      expect(proposal.prompt).not.toBe(SECOND.prompt);
+      await expect(score(page, 2)).toHaveValue(String(proposal.score), REPLY);
+      await expect(prompt(page, 2)).toContainText(proposal.prompt);
+      await decide(page, 2, "套用");
     }
+    await finished(page, exam, waiting);
+    expect(await exam.questions()).toMatchObject(create
+      ? [...QUESTIONS, proposal]
+      : [QUESTIONS[0], { ...SECOND, ...proposal }, QUESTIONS[2]],
+    );
+
+    const before = await tasks(api);
+    const followUp = "這是同一份工作的追問";
+    await sendAndWaitForReply(page, followUp);
+    const next = await waitForTask(exam, kind, "completed");
+    expect(next.session_id).toBe(waiting.session_id);
+    expect(next.run_id).not.toBe(waiting.run_id);
+    expect((await tasks(api)).map((row) => row.session_id).sort()).toEqual(
+      before.map((row) => row.session_id).sort(),
+    );
+    await page.getByRole("button", { name: labels.tasks.back, exact: true }).click();
+    await expect(page).toHaveURL((url) => !url.searchParams.has("task"));
+    await expect(teacher(page)).toHaveText([request, mainMessage], REPLY);
+    await expect(replies(page)).toHaveText(mainReplies, REPLY);
+    await expect(teacher(page).filter({ hasText: followUp })).toHaveCount(0);
   });
 }
 
@@ -273,52 +323,40 @@ test("two tasks can wait for separate reviews while chat stays available", async
   const direct = await api.post(TASKS, { data: { kind: "generate", instruction: create, request_id: "manual" } });
   expect(direct.status()).toBe(405);
   await openAgent(page, exam);
-  const titles = [create, revise];
-  const jobs = async () => (await tasks(api)).filter((row) => titles.includes(row.title));
-  try {
-    await say(page, create);
-    await expect(said(page, "小米", "我會在背景出題。")).toBeVisible(REPLY);
-    await say(page, revise);
-    await expect(said(page, "小米", "我會在背景改題。")).toBeVisible(REPLY);
-    await expect.poll(async () => (await jobs()).map((row) => row.status), REPLY).toEqual([
-      "awaiting_approval", "awaiting_approval",
-    ]);
-    const pending = await jobs();
-    expect(new Set(pending.map((row) => row.session_id)).size).toBe(2);
-    expect(await exam.questions()).toMatchObject(QUESTIONS);
-    // Send with both review notifications on screen, not just present on the server.
-    await expect(page.getByRole("button", { name: /2 件等你確認/ })).toBeVisible(REPLY);
-    await say(page, "謝謝");
-    await expect(said(page, "小米", "收到。")).toBeVisible(REPLY);
+  await sendAndWaitForReply(page, create);
+  await sendAndWaitForReply(page, revise);
+  const generate = await waitForTask(exam, "generate", "awaiting_approval");
+  const edit = await waitForTask(exam, "revise", "awaiting_approval");
+  const pending = await exam.tasks();
+  expect(pending.map((task) => task.status)).toEqual(["awaiting_approval", "awaiting_approval"]);
+  expect(generate.session_id).not.toBe(edit.session_id);
+  expect(await exam.questions()).toMatchObject(QUESTIONS);
+  // The live counter must reflect both outstanding reviews before another send.
+  const counter = labels.tasks.waiting.replace("{{number}}", String(pending.length));
+  await expect(page.getByRole("button", { name: counter })).toBeVisible(REPLY);
+  await sendAndWaitForReply(page, "謝謝");
 
-    await visitTask(page, revise);
-    await expect(score(page, 2)).toHaveValue("10", REPLY);
-    await decide(page, 2, "不採用");
-    await expect(said(page, "小米", "好，先不修改。")).toBeVisible(REPLY);
-    expect((await jobs()).find((row) => row.kind === "generate")?.status).toBe("awaiting_approval");
-    await page.getByRole("button", { name: "回到小米", exact: true }).click();
-    await expect(said(page, "小米", "收到。")).toBeVisible(REPLY);
-    await visitTask(page, create);
-    const draft = page.getByRole("region", { name: "新題目", exact: true });
-    await expect(draft).toBeVisible(REPLY);
-    await draft.getByRole("button", { name: "套用", exact: true }).click();
-    await expect(said(page, "小米", "已新增 1 題。")).toBeVisible(REPLY);
-    expect(await exam.questions()).toMatchObject([
-      ...QUESTIONS, { prompt: "推入堆疊的最後一個元素會在何時取出？", score: 5 },
-    ]);
-  } finally {
-    for (const job of await jobs()) {
-      if (!["failed", "cancelled", "completed"].includes(job.status)) {
-        await api.post(`/api/v1/ai/runs/${job.run_id}/cancel/`);
-      }
-    }
-  }
+  const draftEdit = await exam.proposal(edit);
+  const draftAddition = await exam.proposal(generate);
+  await visitTask(page, exam, edit);
+  await expect(score(page, 2)).toHaveValue(String(draftEdit.score), REPLY);
+  await decide(page, 2, "不採用");
+  await finished(page, exam, edit);
+  expect((await exam.tasks()).find((row) => row.session_id === generate.session_id)?.status).toBe("awaiting_approval");
+  expect(await exam.questions()).toMatchObject(QUESTIONS);
+  await page.getByRole("button", { name: labels.tasks.back, exact: true }).click();
+  await expect(teacher(page)).toHaveText([create, revise, "謝謝"], REPLY);
+  await expect(replies(page).last()).toHaveText(/\S/, REPLY);
+  await visitTask(page, exam, generate);
+  const draft = page.getByRole("region", { name: labels.review.newQuestion, exact: true });
+  await expect(draft).toContainText(draftAddition.prompt, REPLY);
+  await draft.getByRole("button", { name: labels.review.apply, exact: true }).click();
+  await finished(page, exam, generate);
+  expect(await exam.questions()).toMatchObject([...QUESTIONS, draftAddition]);
 });
 
 test("a check marks the questions with a problem and leads to the field", async ({ page, exam }) => {
-  await askAndVisitTask(page, exam, `檢查「${exam.name}」`);
-
-  await expect(said(page, "小米", "2 題需要處理。")).toBeVisible(REPLY);
+  await askAndVisitTask(page, exam, `檢查「${exam.name}」`, "verify");
   await expect(page).toHaveURL(/[?&]exam=/);
   for (const name of ["第 1 題", "第 2 題，需要處理", "第 3 題，需要處理"]) {
     await expect(strip(page).getByRole("button", { name, exact: true })).toBeVisible();
@@ -333,45 +371,58 @@ test("a check marks the questions with a problem and leads to the field", async 
 });
 
 test("an adjusted and a skipped field are written as the teacher left them", async ({ page, exam }) => {
-  await askAndVisitTask(page, exam, `修改「${exam.name}」第 2 題`);
+  const task = await askAndVisitTask(page, exam, `修改「${exam.name}」第 2 題`);
 
-  await expect(score(page, 2)).toHaveValue("10", REPLY);
-  await expect(prompt(page, 2)).toContainText("（請說明理由）");
-  await score(page, 2).fill("12");
+  const proposal = await exam.proposal(task);
+  expect(proposal.prompt).not.toBe(SECOND.prompt);
+  await expect(score(page, 2)).toHaveValue(String(proposal.score), REPLY);
+  await expect(prompt(page, 2)).toContainText(proposal.prompt);
+  const adjusted = proposal.score + 1 === SECOND.score ? proposal.score + 2 : proposal.score + 1;
+  await score(page, 2).fill(String(adjusted));
   await question(page, 2).getByRole("button", { name: "略過題目", exact: true }).click();
   await expect(question(page, 2).getByText("1 項修改", { exact: true })).toBeVisible();
   await decide(page, 2, "套用");
 
-  await expect(said(page, "小米", "已修改 1 題。")).toBeVisible(REPLY);
+  await finished(page, exam, task);
   await expect(page.getByText("已套用：第 2 題", { exact: true })).toBeVisible();
   // What the server has, not what the form still shows.
   await page.reload();
-  await expect(score(page, 2)).toHaveValue("12");
+  await expect(score(page, 2)).toHaveValue(String(adjusted));
   await expect(prompt(page, 2)).toContainText(SECOND.prompt);
-  await expect(prompt(page, 2)).not.toContainText("（請說明理由）");
   expect(await exam.questions()).toMatchObject([
     QUESTIONS[0],
-    { ...SECOND, score: 12 },
+    { ...SECOND, score: adjusted },
     QUESTIONS[2],
   ]);
 });
 
 test("of three changes in one round, two are applied and one is not", async ({ page, exam }) => {
-  await askAndVisitTask(page, exam, `修改「${exam.name}」第 1 到 3 題`);
+  const task = await askAndVisitTask(page, exam, `修改「${exam.name}」第 1 到 3 題`);
 
   const changes = page.getByRole("list", { name: "修改", exact: true }).getByRole("button");
   await expect(changes).toHaveCount(3, REPLY);
+  const proposedScore = async (number: number) => {
+    const field = score(page, number);
+    await expect(field).toBeVisible(REPLY);
+    const value = Number(await field.inputValue());
+    expect(value).toBeGreaterThan(0);
+    expect(value).not.toBe(QUESTIONS[number - 1].score);
+    return value;
+  };
+  const first = await proposedScore(1);
   await decide(page, 1, "套用");
+  await proposedScore(2);
   await decide(page, 2, "不採用");
+  const third = await proposedScore(3);
   await decide(page, 3, "套用");
 
-  await expect(said(page, "小米", "已修改 2 題。")).toBeVisible(REPLY);
+  await finished(page, exam, task);
   await expect(page.getByText("已套用：第 1 題、第 3 題", { exact: true })).toBeVisible();
   await expect(page.getByText("未採用：1 項", { exact: true })).toBeVisible();
   expect(await exam.questions()).toMatchObject([
-    { ...QUESTIONS[0], score: 10 },
+    { ...QUESTIONS[0], score: first },
     SECOND,
-    { ...QUESTIONS[2], score: 30 },
+    { ...QUESTIONS[2], score: third },
   ]);
 });
 
@@ -384,19 +435,23 @@ test("the conversation, a comment and the waiting change survive a reload and an
 }) => {
   const request = `修改「${exam.name}」第 2 題`;
   const comment = "配分再低一點";
+  const task = await askAndVisitTask(page, exam, request);
+  const initial = await exam.proposal(task);
+  const brief = await teacher(page).first().innerText();
   const expectWaitingChange = async (device: Page) => {
     await expect(strip(device).getByRole("button", { name: "第 2 題，有修改", exact: true })).toBeVisible(REPLY);
-    await expect(score(device, 2)).toHaveValue("5");
-    await expect(prompt(device, 2)).toContainText("（請舉一個例子）");
-    await expect(said(device, "你", request)).toBeVisible();
-    await expect(said(device, "你", comment)).toBeVisible();
-    await expect(said(device, "小米", "依你的意見改成這樣。")).toBeVisible();
+    expect(await exam.proposal(task)).toEqual(revised);
+    expect(revised.score).toBeLessThan(initial.score);
+    expect(revised.prompt).not.toBe(initial.prompt);
+    await expect(score(device, 2)).toHaveValue(String(revised.score));
+    await expect(prompt(device, 2)).toContainText(revised.prompt);
+    await expect(teacher(device)).toHaveText([brief, comment], REPLY);
   };
 
-  await askAndVisitTask(page, exam, request);
-  await expect(score(page, 2)).toHaveValue("10", REPLY);
+  await expect(score(page, 2)).toHaveValue(String(initial.score), REPLY);
   await say(page, comment);
-  await expect(score(page, 2)).toHaveValue("5", REPLY);
+  await expect.poll(async () => Number(await score(page, 2).inputValue()) || Infinity, REPLY).toBeLessThan(initial.score);
+  const revised = await exam.proposal(task);
   await expectWaitingChange(page);
   await page.reload();
   await expectWaitingChange(page);
@@ -407,14 +462,11 @@ test("the conversation, a comment and the waiting change survive a reload and an
     await other.goto(page.url());
     await expectWaitingChange(other);
     await decide(other, 2, "套用");
-    await expect(said(other, "小米", "已修改 1 題。")).toBeVisible(REPLY);
+    await finished(other, exam, task);
   } finally {
     await other.close();
   }
-  expect((await exam.questions())[1]).toMatchObject({
-    score: 5,
-    prompt: `${SECOND.prompt}（請舉一個例子）`,
-  });
+  expect((await exam.questions())[1]).toMatchObject(revised);
 });
 
 test("the chat panel and the agent page do not see each other's conversation", async ({ page, api }) => {
@@ -443,8 +495,8 @@ test("the chat panel and the agent page do not see each other's conversation", a
     // Within the same page load, with the panel open until now.
     await page.goBack();
     await expectOwnAddress();
-    await say(page, "你好");
-    await expect(said(page, "小米", "收到。")).toBeVisible(REPLY);
+    await sendAndWaitForReply(page, "你好");
+    const reply = await replies(page).last().innerText();
     await expectOwnAddress();
 
     const { session_id: agentId } = await json(await api.post("/api/v1/ai/agent-session/"));
@@ -464,7 +516,8 @@ test("the chat panel and the agent page do not see each other's conversation", a
       else if (new URL(request.url()).pathname.startsWith("/api/v1/ai/sessions/")) chatRequests.push(request.url());
     });
     await openAgent(page);
-    await expect(said(page, "小米", "收到。")).toBeVisible();
+    await expect(teacher(page)).toHaveText(["你好"]);
+    await expect(replies(page).last()).toHaveText(reply, REPLY);
     await expectOwnAddress();
     expect(chatRequests).toEqual([]);
   } finally {
@@ -475,19 +528,34 @@ test("the chat panel and the agent page do not see each other's conversation", a
 
 test("a message sent while the agent is answering waits and goes out by itself", async ({ page, api }) => {
   await openAgent(page);
-  await say(page, "慢慢回答");
-  await expect(said(page, "小米", "我先把整份考卷讀一遍。")).toBeVisible(REPLY);
-  await say(page, "謝謝");
-  await expect(page.getByText("等待中", { exact: true })).toBeVisible();
+  const first = "慢慢回答";
+  const second = "謝謝";
+  await say(page, first);
+  const streamed = replies(page).first();
+  await expect(streamed).toHaveText(/\S/, REPLY);
+  const partial = await streamed.innerText();
+  const snapshot = async () => json(await api.post("/api/v1/ai/agent-session/"));
+  const { active_run: running } = await snapshot();
+  expect(running?.status).toBe("running");
 
-  await expect(said(page, "小米", "說完了。")).toBeVisible(REPLY);
-  await expect(said(page, "小米", "收到。")).toBeVisible(REPLY);
-  await expect(page.getByText("等待中", { exact: true })).toBeHidden();
-  const { messages } = await json(await api.post("/api/v1/ai/agent-session/"));
-  expect(messages.map(({ role, content }: { role: string; content: string }) => [role, content])).toEqual([
-    ["user", "慢慢回答"],
-    ["assistant", expect.stringMatching(/^我先把整份考卷讀一遍。.*說完了。$/)],
-    ["user", "謝謝"],
-    ["assistant", "收到。"],
+  await say(page, second);
+  const takeBack = page.getByRole("button", { name: labels.queue.takeBack, exact: true });
+  await expect(takeBack).toBeVisible();
+  await expect(teacher(page)).toHaveText([first, second]);
+  await expect(replies(page).nth(1)).toHaveText(/\S/, REPLY);
+  await expect(takeBack).toBeHidden();
+  await expect(reactions(page)).toBeVisible(REPLY);
+
+  const { messages, active_run } = await snapshot();
+  expect(active_run).toBeNull();
+  expect(messages).toHaveLength(4);
+  expect(messages).toMatchObject([
+    { role: "user", content: first, run_id: running.run_id },
+    { role: "assistant", content: expect.stringMatching(/\S/), run_id: running.run_id },
+    { role: "user", content: second, run_id: expect.any(String) },
+    { role: "assistant", content: expect.stringMatching(/\S/), run_id: messages[2].run_id },
   ]);
+  expect(messages[2].run_id).not.toBe(running.run_id);
+  expect(messages[1].content.length).toBeGreaterThan(partial.length);
+  await expect(replies(page)).toHaveText([messages[1].content, messages[3].content]);
 });

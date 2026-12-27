@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import sys
 import types
 
@@ -227,16 +228,57 @@ def test_tool_message_error_status_survives_content_unwrapping(wrapped):
     assert events[0].is_error is True
 
 
-@pytest.mark.parametrize("output", [
-    "ordinary tool output",
-    {"messages": [{"content": "ordinary data"}], "count": 1},
-    {"is_error": True, "detail": "request failed"},
+@pytest.mark.parametrize(("output", "failed"), [
+    ("ordinary tool output", False),
+    ({"messages": [{"content": "ordinary data"}], "count": 1}, False),
+    ({"is_error": True, "detail": "request failed"}, True),
+    ({"is_error": "false"}, False),
+    ({"error": True, "detail": "user-provided JSON"}, False),
 ])
-def test_ordinary_tool_outputs_remain_intact(output):
-    events = adapt_langgraph_event(_tool_end("tool-run", [], "ordinary", output))
+def test_ordinary_tool_outputs_remain_intact(output, failed):
+    [event] = adapt_langgraph_event(_tool_end("tool-run", [], "ordinary", output))
 
-    assert events[0].result == output
-    assert events[0].is_error is (isinstance(output, dict) and output.get("is_error", False))
+    assert event.result == output
+    assert event.is_error is failed
+
+
+@pytest.mark.parametrize(("name", "payload", "failed"), [
+    ("delegate_work", {"is_error": True, "detail": "limit"}, True),
+    ("save_grading_draft", {"is_error": True, "status_code": 409}, True),
+    ("artifact_write", {"is_error": True, "detail": "unavailable"}, True),
+    ("qjudge_exam", {"error": True}, True),
+    ("qjudge_exam", {"error": True, "detail": "stale"}, True),
+    ("qjudge_exam", {"result": {"error": True, "errors": ["conflict"]}}, True),
+    ("qjudge_exam", {"is_error": True, "content": "transport"}, True),
+    ("qjudge_exam", {"error": False, "prompt": "說明失敗的原因"}, False),
+    ("qjudge_exam", {"error": "true", "detail": "question data"}, False),
+    ("qjudge_exam", {"metadata": {"error": True, "detail": "answer"}}, False),
+    ("qjudge_exam", {"id": "q1", "result": {"error": True, "detail": "answer"}}, False),
+    ("read_file", {"is_error": True, "detail": "user document"}, False),
+    ("task", {"error": True, "detail": "quoted output"}, False),
+])
+@pytest.mark.parametrize("block", [False, True])
+def test_serialized_tool_errors_use_only_the_tool_protocol(name, payload, failed, block):
+    text = json.dumps(payload, ensure_ascii=False)
+    content = [{"type": "text", "text": text}] if block else text
+    message = ToolMessage(content=content, tool_call_id="call")
+    [event] = adapt_langgraph_event(_tool_end("tool-run", [], name, message))
+    assert event.is_error is failed
+    assert event.result == content
+
+
+@pytest.mark.parametrize(("payload", "failed"), [
+    ({"error": True, "detail": "missing"}, True),
+    ({"error": True, "errors": []}, True),
+    ({"error": True}, True),
+    ({"metadata": {"is_error": True}}, False),
+    ("error: insufficient_quota", False),
+    ("{not JSON}", False),
+])
+def test_mcp_tool_output_keeps_content_and_reports_only_structured_failures(payload, failed):
+    [event] = adapt_langgraph_event(_tool_end("tool-run", [], "qjudge_exam", payload))
+    assert event.is_error is failed
+    assert event.result == payload
 
 
 def test_state_only_command_does_not_expose_graph_state_as_tool_result():

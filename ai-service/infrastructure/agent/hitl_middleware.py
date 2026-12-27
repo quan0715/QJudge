@@ -56,9 +56,11 @@ def _question_revision(messages: list, args: dict) -> str | None:
             except (ValueError, TypeError):
                 return None
             # FastMCP wraps some structured results in a result field.
-            if isinstance(payload, dict):
-                payload = payload.get("result", payload)
-            if not isinstance(payload, dict) or payload.get("id") != args.get("question_id"):
+            if isinstance(payload, dict) and payload.keys() == {"result"}:
+                payload = payload["result"]
+            if not isinstance(payload, dict) or payload.get("error") is True or payload.get("is_error") is True:
+                return None
+            if payload.get("id") != args.get("question_id"):
                 return None
             if payload.get("contest", args.get("contest_id")) != args.get("contest_id"):
                 return None
@@ -140,6 +142,12 @@ class ActionAwareHITLMiddleware(AgentMiddleware[StateT, ContextT]):
                 f"User rejected the tool call for `{tool_call['name']}` "
                 f"with id {tool_call['id']}"
             )
+            if self.guard_question_versions and tool_call["name"] == "qjudge_exam":
+                # A teacher can write arbitrary prose, including JSON or the
+                # same words as a tool error. Keep it separate from the verdict.
+                content = json.dumps({"teacher_review": {
+                    "decision": "reject", "feedback": decision.get("message") or None,
+                }}, ensure_ascii=False)
             msg = ToolMessage(
                 content=content,
                 name=tool_call["name"],

@@ -23,10 +23,6 @@ from fastapi.responses import StreamingResponse
 SLOW_ANSWER = ("我先把整份考卷讀一遍。", *["再看下一段。"] * 18, "說完了。")
 SLOW_ANSWER_PAUSE_SECONDS = 0.5
 
-# What the agent's approval step returns for a call declined without a comment.
-_DECLINED = "User rejected the tool call for "
-
-
 @dataclass(frozen=True)
 class Call:
     name: str
@@ -56,18 +52,24 @@ def _data(result: str) -> dict[str, Any]:
         data = json.loads(result)
     except ValueError:
         data = None
-    if not isinstance(data, dict) or data.get("error") or data.get("is_error"):
+    if isinstance(data, dict) and data.keys() == {"result"}:
+        data = data["result"]
+    if not isinstance(data, dict) or data.get("error") is True or data.get("is_error") is True:
         raise _Stop(f"工具沒有成功：{result[:300]}")
     return data
 
 
-def _is_applied(result: str) -> bool:
-    """Whether an approved write ran; a declined one returns plain text."""
-    try:
-        is_data = isinstance(json.loads(result), dict)
-    except ValueError:
-        return False
-    return is_data and bool(_data(result))
+def _write_outcome(result: str, question_id: str | None = None) -> str:
+    """A comment is the only signal to ask for another review."""
+    data = _data(result)
+    review = data.get("teacher_review")
+    if isinstance(review, dict) and review.get("decision") == "reject":
+        feedback = review.get("feedback")
+        return "revise" if isinstance(feedback, str) and feedback.strip() else "declined"
+    saved = data.get("id")
+    if not saved or (question_id is not None and saved != question_id):
+        raise _Stop("無法確認題目是否已儲存。")
+    return "applied"
 
 
 # --- Parts of the scripts ---
@@ -122,12 +124,14 @@ def _change(name: str, numbers: range, propose: Proposal) -> Script:
             })
             for number, ids, question in zip(waiting, about, stored, strict=True)
         ], text)
-        applied += sum(map(_is_applied, results))
-        waiting = {
-            number: id_
-            for (number, id_), result in zip(waiting.items(), results, strict=True)
-            if not _is_applied(result) and not result.startswith(_DECLINED)
-        }
+        revised = {}
+        for (number, id_), result in zip(waiting.items(), results, strict=True):
+            outcome = _write_outcome(result, id_)
+            if outcome == "applied":
+                applied += 1
+            elif outcome == "revise":
+                revised[number] = id_
+        waiting = revised
         if not waiting:
             break
         text = "依你的意見改成這樣。"
@@ -194,7 +198,7 @@ def _create(name: str) -> Script:
         "action": "create", "contest_id": contest_id, "question_type": "short_answer",
         "prompt": "推入堆疊的最後一個元素會在何時取出？", "correct_answer": "最先取出", "score": 5,
     })], "先看看這題。")
-    return "已新增 1 題。" if _is_applied(result) else "好，先不新增。"
+    return "已新增 1 題。" if _write_outcome(result) == "applied" else "好，先不新增。"
 
 
 SCRIPTS: tuple[tuple[re.Pattern[str], Callable[..., Script]], ...] = (

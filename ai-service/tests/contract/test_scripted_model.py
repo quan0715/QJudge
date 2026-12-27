@@ -56,7 +56,7 @@ class QJudge:
 
     def __init__(self) -> None:
         self.exams: dict[str, dict[str, Any]] = {}
-        self.log: list[tuple[str, str]] = []
+        self.log: list[tuple[str, dict[str, Any]]] = []
 
     def add_exam(self, name: str, contest_type: str = "paper_exam", questions: int = 3) -> list[str]:
         ids = [str(uuid4()) for _ in range(questions)]
@@ -102,10 +102,23 @@ class QJudge:
             })
         return question
 
+    def exam_calls(self, action: str) -> list[dict[str, Any]]:
+        return [
+            args for name, args in self.log
+            if name == "qjudge_exam" and args["action"] == action
+        ]
+
+    @property
+    def writes(self) -> list[dict[str, Any]]:
+        return [
+            args for name, args in self.log
+            if name == "qjudge_exam" and args["action"] in {"create", "update"}
+        ]
+
     def tools(self, schemas: dict[str, Any]) -> list[StructuredTool]:
         def build(name: str) -> StructuredTool:
             async def call(**args: Any) -> str:
-                self.log.append((name, args["action"]))
+                self.log.append((name, args))
                 return json.dumps(self._answer(name, args), ensure_ascii=False)
 
             return StructuredTool(
@@ -188,11 +201,13 @@ class Teacher:
         [pause] = self._state["__interrupt__"]
         return pause.value
 
-    @property
-    def reply(self) -> str:
-        """The final answer of a run that is over."""
+    def completed_reply(self) -> str:
+        """A finished turn has a visible assistant answer and no pending action."""
         assert "__interrupt__" not in self._state
-        return self._state["messages"][-1].content
+        last = self._state["messages"][-1]
+        assert last.type == "ai" and not last.tool_calls
+        assert isinstance(last.content, str) and last.content.strip()
+        return last.content
 
     def shown(self) -> list[dict[str, Any]]:
         return [call["args"] for call in self._calls() if call["name"] == "show_in_workspace"]
@@ -216,11 +231,8 @@ def comment(text: str) -> dict[str, Any]:
     return {"type": "reject", "message": text}
 
 
-@pytest.mark.parametrize(("operation", "kind", "action"), [
-    ("出題", "generate", "create"), ("改題", "revise", "update"),
-])
-async def test_main_chat_continues_while_task_waits_for_approval(qjudge, mcp_schemas, operation, kind, action):
-    _, second, _ = qjudge.add_exam("期中考")
+@pytest.fixture
+def main_chat(qjudge, mcp_schemas):
     delegated = []
 
     async def delegate_work(kind: str, instruction: str):
@@ -228,38 +240,65 @@ async def test_main_chat_continues_while_task_waits_for_approval(qjudge, mcp_sch
         delegated.append((kind, instruction))
         return {"session_id": str(uuid4())}
 
-    main = Teacher(qjudge, mcp_schemas, tools=[StructuredTool.from_function(coroutine=delegate_work)])
-    task = Teacher(qjudge, mcp_schemas, kind=SessionKind.TASK)
-    await main.say(f"背景{operation}「期中考」")
-    assert main.reply == f"我會在背景{operation}。"
-    [(job_kind, instruction)] = delegated
-    assert job_kind == kind
+    tool = StructuredTool.from_function(coroutine=delegate_work)
+    return Teacher(qjudge, mcp_schemas, tools=[tool]), delegated
+
+
+@pytest.mark.parametrize(("request_text", "kind", "action"), [
+    ("出一題「期中考」", "generate", "create"),
+    ("修改「期中考」第 2 題", "revise", "update"),
+])
+async def test_main_chat_continues_while_task_waits_for_approval(
+    qjudge, main_chat, teacher, request_text, kind, action,
+):
+    ids = qjudge.add_exam("期中考")
+    second = ids[1]
+    contest_id = qjudge.contest_of(second)
+    main, delegated = main_chat
+    await main.say(request_text)
+    main.completed_reply()
+    assert delegated == [(kind, request_text)]
     assert not qjudge.log
 
-    await task.say(instruction)
-    [proposal] = task.proposed
+    await teacher.say(delegated[0][1])
+    [proposal] = teacher.proposed
     assert proposal["action"] == action
+    assert proposal["contest_id"] == contest_id
+    assert proposal["prompt"].strip()
     if action == "update":
-        assert qjudge.log[-1] == ("qjudge_exam", "get")
+        [read] = qjudge.exam_calls("get")
+        assert read["question_id"] == proposal["question_id"] == second
         assert proposal["expected_revision"] == qjudge.question(second)["updated_at"]
+    else:
+        assert proposal["correct_answer"].strip()
+
     await main.say("謝謝")
-    assert main.reply == "收到。"
-    assert ("qjudge_exam", action) not in qjudge.log
-    await task.decide(APPROVE)
-    assert qjudge.log.count(("qjudge_exam", action)) == 1
-    assert task.reply == ("已新增 1 題。" if action == "create" else "已修改 1 題。")
+    main.completed_reply()
+    assert len(delegated) == 1
+    assert not qjudge.writes
+
+    await teacher.decide(APPROVE)
+    teacher.completed_reply()
+    assert qjudge.writes == [proposal]
+    questions = qjudge.exams[contest_id]["questions"]
+    if action == "create":
+        [target] = set(questions) - set(ids)
+    else:
+        target = second
+    assert questions[target]["prompt"] == proposal["prompt"]
+    assert questions[target]["score"] == proposal["score"]
 
 
-@pytest.mark.parametrize(("request_text", "expected"), [
-    ("修改「期中考」第 1 到 3 題", {"kind": "revise", "instruction": "修改「期中考」第 1 到 3 題"}),
-    ("出一題「期中考」", {"kind": "generate", "instruction": "出一題「期中考」"}),
-    ("檢查「期中考」", {"kind": "verify", "instruction": "檢查「期中考」"}),
+@pytest.mark.parametrize(("request_text", "kind"), [
+    ("修改「期中考」第 1 到 3 題", "revise"),
+    ("檢查「期中考」", "verify"),
 ])
-def test_natural_teacher_request_uses_delegation_when_available(request_text, expected):
-    step = scripted_model._next_step([{"role": "user", "content": request_text}], orchestrator=True)
-    [call] = step.calls
-    assert call.name == "delegate_work"
-    assert call.args == expected
+async def test_natural_teacher_request_uses_delegation_when_available(qjudge, main_chat, request_text, kind):
+    main, delegated = main_chat
+    await main.say(request_text)
+    main.completed_reply()
+    assert delegated == [(kind, request_text)]
+    assert not qjudge.log
 
 
 async def test_check_reports_findings_on_two_questions(qjudge, teacher):
@@ -269,94 +308,135 @@ async def test_check_reports_findings_on_two_questions(qjudge, teacher):
 
     [shown] = teacher.shown()
     assert shown["contest_id"] == qjudge.contest_of(second)
-    assert [(finding["question_id"], finding["field"]) for finding in shown["findings"]] == [
+    findings = shown["findings"]
+    assert len(findings) == 2
+    assert {(item["question_id"], item["field"]) for item in findings} == {
         (second, "score"), (third, "options"),
-    ]
-    assert teacher.reply == "2 題需要處理。"
+    }
+    assert all(item["message"].strip() for item in findings)
+    assert not qjudge.writes
+    teacher.completed_reply()
 
 
-async def test_one_question_is_changed_in_two_fields(qjudge, teacher):
+async def test_teacher_can_keep_only_the_score_change(qjudge, teacher):
     _, second, _ = qjudge.add_exam("期中考")
+    original = qjudge.question(second).copy()
+    contest_id = qjudge.contest_of(second)
 
     await teacher.say("修改「期中考」第 2 題")
 
-    contest_id = qjudge.contest_of(second)
     [proposal] = teacher.proposed
-    assert proposal == {
-        "action": "update", "contest_id": contest_id, "question_id": second,
-        "score": 10, "prompt": "題目 2（請說明理由）",
-        "expected_revision": qjudge.question(second)["updated_at"],
-    }
-    assert qjudge.log[-1] == ("qjudge_exam", "get")
+    [read] = qjudge.exam_calls("get")
+    assert read["contest_id"] == proposal["contest_id"] == contest_id
+    assert read["question_id"] == proposal["question_id"] == second
+    assert proposal["action"] == "update"
+    assert proposal["expected_revision"] == original["updated_at"]
+    assert proposal["score"] != original["score"]
+    assert proposal["prompt"].strip() and proposal["prompt"] != original["prompt"]
+    assert not qjudge.writes
 
+    edited = {key: value for key, value in proposal.items() if key != "prompt"}
+    edited["score"] = proposal["score"] + 2
     await teacher.decide({
         "type": "edit",
-        "edited_action": {
-            "name": "qjudge_exam",
-            "args": {"action": "update", "contest_id": contest_id, "question_id": second, "score": 12},
-        },
+        "edited_action": {"name": "qjudge_exam", "args": edited},
     })
 
-    assert qjudge.question(second)["score"] == 12
-    assert qjudge.question(second)["prompt"] == "題目 2"
-    assert teacher.reply == "已修改 1 題。"
+    teacher.completed_reply()
+    assert qjudge.writes == [edited]
+    assert qjudge.question(second) == {**original, "score": edited["score"]}
 
 
 async def test_three_questions_are_changed_in_one_pause(qjudge, teacher):
     ids = qjudge.add_exam("期中考")
-
+    original = {id_: qjudge.question(id_).copy() for id_ in ids}
     await teacher.say("修改「期中考」第 1 到 3 題")
 
-    assert [(args["question_id"], args["score"]) for args in teacher.proposed] == [
-        (ids[0], 10), (ids[1], 20), (ids[2], 30),
-    ]
+    proposals = teacher.proposed
+    assert len(proposals) == len(ids)
+    assert {args["question_id"] for args in proposals} == set(ids)
+    assert not qjudge.writes
+    for args in proposals:
+        stored = original[args["question_id"]]
+        assert args["score"] != stored["score"]
+        assert args["expected_revision"] == stored["updated_at"]
 
-    await teacher.decide(APPROVE, REJECT, APPROVE)
+    declined = ids[1]
+    await teacher.decide(*(REJECT if args["question_id"] == declined else APPROVE for args in proposals))
 
-    assert [qjudge.question(id_)["score"] for id_ in ids] == [10, 50, 30]
-    assert teacher.reply == "已修改 2 題。"
+    teacher.completed_reply()
+    assert len(qjudge.writes) == 2
+    assert qjudge.question(declined) == original[declined]
+    for args in proposals:
+        if args["question_id"] != declined:
+            assert args in qjudge.writes
+            assert qjudge.question(args["question_id"])["score"] == args["score"]
 
 
 async def test_a_comment_brings_another_proposal_from_what_is_stored_now(qjudge, teacher):
     _, second, _ = qjudge.add_exam("期中考")
     await teacher.say("修改「期中考」第 2 題")
-    qjudge.question(second)["prompt"] = "改過的題目"
-    qjudge.question(second)["updated_at"] = "2026-01-02T00:00:00Z"
+    [first] = teacher.proposed
+    qjudge.question(second).update(prompt=uuid4().hex, updated_at="2026-01-02T00:00:00Z")
+    current = qjudge.question(second).copy()
+    log_offset = len(qjudge.log)
 
     await teacher.decide(comment("配分再低一點"))
 
     [proposal] = teacher.proposed
+    assert any(
+        name == "qjudge_exam" and args["action"] == "get" and args["question_id"] == second
+        for name, args in qjudge.log[log_offset:]
+    )
     assert proposal["question_id"] == second
-    assert proposal["expected_revision"] == qjudge.question(second)["updated_at"]
-    assert (proposal["score"], proposal["prompt"]) == (5, "改過的題目（請舉一個例子）")
-    assert qjudge.question(second)["score"] == 50
+    assert proposal["expected_revision"] == current["updated_at"]
+    assert proposal["score"] < first["score"]
+    assert current["prompt"] in proposal["prompt"]
+    assert not qjudge.writes
+    assert qjudge.question(second) == current
 
     await teacher.decide(APPROVE)
 
-    assert qjudge.question(second)["score"] == 5
-    assert teacher.reply == "已修改 1 題。"
+    teacher.completed_reply()
+    assert qjudge.writes == [proposal]
+    assert qjudge.question(second)["score"] == proposal["score"]
+    assert qjudge.question(second)["prompt"] == proposal["prompt"]
 
 
-async def test_only_the_declined_questions_are_proposed_again_after_a_comment(qjudge, teacher):
-    ids = qjudge.add_exam("期中考")
+async def test_only_the_commented_question_is_proposed_again(qjudge, teacher):
+    approved, revise, declined = qjudge.add_exam("期中考")
+    original = qjudge.question(declined).copy()
     await teacher.say("修改「期中考」第 1 到 3 題")
+    proposals = teacher.proposed
+    by_id = {args["question_id"]: args for args in proposals}
+    decisions = {approved: APPROVE, revise: comment("太高"), declined: REJECT}
+    await teacher.decide(*(decisions[args["question_id"]] for args in proposals))
 
-    await teacher.decide(APPROVE, comment("太高"), REJECT)
-
-    assert [(args["question_id"], args["score"]) for args in teacher.proposed] == [(ids[1], 10)]
+    assert qjudge.writes == [by_id[approved]]
+    [revised] = teacher.proposed
+    assert revised["question_id"] == revise
+    assert revised["score"] < by_id[revise]["score"]
     await teacher.decide(APPROVE)
-    assert [qjudge.question(id_)["score"] for id_ in ids] == [10, 10, 50]
-    assert teacher.reply == "已修改 2 題。"
+    teacher.completed_reply()
+    assert qjudge.writes == [by_id[approved], revised]
+    assert qjudge.question(approved)["score"] == by_id[approved]["score"]
+    assert qjudge.question(revise)["score"] == revised["score"]
+    assert qjudge.question(declined) == original
 
 
-async def test_a_plain_rejection_ends_it(qjudge, teacher):
-    _, second, _ = qjudge.add_exam("期中考")
-    await teacher.say("修改「期中考」第 2 題")
+@pytest.mark.parametrize("request_text", ["修改「期中考」第 2 題", "出一題「期中考」"])
+async def test_a_plain_rejection_ends_without_writing(qjudge, teacher, request_text):
+    ids = qjudge.add_exam("期中考")
+    questions = qjudge.exams[qjudge.contest_of(ids[0])]["questions"]
+    original = {id_: question.copy() for id_, question in questions.items()}
+    await teacher.say(request_text)
+    assert len(teacher.proposed) == 1
 
     await teacher.decide(REJECT)
 
-    assert teacher.reply == "好，先不修改。"
-    assert qjudge.question(second)["score"] == 50
+    teacher.completed_reply()
+    assert not qjudge.writes
+    assert questions == original
 
 
 async def test_the_teacher_picks_one_of_several_exams(qjudge, teacher):
@@ -368,7 +448,7 @@ async def test_the_teacher_picks_one_of_several_exams(qjudge, teacher):
 
     assert teacher.question["type"] == "ask_user"
     assert teacher.question["input_type"] == "choice"
-    assert teacher.question["options"] == ["甲班期中考", "乙班期中考"]
+    assert set(teacher.question["options"]) == {"甲班期中考", "乙班期中考"}
 
     await teacher.answer("乙班期中考")
 
@@ -389,33 +469,45 @@ async def test_each_message_of_a_conversation_starts_its_own_script(qjudge, teac
     await teacher.say("檢查「期中考」")
 
     await teacher.say("修改「期中考」第 2 題")
-    assert len(teacher.proposed) == 1
+    [proposal] = teacher.proposed
     await teacher.decide(APPROVE)
+    before = qjudge.log.copy()
     await teacher.say("謝謝")
 
-    assert teacher.reply == "收到。"
-    assert qjudge.question(second)["score"] == 10
+    teacher.completed_reply()
+    assert qjudge.log == before
+    assert qjudge.writes == [proposal]
+    assert qjudge.question(second)["score"] == proposal["score"]
 
 
-@pytest.mark.parametrize(("text", "reply"), [
-    ("檢查「沒有這場」", "找不到「沒有這場」。"),
-    ("修改「小考」第 2 題", "這份考卷沒有第 2 題。"),
-    ("檢查「小考」", "這份考卷沒有第 2 題。"),
+@pytest.mark.parametrize(("text", "has_exam"), [
+    ("檢查「沒有這場」", False),
+    ("修改「小考」第 2 題", True),
+    ("檢查「小考」", True),
 ])
-async def test_a_script_that_cannot_go_on_says_why(qjudge, teacher, text, reply):
-    qjudge.add_exam("小考", questions=1)
+async def test_unavailable_exam_or_question_stops_before_editing(qjudge, teacher, text, has_exam):
+    [only] = qjudge.add_exam("小考", questions=1)
 
     await teacher.say(text)
 
-    assert teacher.reply == reply
+    teacher.completed_reply()
+    [lookup] = [args for name, args in qjudge.log if name == "qjudge_browse"]
+    assert lookup["search"] and lookup["search"] in text
+    listed = [args["contest_id"] for name, args in qjudge.log if name == "qjudge_contest_manager"]
+    assert listed == ([qjudge.contest_of(only)] if has_exam else [])
+    assert not teacher.shown()
+    assert not qjudge.writes
 
 
-async def test_a_failed_tool_is_named_in_the_answer(qjudge, teacher, monkeypatch):
-    monkeypatch.setattr(qjudge, "_answer", lambda *_: {"error": True, "detail": "No access"})
+async def test_a_failed_tool_surfaces_the_detail_and_stops(qjudge, teacher, monkeypatch):
+    detail = uuid4().hex
+    monkeypatch.setattr(qjudge, "_answer", lambda *_: {"error": True, "detail": detail})
 
     await teacher.say("檢查「期中考」")
 
-    assert "No access" in teacher.reply
+    assert detail in teacher.completed_reply()
+    assert not teacher.shown()
+    assert not qjudge.writes
 
 
 # --- The endpoint itself ---
@@ -440,6 +532,21 @@ def _chunks(body: str) -> list[dict[str, Any]]:
     return [json.loads(line) for line in lines[:-1]]
 
 
+def _answer_parts(response: httpx.Response) -> list[str]:
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/event-stream")
+    chunks = _chunks(response.text)
+    choices = [chunk["choices"][0] for chunk in chunks]
+    assert all(not choice["delta"].get("tool_calls") for choice in choices)
+    assert choices[-1]["finish_reason"] == "stop"
+    assert all(choice["finish_reason"] is None for choice in choices[:-1])
+    usage = chunks[-1]["usage"]
+    assert usage["total_tokens"] == usage["prompt_tokens"] + usage["completion_tokens"] > 0
+    parts = [choice["delta"]["content"] for choice in choices if choice["delta"].get("content")]
+    assert "".join(parts).strip()
+    return parts
+
+
 async def test_the_slow_answer_arrives_over_several_seconds(monkeypatch):
     waits: list[float] = []
 
@@ -450,14 +557,13 @@ async def test_the_slow_answer_arrives_over_several_seconds(monkeypatch):
     async with _client() as client:
         # Instructions and page context stand in front of what the teacher wrote.
         response = await client.post(
-            "/v1/chat/completions", json=_request("Instructions\n\n慢慢回答")
+            "/v1/chat/completions", json=_request(f"Instructions\n\n{scripted_model.SLOW_MESSAGE}")
         )
 
-    texts = [chunk["choices"][0]["delta"].get("content") for chunk in _chunks(response.text)]
-    parts = [text for text in texts if text]
+    parts = _answer_parts(response)
+    assert len(parts) > 1
     assert len(waits) == len(parts) - 1
     assert 5 <= sum(waits) <= 20
-    assert "".join(parts).endswith("說完了。")
 
 
 async def test_an_unknown_message_gets_a_plain_answer_without_a_key():
@@ -465,10 +571,7 @@ async def test_an_unknown_message_gets_a_plain_answer_without_a_key():
         assert (await client.get("/health")).json() == {"ok": True}
         response = await client.post("/v1/chat/completions", json=_request("你好"))
 
-    chunks = _chunks(response.text)
-    assert chunks[0]["choices"][0]["delta"]["content"] == "收到。"
-    assert chunks[-1]["choices"][0]["finish_reason"] == "stop"
-    assert chunks[-1]["usage"]["total_tokens"] > 0
+    _answer_parts(response)
 
 
 async def test_a_tool_the_agent_does_not_have_is_refused_by_name():

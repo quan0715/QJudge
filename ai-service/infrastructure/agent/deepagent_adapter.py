@@ -32,6 +32,7 @@ from langchain_core.callbacks import AsyncCallbackHandler
 from langchain_core.messages import trim_messages
 from langchain_core.tracers.context import register_configure_hook
 from langgraph.types import Command
+from openai import APIError, APIStatusError
 
 from application.artifacts import ArtifactService
 from application import agent_policy
@@ -154,14 +155,30 @@ def _model_stream_retry() -> ModelRetryMiddleware:
     return _ModelStreamRetry()
 
 
+def _provider_quota_exhausted(exc: Exception) -> bool:
+    """Recognize billing responses from the model SDK, independent of prose."""
+    if not isinstance(exc, APIError):
+        return False
+    # DeepSeek can return HTTP Payment Required with a generic error code.
+    if isinstance(exc, APIStatusError) and exc.status_code == 402:
+        return True
+    # OpenAI also uses 429 for transient throttling. Check the explicit code
+    # or type, whether the SDK has unwrapped the error envelope or not.
+    body = exc.body
+    error = body.get("error") if isinstance(body, Mapping) else None
+    fields = (exc.code, exc.type)
+    if isinstance(error, Mapping):
+        fields += (error.get("code"), error.get("type"))
+    return any(value in ("insufficient_quota", "insufficient_balance") for value in fields)
+
+
 def _classify_agent_failure(exc: Exception) -> tuple[str, str]:
     """Convert safe-to-recognize upstream model failures into API contract errors."""
     if isinstance(exc, _MODEL_STREAM_ERRORS):
         return "MODEL_CONNECTION_ERROR", (
             "模型連線中斷。已完成的操作已保留，請稍後重試。"
         )
-    detail = str(exc).casefold()
-    if "insufficient_quota" in detail or "insufficient balance" in detail:
+    if _provider_quota_exhausted(exc):
         return "MODEL_QUOTA_EXHAUSTED", _MODEL_QUOTA_EXHAUSTED_MESSAGE
     return "AGENT_ERROR", "Agent execution failed"
 
@@ -732,7 +749,8 @@ class _DeepAgentRuntime:
             if not command.prompt:
                 raise ValueError("A start operation requires a prompt")
             agent_input: dict[str, Any] | Command = {
-                "messages": [{"role": "user", "content": command.prompt}]
+                # Keep the user message idempotent if history needs repair.
+                "messages": [{"role": "user", "id": str(command.run_id), "content": command.prompt}]
             }
         elif operation in {"resume", "approve"}:
             resume = dict(command.approval or {})
@@ -786,75 +804,6 @@ class _DeepAgentRuntime:
     # ------------------------------------------------------------------
     # Shared streaming loop
     # ------------------------------------------------------------------
-
-    @staticmethod
-    async def _repair_dangling_tool_calls(agent: Any, config: dict[str, Any]) -> bool:
-        """Fix checkpoints whose tool_calls lack matching tool responses.
-
-        Scans the **entire** message history (not only the last AIMessage),
-        because multiple AI turns can leave dangling tool_calls behind when an
-        earlier turn is cut short (recursion limit, cancel, HITL abort). If
-        any tool_call_id has no paired ToolMessage, a synthetic error
-        ToolMessage is injected so the next LLM call stops failing with
-        "insufficient tool messages following tool_calls".
-
-        Returns True if at least one repair was injected.
-        """
-        from langchain_core.messages import ToolMessage
-
-        try:
-            state = await agent.aget_state(config)
-            messages = state.values.get("messages", [])
-            if not messages:
-                return False
-
-            # Gather every AIMessage that carries tool_calls anywhere in history.
-            ai_messages_with_tools = [
-                msg for msg in messages
-                if hasattr(msg, "tool_calls") and msg.tool_calls
-            ]
-            if not ai_messages_with_tools:
-                return False
-
-            existing_responses = {
-                msg.tool_call_id
-                for msg in messages
-                if isinstance(msg, ToolMessage) and getattr(msg, "tool_call_id", None)
-            }
-
-            repair_messages: list[ToolMessage] = []
-            seen: set[str] = set()
-            for ai_msg in ai_messages_with_tools:
-                for tc in ai_msg.tool_calls:
-                    tc_id = tc.get("id")
-                    if not tc_id or tc_id in existing_responses or tc_id in seen:
-                        continue
-                    seen.add(tc_id)
-                    repair_messages.append(
-                        ToolMessage(
-                            content="[Tool call failed: previous session error. Please retry.]",
-                            tool_call_id=tc_id,
-                            name=tc.get("name", "unknown"),
-                        )
-                    )
-
-            if not repair_messages:
-                return False
-
-            logger.warning(
-                "Repairing checkpoint: injecting %d missing tool responses "
-                "across %d AIMessage(s) for thread %s",
-                len(repair_messages),
-                len(ai_messages_with_tools),
-                config.get("configurable", {}).get("thread_id", "?"),
-            )
-
-            await agent.aupdate_state(config, {"messages": repair_messages})
-            return True
-
-        except Exception as repair_exc:
-            logger.warning("Checkpoint repair failed: %s", repair_exc)
-            return False
 
     async def _stream_raw_events(
         self,
@@ -1036,7 +985,6 @@ class _DeepAgentRuntime:
         usage_streamed = False
         recovery_manager = CheckpointRecoveryManager(
             checkpointer=self._checkpointer,
-            repair_dangling_tool_calls=self._repair_dangling_tool_calls,
         )
 
         def _build_usage_event() -> UsageReport:
@@ -1055,7 +1003,9 @@ class _DeepAgentRuntime:
                     agent=agent,
                     config=config,
                     thread_id=thread_id,
-                    passthrough_predicate=self._recursion_handler.is_graph_recursion_error,
+                    # Never replay a teacher's approval or answer.
+                    passthrough_predicate=lambda error: isinstance(agent_input, Command)
+                    or self._recursion_handler.is_graph_recursion_error(error),
                 ):
                     if sse_dict.get("type") == "usage_report":
                         usage_streamed = True

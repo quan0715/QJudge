@@ -376,8 +376,8 @@ def _format_tool_result(result: CallToolResult) -> Any:
             payload = "MCP tool failed with empty error message"
         if isinstance(payload, dict):
             return {
-                "is_error": True,
                 **payload,
+                "is_error": True,
             }
         return {
             "is_error": True,

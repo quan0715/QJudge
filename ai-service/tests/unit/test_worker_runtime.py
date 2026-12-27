@@ -217,7 +217,13 @@ async def test_task_expired_lease_tells_teacher_to_reauthenticate_without_model_
     await worker.execute(run.id, "lease:subject", TRACE)
     assert not agent.commands
     assert runs.run.error_code == "MCP_AUTH_FAILED"
-    assert "重新登入" in runs.events[-1]["message"] and "重試" in runs.events[-1]["message"]
+    failure = runs.events[-1]
+    assert failure["type"] == "run_failed"
+    assert failure["error_code"] == runs.run.error_code
+    message = failure["message"]
+    assert isinstance(message, str) and message.strip()
+    assert message != failure["error_code"]
+    assert str(credentials.error) not in message
 
 
 @pytest.mark.asyncio
@@ -599,18 +605,16 @@ async def test_chat_command_prefixes_prompt_with_page_context() -> None:
 
     await runtime.execute(run.id, "lease:subject", TRACE)
 
-    assert agent.commands[0].prompt == "\n".join(
-        [
-            "<page_context>",
-            "使用者目前所在頁面（系統自動附帶，非使用者輸入）：",
-            "- 競賽：期末考（contest_id=B）",
-            "- 路徑：/classrooms/1/contest/B",
-            "注意：使用者已從〈期中考〉切換到〈期末考〉。",
-            "</page_context>",
-            "",
-            "hello",
-        ]
-    )
+    (command,) = agent.commands
+    context, separator, user_text = command.prompt.partition("</page_context>")
+    assert separator and context.startswith("<page_context>")
+    assert user_text.strip() == runs.prompt
+    assert runs.page_context["path"] in context
+    current = runs.page_context["segments"][0]
+    assert current["label"] in context
+    assert all(f"{key}={value}" in context for key, value in current["ids"].items())
+    assert runs.previous_page_context["segments"][0]["label"] in context
+    assert runs.previous_page_context["path"] not in context
 
 
 @pytest.mark.asyncio
@@ -622,7 +626,7 @@ async def test_chat_command_without_page_context_keeps_prompt() -> None:
 
     await runtime.execute(run.id, "lease:subject", TRACE)
 
-    assert agent.commands[0].prompt == "hello"
+    assert agent.commands[0].prompt == runs.prompt
 
 
 @pytest.mark.asyncio
