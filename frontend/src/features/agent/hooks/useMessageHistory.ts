@@ -86,7 +86,9 @@ export function useMessageHistory() {
     const lastOrdinal = messageOrdinal(stored.messages.at(-1)?.id ?? "") ?? 0;
     const hasMovedOn =
       stored.sessionId !== shown.sessionId || lastOrdinal > (messagePositions(shown.messages).at(-1) ?? 0);
-    if (!hasMovedOn) {
+    // A reconnect can read a partial reply while its run is still active.
+    // Caching it as complete would mask every later delta and tool call at that ordinal.
+    if (!hasMovedOn && !stored.isRunActive) {
       const whole = stored.messages;
       setHistory((current) => ({ ...current, messages: withWholeMessages(current.messages, whole), whole }));
     }
