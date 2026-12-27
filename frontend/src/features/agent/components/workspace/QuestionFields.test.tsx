@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { ExamQuestion } from "@/core/entities/contest.entity";
 import {
@@ -127,13 +127,16 @@ describe("differences", () => {
     expect(texts("ins", field("選項與答案"))).toEqual([expect.stringContaining("改為 Delta")]);
   });
 
-  it("renders the old text of an option like the new one", () => {
+  it("renders the old text of an option like the new one", async () => {
     renderFields({ ...formOf(), options: ["Alpha", "$n^3$"] }, {
       original: formOf({ options: ["Alpha", "$n^2$", "$n^4$"] }),
     });
-    const before = field("選項與答案").querySelectorAll("del");
-    expect(before).toHaveLength(2);
-    for (const node of before) expect(node.querySelector(".katex")).not.toBeNull();
+    // The markdown renderer loads KaTeX on demand.
+    await waitFor(() => {
+      const before = field("選項與答案").querySelectorAll("del");
+      expect(before).toHaveLength(2);
+      for (const node of before) expect(node.querySelector(".katex")).not.toBeNull();
+    });
   });
 
   it("reads the score in the order label, old value, new value", () => {

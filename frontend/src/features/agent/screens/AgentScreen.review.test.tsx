@@ -1100,7 +1100,13 @@ describe("a text that met another change", () => {
       toolName: "show_in_workspace",
       result: JSON.stringify({ workspace: { ...target, findings: null, shown_at: "2026-12-25T01:30:00.000000+00:00" } }),
     };
-    act(() => view.fake.stream.callbacks?.onMessageUpdate?.({ toolExecutions: [first, shown] }));
+    await act(async () => {
+      view.fake.stream.callbacks!.onMessageUpdate!({ toolExecutions: [first, shown] });
+    });
+    // Start the autosave check only once the streamed offer has reached the UI.
+    if (target.contest_id !== "c1") {
+      await screen.findByRole("button", { name: "顯示考試" }, { timeout: 5000 });
+    }
     await expectHeld(view);
     if (target.contest_id === "c1") go("第 2 題");
     else fireEvent.click(screen.getByRole("button", { name: "顯示考試" }));
