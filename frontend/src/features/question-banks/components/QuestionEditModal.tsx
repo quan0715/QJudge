@@ -1,30 +1,15 @@
-import { QuestionType, useQuestionTypeLabel } from "@/shared/ui/questionType";
-import { useMemo, useState } from "react";
-import { createPortal } from "react-dom";
+import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Accordion, AccordionItem, Button, Modal } from "@carbon/react";
-import { Tag } from "@/shared/ui/kit";
-import {
-  View,
-  Edit,
-  OverflowMenuVertical,
-  TrashCan,
-  Copy,
-  ListBoxes,
-} from "@carbon/icons-react";
-import { SettingsModal } from "@/shared/ui/modal/SettingsModal";
-import { Section, ActionRow } from "@/shared/layout/SettingsPanel";
-import { getModalPortalRoot } from "@/shared/ui/theme/portalRoot";
+import { ConfirmDialog, Dialog, DialogBody, DialogClose, DialogTitle } from "@/shared/ui/kit";
+import { WorkbenchQuestionEditor } from "@/features/contest/screens/settings/workbench/edit/WorkbenchQuestionEditor";
+import type { ToolbarSaveStatus } from "@/features/contest/components/admin/examEditor/hooks/useToolbarSaveStatus";
+import { updateQuestion } from "@/infrastructure/api/repositories/questionBank.repository";
 import type { BankQuestion, QuestionBank } from "@/core/entities/question-bank.entity";
 import MarkdownRenderer from "@/shared/ui/markdown/MarkdownRenderer";
-import ProblemPreview from "@/shared/ui/problem/ProblemPreview";
-import ExamQuestionEditPanel from "@/features/question-banks/components/ExamQuestionEditPanel";
-import CodingQuestionEditPanel from "@/features/question-banks/components/CodingQuestionEditPanel";
-import { resolveExamQuestionType, toExamQuestion, toBankProblemDetail, getQuestionDisplayTitle } from "./questionBankProblemManagement.utils";
+import CodingQuestionEditPanel from "./CodingQuestionEditPanel";
+import { toExamQuestion, getQuestionDisplayTitle, resolveExamQuestionType } from "./questionBankProblemManagement.utils";
+import styles from "./QuestionEditModal.module.scss";
 
-// ---------------------------------------------------------------------------
-// Props
-// ---------------------------------------------------------------------------
 interface QuestionEditModalProps {
   open: boolean;
   question: BankQuestion | null;
@@ -32,12 +17,9 @@ interface QuestionEditModalProps {
   onRequestClose: () => void;
   onDelete: (question: BankQuestion) => Promise<void>;
   onDuplicate: (question: BankQuestion) => Promise<void>;
-  onSaved: () => void;
+  onSaved: (question: BankQuestion) => void;
 }
 
-// ---------------------------------------------------------------------------
-// Correct answer display for exam questions in preview
-// ---------------------------------------------------------------------------
 const CorrectAnswerSection = ({ question }: { question: BankQuestion }) => {
   const { t } = useTranslation("common");
   const examType = resolveExamQuestionType(question);
@@ -61,11 +43,11 @@ const CorrectAnswerSection = ({ question }: { question: BankQuestion }) => {
   const hasAnswer = answer != null && (typeof answer !== "string" || answer.length > 0);
 
   return (
-    <div style={{ marginTop: "1rem", borderLeft: "3px solid var(--cds-support-info)", paddingLeft: "0.75rem" }}>
-      <span style={{ fontSize: "0.6875rem", fontWeight: 600, color: "var(--cds-text-secondary)", letterSpacing: "0.02em", textTransform: "uppercase" as const }}>
+    <div style={{ marginTop: "var(--qj-space-4)", borderLeft: "3px solid var(--qj-brand)", paddingLeft: "var(--qj-space-3)" }}>
+      <span style={{ fontSize: "0.6875rem", fontWeight: 600, color: "var(--qj-text-secondary)", letterSpacing: "0.02em", textTransform: "uppercase" as const }}>
         {t("questionBank.correctAnswer", "正確答案")}
       </span>
-      <div style={{ fontSize: "0.875rem", marginTop: "0.25rem", fontWeight: 500, color: hasAnswer ? "var(--cds-support-success)" : "var(--cds-text-helper)" }}>
+      <div style={{ fontSize: "0.875rem", marginTop: "var(--qj-space-1)", fontWeight: 500, color: hasAnswer ? "var(--qj-success)" : "var(--qj-text-secondary)" }}>
         {!hasAnswer
           ? t("questionBank.noCorrectAnswer", "尚未設定正確答案")
           : isChoice
@@ -76,249 +58,137 @@ const CorrectAnswerSection = ({ question }: { question: BankQuestion }) => {
   );
 };
 
-// ---------------------------------------------------------------------------
-// Preview Panel — show question content + correct answer (no answer input)
-// ---------------------------------------------------------------------------
-const QuestionPreviewPanel = ({ question, bank }: { question: BankQuestion; bank: QuestionBank }) => {
-  const { t } = useTranslation(["common", "contest"]);
+type EditorProps = Omit<QuestionEditModalProps, "question"> & { question: BankQuestion };
 
-  if (question.questionType === "exam") {
-    const examQ = toExamQuestion(bank.id, question);
-    return (
-      <div style={{ maxWidth: 720 }}>
-        {/* Header: index + type tag + score */}
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: "1rem" }}>
-          <span style={{ fontWeight: 600, display: "flex", alignItems: "center", gap: "0.5rem" }}>
-            {t("contest:answering.submit.questionPreview", { index: Number(question.order || 0) + 1 })}
-            <QuestionType type={resolveExamQuestionType(question)} />
-          </span>
-          <span style={{ fontSize: "0.875rem", color: "var(--cds-text-helper)" }}>
-            {examQ.score} {t("contest:scoreboard.status.pts")}
-          </span>
-        </div>
-
-        {/* Prompt */}
-        {examQ.prompt && (
-          <div style={{ marginBottom: "1.5rem", fontSize: "1.125rem", lineHeight: 1.8 }}>
-            <MarkdownRenderer enableHighlight enableCopy>{examQ.prompt}</MarkdownRenderer>
-          </div>
-        )}
-
-        {/* Correct answer */}
-        <CorrectAnswerSection question={question} />
-      </div>
-    );
-  }
-
-  return <ProblemPreview problem={toBankProblemDetail(question)} compact />;
-};
-
-// ---------------------------------------------------------------------------
-// Actions Panel — delete, duplicate, contest usages
-// ---------------------------------------------------------------------------
-const QuestionActionsPanel = ({
-  question,
-  onDelete,
-  onDuplicate,
-}: {
-  question: BankQuestion;
-  onDelete: () => void;
-  onDuplicate: () => void;
-}) => {
+function BankWorkbench({ bank, question, onSaved, onRequestClose, onDelete, onDuplicate, open }: EditorProps) {
   const { t } = useTranslation("common");
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const [confirmDuplicate, setConfirmDuplicate] = useState(false);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const [status, setStatus] = useState<ToolbarSaveStatus>("idle");
+  const [confirm, setConfirm] = useState<"delete" | "duplicate" | "discard" | null>(null);
+  const [busy, setBusy] = useState(false);
+  const flush = useRef<(() => Promise<void>) | null>(null);
+  const discard = useRef<(() => void) | null>(null);
+  const latest = useRef(question);
+  const registerFlush = useCallback((save: typeof flush.current, cancel?: () => void) => {
+    flush.current = save;
+    discard.current = cancel ?? null;
+  }, []);
+  const saved = (row: BankQuestion) => {
+    latest.current = row;
+    onSaved(row);
+  };
 
-  const usages = question.contestUsages ?? [];
-
-  return (
-    <>
-      <Section title={t("questionBank.actions", "操作")}>
-        <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
-          <Button
-            kind="tertiary"
-            size="md"
-            renderIcon={Copy}
-            onClick={() => setConfirmDuplicate(true)}
-          >
-            {t("questionBank.duplicateQuestion", "複製題目")}
-          </Button>
-
-          <Button
-            kind="danger--tertiary"
-            size="md"
-            renderIcon={TrashCan}
-            onClick={() => setConfirmDelete(true)}
-          >
-            {t("questionBank.deleteQuestion", "刪除題目")}
-          </Button>
-        </div>
-      </Section>
-
-      {usages.length > 0 && (
-        <Section title={t("questionBank.contestUsages", "所在競賽")}>
-          <div style={{ display: "flex", flexDirection: "column", gap: "0.25rem" }}>
-            {usages.map((u) => (
-              <ActionRow key={u.contestId} label={u.contestName}>
-                <Tag icon={<ListBoxes size={14} aria-hidden />}>
-                  {u.contestId.slice(0, 8)}
-                </Tag>
-              </ActionRow>
-            ))}
-          </div>
-        </Section>
-      )}
-
-      <Section title={t("questionBank.questionInfo", "題目資訊")}>
-        {question.sourceBankName && (
-          <ActionRow label={t("questionBank.source", "來源")}>
-            <span>{question.sourceBankName}</span>
-          </ActionRow>
-        )}
-        <ActionRow label={t("questionBank.createdAt", "建立時間")}>
-          <span>{question.createdAt ? new Date(question.createdAt).toLocaleString() : "—"}</span>
-        </ActionRow>
-        <ActionRow label={t("questionBank.updatedAt", "更新時間")}>
-          <span>{question.updatedAt ? new Date(question.updatedAt).toLocaleString() : "—"}</span>
-        </ActionRow>
-      </Section>
-
-      {/* Confirm Delete — portaled to avoid double-modal stacking */}
-      {confirmDelete && createPortal(
-        <Modal
-          className="coding-editor-child-modal"
-          open={confirmDelete}
-          danger
-          modalHeading={t("questionBank.confirmDelete", "確認刪除？")}
-          primaryButtonText={t("button.delete", "刪除")}
-          secondaryButtonText={t("button.cancel", "取消")}
-          onRequestClose={() => setConfirmDelete(false)}
-          onRequestSubmit={() => { setConfirmDelete(false); onDelete(); }}
-          size="xs"
-        >
-          <p>{t("questionBank.confirmDeleteDesc", "此操作無法復原")}</p>
-        </Modal>,
-        getModalPortalRoot(),
-      )}
-
-      {/* Confirm Duplicate — portaled to avoid double-modal stacking */}
-      {confirmDuplicate && createPortal(
-        <Modal
-          className="coding-editor-child-modal"
-          open={confirmDuplicate}
-          modalHeading={t("questionBank.confirmDuplicate", "確認複製？")}
-          primaryButtonText={t("questionBank.duplicateQuestion", "複製題目")}
-          secondaryButtonText={t("button.cancel", "取消")}
-          onRequestClose={() => setConfirmDuplicate(false)}
-          onRequestSubmit={() => { setConfirmDuplicate(false); onDuplicate(); }}
-          size="xs"
-        >
-          <p>{t("questionBank.confirmDuplicateDesc", "將複製此題目到目前的題庫中")}</p>
-        </Modal>,
-        getModalPortalRoot(),
-      )}
-    </>
-  );
-};
-
-// ---------------------------------------------------------------------------
-// Main: QuestionEditModal (SettingsModal with 3 tabs)
-// ---------------------------------------------------------------------------
-const QuestionEditModal = ({
-  open,
-  question,
-  bank,
-  onRequestClose,
-  onDelete,
-  onDuplicate,
-  onSaved,
-}: QuestionEditModalProps) => {
-  const { t } = useTranslation("common");
-  const questionKindLabel = useQuestionTypeLabel();
-
-  const isCoding = question?.questionType === "coding";
-
-  const navItems = useMemo(() => {
-    const base = [
-      { id: "preview", label: t("questionBank.tabPreview", "預覽"), icon: View },
-      { id: "edit", label: t("questionBank.tabEdit", "編輯"), icon: Edit },
-    ];
-    base.push({ id: "actions", label: t("questionBank.tabActions", "其他"), icon: OverflowMenuVertical });
-    return base;
-  }, [t]);
-
-  if (!question) return null;
-
-  const isExam = question.questionType === "exam";
-  const examType = isExam ? resolveExamQuestionType(question) : null;
-  const heading = isExam
-    ? `#${Number(question.order || 0) + 1} · ${examType ? questionKindLabel(examType) : ""}`
-    : getQuestionDisplayTitle(question);
-
-  if (isCoding) {
-    return createPortal(
-      <Modal
-        className="coding-editor-modal"
-        open={open}
-        onRequestClose={onRequestClose}
-        modalHeading={heading}
-        passiveModal
-        size="lg"
-        preventCloseOnClickOutside
-        selectorsFloatingMenus={[".coding-editor-child-modal"]}
-      >
-        {open && <>
-          <CodingQuestionEditPanel
-            key={`${bank.id}:${question.bankItemId}`}
-            bankId={bank.id}
-            question={question}
-            onSaved={onSaved}
-          />
-          <Accordion>
-            <AccordionItem title={t("questionBank.tabActions", "其他")}>
-              <QuestionActionsPanel
-                question={question}
-                onDelete={() => void onDelete(question)}
-                onDuplicate={() => void onDuplicate(question)}
-              />
-            </AccordionItem>
-          </Accordion>
-        </>}
-      </Modal>,
-      getModalPortalRoot(),
-    );
-  }
-
-  return (
-    <SettingsModal
-      open={open}
-      onRequestClose={onRequestClose}
-      modalHeading={heading}
-      navItems={navItems}
-      initialActiveId="preview"
-      renderPanel={(activeId) => {
-        if (activeId === "preview") {
-          return <QuestionPreviewPanel question={question} bank={bank} />;
+  const finish = async (action: "close" | "duplicate" | "delete" | "discard") => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      if (action === "discard" || action === "delete") {
+        discard.current?.();
+      } else {
+        try {
+          await flush.current?.();
+        } catch {
+          setStatus("error");
+          setConfirm(action === "close" ? "discard" : null);
+          return;
         }
+      }
+      if (action === "delete") await onDelete(latest.current);
+      else if (action === "duplicate") await onDuplicate(latest.current);
+      else onRequestClose();
+      setConfirm(null);
+    } finally {
+      setBusy(false);
+    }
+  };
 
-        if (activeId === "edit") {
-          return <ExamQuestionEditPanel key={`${bank.id}:${question.bankItemId}`} bankId={bank.id} question={question} onSaved={onSaved} />;
-        }
-
-        if (activeId === "actions") {
-          return (
-            <QuestionActionsPanel
-              question={question}
-              onDelete={() => void onDelete(question)}
-              onDuplicate={() => void onDuplicate(question)}
+  const close = <DialogClose label={t("button.close", "關閉")} disabled={busy} />;
+  const duplicate = async () => setConfirm("duplicate");
+  const remove = async () => setConfirm("delete");
+  const label = String(Number(question.order ?? 0) + 1);
+  const exam = toExamQuestion(bank.id, question);
+  const deleting = confirm === "delete";
+  const discarding = confirm === "discard";
+  const duplicateLabel = t("questionBank.duplicateQuestion", "複製題目");
+  return (
+    <Dialog initialFocusRef={titleRef} open={open} onClose={() => void finish("close")} size="xl" preventCloseOnClickOutside>
+      <DialogTitle ref={titleRef} tabIndex={-1} className={styles.srOnly}>{getQuestionDisplayTitle(question)}</DialogTitle>
+      <DialogBody className={styles.body}>
+        <div className={styles.canvas}>
+          {question.questionType === "coding" ? (
+            <CodingQuestionEditPanel
+              bankId={bank.id} question={question} onSaved={saved} close={close}
+              label={label} onDuplicate={duplicate} onDelete={remove} registerFlush={registerFlush}
             />
-          );
-        }
-
-        return null;
-      }}
-    />
+          ) : (
+            <WorkbenchQuestionEditor
+              label={label + "."}
+              question={exam}
+              locked={false}
+              saveStatus={status}
+              registerFlush={registerFlush}
+              actions={{
+                duplicate,
+                remove,
+                saveQuestion: async (_, payload) => {
+                  setStatus("saving");
+                  try {
+                    const row = await updateQuestion(bank.id, question.bankItemId, {
+                      question_type: "exam",
+                      prompt: payload.prompt,
+                      options: payload.options ?? [],
+                      correct_answer: payload.correct_answer ?? null,
+                      metadata: { ...question.metadata, question_type: payload.question_type },
+                    });
+                    saved(row);
+                    setStatus("saved");
+                  } catch (error) {
+                    setStatus("error");
+                    throw error;
+                  }
+                },
+              }}
+              bank={{
+                close,
+                preview: (draft) => (
+                  <>
+                    <MarkdownRenderer enableHighlight enableCopy>{draft.prompt}</MarkdownRenderer>
+                    {draft.options?.map((option, i) => (
+                      <p key={i}>{String.fromCharCode(65 + i)}. {option}</p>
+                    ))}
+                    <CorrectAnswerSection question={{
+                      ...question, options: draft.options ?? [], correctAnswer: draft.correct_answer,
+                      metadata: { ...question.metadata, question_type: draft.question_type },
+                    }} />
+                  </>
+                ),
+              }}
+            />
+          )}
+        </div>
+      </DialogBody>
+      <ConfirmDialog
+        open={confirm !== null}
+        danger={deleting || discarding}
+        loading={busy}
+        title={discarding ? t("message.saveFailed", "儲存失敗") : deleting
+          ? t("questionBank.confirmDelete", "確認刪除？")
+          : t("questionBank.confirmDuplicate", "確認複製？")}
+        body={discarding ? t("questionBank.discardBody", "仍有變更尚未儲存，確定要捨棄並關閉嗎？") : deleting
+          ? t("questionBank.confirmDeleteDesc", "此操作無法復原")
+          : t("questionBank.confirmDuplicateDesc", "將複製此題目到目前的題庫中")}
+        confirmLabel={discarding ? t("contest:workbench.edit.discard", "捨棄變更") : deleting
+          ? t("button.delete", "刪除") : duplicateLabel}
+        cancelLabel={t("button.cancel", "取消")}
+        onCancel={() => setConfirm(null)}
+        onConfirm={() => { if (confirm) void finish(confirm); }}
+      />
+    </Dialog>
   );
-};
+}
 
-export default QuestionEditModal;
+export default function QuestionEditModal(props: QuestionEditModalProps) {
+  return props.open && props.question
+    ? <BankWorkbench key={props.question.bankItemId} {...props} question={props.question} />
+    : null;
+}

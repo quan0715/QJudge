@@ -431,6 +431,12 @@
     }
   },
   "examWorkspace": {
+    "spotlight": {
+      "open": "搜尋學生",
+      "hint": "搜尋姓名、帳號或 Email",
+      "noMatch": "找不到符合的學生",
+      "loadFailed": "無法載入學生名單"
+    },
     "publish": {
       "retract": "取消發布",
       "retractTitle": "取消發布考試？",
@@ -2420,6 +2426,8 @@
         "average": "平均",
         "points": "分",
         "after": "調整後",
+        "students": "{{count}} 人",
+        "headcount": "人數",
         "reselectTargets": "重選目標題目"
       }
     },
@@ -3009,7 +3017,6 @@
         "pending": "待檢查",
         "checking": "檢測中...",
         "monitorCount": "{{count}} 個螢幕",
-        "optionalSkipped": "攝影機未啟用（可選）",
         "retry": "重新測試",
         "start": "開始環境測試"
       },

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button } from "@carbon/react";
+import { Button } from "@popcornt/ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ConfirmModal, type ConfirmModalProps } from "./ConfirmModal";
 
@@ -104,7 +104,7 @@ export const AllVariants: Story = {
           const [open, setOpen] = useState(false);
           return (
             <div style={{ display: "flex", alignItems: "center", gap: "1rem", marginBottom: "0.5rem" }}>
-              <span style={{ width: "120px", color: "var(--cds-text-secondary)" }}>{label}</span>
+              <span style={{ width: "120px", color: "var(--qj-text-secondary)" }}>{label}</span>
               <Button size="sm" kind={props.danger ? "danger" : "primary"} onClick={() => setOpen(true)}>
                 開啟
               </Button>

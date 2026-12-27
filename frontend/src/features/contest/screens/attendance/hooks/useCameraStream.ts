@@ -31,7 +31,7 @@ function attachStreamToVideo(video: HTMLVideoElement, stream: MediaStream) {
   void video.play().catch(() => undefined);
 }
 
-async function requestCameraStream(facingMode: VideoFacingModeEnum): Promise<MediaStream> {
+async function requestCameraStream(facingMode: VideoFacingModeEnum, signal: AbortSignal): Promise<MediaStream> {
   const attempts: MediaStreamConstraints[] = [
     { video: { facingMode: { exact: facingMode } }, audio: false },
     { video: { facingMode: { ideal: facingMode } }, audio: false },
@@ -42,6 +42,7 @@ async function requestCameraStream(facingMode: VideoFacingModeEnum): Promise<Med
     try {
       return await navigator.mediaDevices.getUserMedia(constraints);
     } catch (err) {
+      if (signal.aborted || (err instanceof DOMException && err.name === "NotAllowedError")) throw err;
       lastError = err;
     }
   }
@@ -58,71 +59,60 @@ export function useCameraStream({ active, facingMode, messages, retry }: Options
   const [cameraState, setCameraState] = useState<CameraState>("requesting");
   const [cameraError, setCameraError] = useState<string | null>(null);
 
+  const pending = useRef<AbortController | null>(null);
+  const stopStream = useCallback(() => {
+    pending.current?.abort();
+    pending.current = null;
+    const stream = streamRef.current;
+    streamRef.current = null;
+    if (!stream) return;
+    const video = videoRef.current;
+    if (video?.srcObject === stream) video.srcObject = null;
+    stopMediaStream(stream);
+  }, []);
+
   useEffect(() => {
-    let cancelled = false;
-    let ownedStream: MediaStream | null = null;
-    const unsupportedMessage =
-      messages?.unsupported ??
-      "此瀏覽器不支援相機存取，請改由教師協助簽到。";
+    if (!active) return;
+    const controller = new AbortController();
+    pending.current = controller;
+    const { signal } = controller;
 
     const start = async () => {
-      if (!active) {
-        stopMediaStream(streamRef.current);
-        streamRef.current = null;
-        if (videoRef.current) videoRef.current.srcObject = null;
+      setCameraState("requesting");
+      setCameraError(null);
+      if (typeof navigator.mediaDevices?.getUserMedia !== "function") {
+        setCameraState("unavailable");
+        setCameraError(messages?.unsupported ?? "此瀏覽器不支援相機存取，請改由教師協助簽到。");
         return;
       }
       try {
-        setCameraState("requesting");
-        if (typeof navigator.mediaDevices?.getUserMedia !== "function") {
-          throw new Error(unsupportedMessage);
-        }
-        stopMediaStream(streamRef.current);
-        streamRef.current = null;
-        const stream = await requestCameraStream(facingMode);
-        ownedStream = stream;
-        if (cancelled) {
+        const stream = await requestCameraStream(facingMode, signal);
+        // getUserMedia cannot be aborted. Release a late grant without touching a new stream.
+        if (signal.aborted) {
           stopMediaStream(stream);
           return;
         }
         streamRef.current = stream;
         if (videoRef.current) attachStreamToVideo(videoRef.current, stream);
         setCameraState("ready");
-        setCameraError(null);
-      } catch (err) {
+      } catch {
+        if (signal.aborted) return;
+        stopStream();
         setCameraState("unavailable");
-        setCameraError(
-          err instanceof Error && err.message === unsupportedMessage
-            ? err.message
-            : messages?.unavailable ?? "camera_unavailable",
-        );
+        setCameraError(messages?.unavailable ?? "camera_unavailable");
       }
     };
 
-    const video = videoRef.current;
     void start();
-    return () => {
-      cancelled = true;
-      stopMediaStream(ownedStream);
-      if (video && video.srcObject === ownedStream) video.srcObject = null;
-      if (streamRef.current === ownedStream) streamRef.current = null;
-    };
-  }, [active, facingMode, messages?.unavailable, messages?.unsupported, retry]);
+    return stopStream;
+  }, [active, facingMode, messages?.unavailable, messages?.unsupported, retry, stopStream]);
 
   const setVideoElement = useCallback((node: HTMLVideoElement | null) => {
+    const previous = videoRef.current;
+    if (previous && previous !== node && previous.srcObject === streamRef.current) previous.srcObject = null;
     videoRef.current = node;
     if (node && streamRef.current) attachStreamToVideo(node, streamRef.current);
   }, []);
 
-  return {
-    videoRef,
-    setVideoElement,
-    streamRef,
-    cameraState,
-    cameraError,
-    stopStream: () => {
-      stopMediaStream(streamRef.current);
-      streamRef.current = null;
-    },
-  };
+  return { videoRef, setVideoElement, streamRef, cameraState, cameraError, stopStream };
 }

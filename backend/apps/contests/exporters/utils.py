@@ -162,39 +162,6 @@ def highlight_code(code: str, language: str = 'cpp') -> str:
         return f'<pre><code>{html.escape(code)}</code></pre>'
 
 
-def get_carbon_code_styles(scale: float = 1.0) -> str:
-    """
-    Get Carbon Design System inspired styles for code highlighting.
-
-    Args:
-        scale: Scale multiplier for font sizes
-
-    Returns:
-        CSS string for code highlighting
-    """
-    return f'''
-        .highlight {{
-            background-color: #f4f4f4;
-            border: 1px solid #e0e0e0;
-            border-radius: {4 * scale}px;
-            padding: {12 * scale}px;
-            margin: {8 * scale}px 0 {16 * scale}px 0;
-            overflow-x: auto;
-            font-family: "IBM Plex Mono", "SF Mono", monospace;
-            font-size: {12 * scale}px;
-            line-height: 1.5;
-        }}
-        .highlight pre {{
-            margin: 0;
-            padding: 0;
-            background: transparent;
-            border: none;
-            white-space: pre-wrap;
-            word-wrap: break-word;
-        }}
-    '''
-
-
 def render_pdf(html: str) -> BytesIO:
     """Convert rendered HTML to a rewound PDF stream."""
     try:

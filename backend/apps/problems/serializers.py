@@ -135,19 +135,14 @@ class ProblemAssetFieldsMixin:
     def get_title(self, obj):
         """Get title from QuestionAsset (source of truth)."""
         if obj.question_asset_id:
-            try:
-                return obj.question_asset.title or f"Problem {obj.id}"
-            except Exception:
-                pass
+            return obj.question_asset.title or f"Problem {obj.id}"
         return getattr(obj, 'title', None) or f"Problem {obj.id}"
 
     def get_difficulty(self, obj):
         """Get difficulty from QuestionAsset (source of truth)."""
         if obj.question_asset_id:
-            try:
-                return (obj.question_asset.payload or {}).get("difficulty", "medium")
-            except Exception:
-                pass
+            payload = obj.question_asset.payload
+            return payload.get("difficulty", "medium") if isinstance(payload, dict) else "medium"
         return getattr(obj, 'difficulty', 'medium')
 
 
@@ -221,14 +216,8 @@ class ProblemDetailSerializer(ProblemAssetFieldsMixin, serializers.ModelSerializ
     def _get_content_field(self, obj, field_name):
         if not obj.question_asset_id:
             return ''
-        try:
-            from apps.question_bank.question_assets import extract_content_from_payload
-            payload = obj.question_asset.payload or {}
-            content = extract_content_from_payload(payload)
-            return content.get(field_name, '')
-        except Exception:
-            pass
-        return ''
+        from apps.question_bank.question_assets import extract_content_from_payload
+        return extract_content_from_payload(obj.question_asset.payload).get(field_name, '')
 
     def get_description(self, obj):
         return self._get_content_field(obj, 'description')
@@ -388,17 +377,10 @@ class ProblemAdminSerializer(serializers.ModelSerializer):
         data = super().to_representation(instance)
         # Override content fields from QuestionAsset (source of truth)
         if instance.question_asset_id:
-            try:
-                from apps.question_bank.question_assets import extract_content_from_payload
-                asset = instance.question_asset
-                data['title'] = asset.title or data.get('title', '')
-                data['difficulty'] = (asset.payload or {}).get("difficulty", data.get('difficulty', 'medium'))
-                payload = asset.payload or {}
-                content = extract_content_from_payload(payload)
-                data['description'] = content['description']
-                data['input_description'] = content['input_description']
-                data['output_description'] = content['output_description']
-                data['hint'] = content['hint']
-            except Exception:
-                pass
+            from apps.question_bank.question_assets import extract_content_from_payload
+            asset = instance.question_asset
+            data['title'] = asset.title or data.get('title', '')
+            payload = asset.payload if isinstance(asset.payload, dict) else {}
+            data['difficulty'] = payload.get("difficulty", data.get('difficulty', 'medium'))
+            data.update(extract_content_from_payload(payload))
         return data

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft } from "@carbon/icons-react";
+import { ArrowLeft } from "@popcornt/ui";
 import type { ContestDetail } from "@/core/entities/contest.entity";
 import { BrandLockup } from "@/shared/brand/BrandLockup";
 import { TeacherBrand } from "@/features/app/components/workspace/TeacherWorkspaceChrome";

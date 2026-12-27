@@ -1,3 +1,4 @@
+import { useNowMs } from "../../../hooks/useNowMs";
 import { Renew, Scan } from "@popcornt/ui";
 import { useEffect, useMemo, useState } from "react";
 import { MobilePatrol } from "./proctor/patrol/MobilePatrol";
@@ -11,7 +12,7 @@ import {
   getParticipantDisplayName,
   isParticipantLive,
 } from "@/features/contest/domain/participantRoster";
-import type { AdminPanelProps } from "@/features/contest/modules/types";
+import type { ExamStepProps } from "@/features/contest/modules/types";
 import { EventTimeline } from "../events/EventTimeline";
 import { Button as KitButton, StatusIndicator, ToolbarDivider, ToolbarSearch, ToolbarSegment } from "@/shared/ui/kit";
 import { SplitDashboardSkeleton } from "../ExamSkeletons";
@@ -43,7 +44,7 @@ function connectionKey(participant: ContestParticipant): "live" | "online" | "of
   return participant.connectionStatus === "online" ? "online" : "offline";
 }
 
-export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
+export default function ProctorStep({ contestId, contest }: ExamStepProps) {
   const { t } = useTranslation("contest");
   const [searchParams, setSearchParams] = useSearchParams();
   const {
@@ -58,14 +59,9 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
   const openStudent = (id: string, order: readonly string[]) => showStudent?.(id, order);
   const { classroomId = "" } = useParams();
 
-  const [nowMs, setNowMs] = useState(() => Date.now());
+  const nowMs = useNowMs(NOW_TICK_MS);
   const [rosterFilter, setRosterFilter] = useState<ProctorRosterFilter>("all");
   const [query, setQuery] = useState(() => searchParams.get("q") ?? "");
-
-  useEffect(() => {
-    const intervalId = window.setInterval(() => setNowMs(Date.now()), NOW_TICK_MS);
-    return () => window.clearInterval(intervalId);
-  }, []);
 
   // Migrate legacy ?user=<id> deep links into global StudentDrawer ?student=<id>.
   const legacyUserId = searchParams.get("user");

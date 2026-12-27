@@ -22,7 +22,7 @@ type JsQrDecodeTarget = {
 };
 
 async function createNativeQrDetector(): Promise<BarcodeDetectorLike | null> {
-  const ctor = (window as unknown as { BarcodeDetector?: BarcodeDetectorConstructor }).BarcodeDetector;
+  const ctor = (window as Window & { BarcodeDetector?: BarcodeDetectorConstructor }).BarcodeDetector;
   if (!ctor) return null;
   try {
     const supported = typeof ctor.getSupportedFormats === "function"
@@ -58,12 +58,12 @@ export function useQrScanner({ videoRef, active, onDetected }: Options): Scanner
 
   useEffect(() => {
     if (!active) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- reset to waiting when scanning is paused
       setMode("waiting");
       return undefined;
     }
     let detector: BarcodeDetectorLike | null = null;
     let stopped = false;
+    let detecting = false;
     let timer = 0;
 
     void createNativeQrDetector().then((next) => {
@@ -74,7 +74,7 @@ export function useQrScanner({ videoRef, active, onDetected }: Options): Scanner
 
     const tick = async () => {
       const video = videoRef.current;
-      if (!video || video.readyState < 2) return;
+      if (detecting || !video || video.readyState < 2) return;
       if (!detector && !jsQrTargetRef.current) {
         const canvas = document.createElement("canvas");
         jsQrTargetRef.current = {
@@ -82,11 +82,19 @@ export function useQrScanner({ videoRef, active, onDetected }: Options): Scanner
           context: canvas.getContext("2d", { willReadFrequently: true }),
         };
       }
-      const raw = detector
-        ? (await detector.detect(video).catch(() => []))?.[0]?.rawValue
-        : jsQrTargetRef.current
-          ? decodeFromVideoFrame(video, jsQrTargetRef.current)
-          : "";
+      let raw: string | undefined;
+      if (detector) {
+        detecting = true;
+        try {
+          raw = (await detector.detect(video))?.[0]?.rawValue;
+        } catch {
+          return;
+        } finally {
+          detecting = false;
+        }
+      } else if (jsQrTargetRef.current) {
+        raw = decodeFromVideoFrame(video, jsQrTargetRef.current);
+      }
       if (!stopped && raw && onDetected(raw) !== false) {
         stopped = true;
         window.clearInterval(timer);

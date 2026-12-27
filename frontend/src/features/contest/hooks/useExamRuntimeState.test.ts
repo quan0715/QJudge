@@ -104,3 +104,24 @@ it("replaces pending admission with successful submission even while polling rem
   await act(async () => { rerender({id: "2"}); });
   expect(result.current.confirmedStatus).toBeNull();
 });
+
+it("keeps background schedule checks but never carries a snapshot into a different contest", async () => {
+  const fetcher = vi.fn().mockResolvedValueOnce(response(2)).mockResolvedValueOnce(response(3))
+    .mockImplementation(() => new Promise(() => {}));
+  vi.stubGlobal("fetch", fetcher);
+  const hidden = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+  const { result, rerender, unmount } = renderHook((id: string) => useExamRuntimeState(id), { initialProps: "1" });
+  try {
+    await act(async () => { await vi.advanceTimersByTimeAsync(5000); });
+    expect(result.current.state?.schedule_revision).toBe(3);
+    const oldRefresh = result.current.refresh;
+    rerender("2");
+    await act(async () => { await oldRefresh(); });
+    expect(fetcher).toHaveBeenCalledTimes(3);
+    expect(result.current.state).toBeNull();
+    expect(result.current.confirmedStatus).toBeNull();
+  } finally {
+    unmount();
+    hidden.mockRestore();
+  }
+});

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { QUESTION_LANGUAGE_NAMES, type QuestionLanguage } from "@/core/entities/questionTranslation.entity";
 import type { ContestTranslationQuestion, ContestTranslationVersion } from "@/infrastructure/api/repositories";
@@ -15,11 +15,11 @@ export function QuestionTranslationTab({ questionId }: { questionId: string }) {
   const translations = useContestTranslations();
   const question = translations?.byQuestion.get(questionId);
   const [language, setLanguage] = useState<string>("");
-  useEffect(() => {
-    // Questions saved after the last read appear on the next refresh.
+  // Refresh once on entry, even if a response still omits the newly saved question.
+  const refreshMissing = useEffectEvent(() => {
     if (translations && !question) void translations.refresh();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [questionId]);
+  });
+  useEffect(() => { refreshMissing(); }, [questionId]);
 
   if (!translations || !question) return null;
   const version = question.versions.find((item) => item.language === language) ?? question.versions[0];
@@ -91,7 +91,11 @@ function TranslationRow({ fieldKey, question, version, disabled, onSave }: {
   // The original on screen when the teacher started typing; a later change to it makes the save a conflict.
   const editedFrom = useRef(source);
   const [draft, setDraft] = useState(saved);
-  useEffect(() => setDraft(saved), [saved]);
+  const [previousSaved, setPreviousSaved] = useState(saved);
+  if (previousSaved !== saved) {
+    setPreviousSaved(saved);
+    setDraft(saved);
+  }
   const instructions = useContestTranslations()?.instructions;
   const label = instructions
     ? t(fieldKey === "rules" ? "examWorkspace.publish.rules" : "examWorkspace.publish.description")

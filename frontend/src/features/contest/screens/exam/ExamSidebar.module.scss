@@ -177,6 +177,13 @@ $fold-ease: cubic-bezier(0.2, 0, 0.38, 0.9);
   @include nav.sidebar-tool($edge + 2px);
 }
 
+.shortcut {
+  flex: none;
+  color: var(--qj-text-secondary);
+  font: inherit;
+  font-size: 12px;
+}
+
 @include nav.sidebar-account(var(--qj-space-3));
 
 /* Collapsed to a rail: every item keeps a 40px icon, centred, named on hover. */

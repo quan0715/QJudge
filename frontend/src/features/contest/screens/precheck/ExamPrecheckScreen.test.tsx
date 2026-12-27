@@ -6,7 +6,7 @@ import ExamPrecheckScreen from "./ExamPrecheckScreen";
 
 // The screen re-runs effects when these change identity, so keep them stable.
 const mocks = vi.hoisted(() => ({
-  startSession: vi.fn(async () => true),
+  startSession: vi.fn<(payload: unknown) => Promise<boolean>>(async () => true),
   navigate: vi.fn(),
   clearError: vi.fn(),
   fullscreen: true,
@@ -92,7 +92,7 @@ vi.mock("@/features/contest/detectors/graphicsEnvironmentCheck", () => ({
 
 vi.mock("./precheckEnvironment", async (importActual) => ({
   ...(await importActual<typeof import("./precheckEnvironment")>()),
-  runStartPreflightValidation: async () => ({ failure: null, observation: { fullscreen: true } }),
+  runStartPreflightValidation: async () => ({ failure: null, checkedAt: 1785000000000, observation: { fullscreen: true } }),
   runEnvChecks: async ({
     checkId,
     setEnvChecks,
@@ -368,6 +368,9 @@ describe("ExamPrecheckScreen starting the exam", () => {
     mocks.fullscreen = false;
     await confirm();
     expect(mocks.startSession).toHaveBeenCalledTimes(1);
+    expect(mocks.startSession).toHaveBeenCalledWith(expect.objectContaining({
+      precheck_client_occurred_at_ms: 1785000000000,
+    }));
     expect(mocks.navigate).not.toHaveBeenCalled();
     mocks.fullscreen = true;
     await checkDevice("fullscreen");

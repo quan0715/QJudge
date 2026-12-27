@@ -1,5 +1,3 @@
-@use "@carbon/layout";
-
 .container {
   position: relative;
   width: 100%;
@@ -12,7 +10,7 @@
 
 .indicator {
   position: absolute;
-  top: layout.$spacing-07; // Align with label height
+  top: var(--qj-space-6); // Align with label height
   right: 0;
   transform: translateY(-50%);
 }

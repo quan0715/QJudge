@@ -158,7 +158,7 @@ const ProblemPreview = ({
   );
 };
 
-/** Sample Case Card - Carbon-styled test case display */
+/** Sample test case */
 interface SampleCaseCardProps {
   index: number;
   input?: string;

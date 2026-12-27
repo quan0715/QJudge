@@ -1,8 +1,7 @@
 @use "../../../styles/arrange";
-@use "@carbon/layout";
 
 .indicator {
-  @include arrange.inline-row(layout.$spacing-02);
+  @include arrange.inline-row(var(--qj-space-1));
   white-space: nowrap;
 }
 
@@ -16,12 +15,12 @@
 
 .loading {
   min-block-size: auto;
-  color: var(--cds-text-secondary);
+  color: var(--qj-text-secondary);
 }
 
 .saved {
-  @include arrange.inline-row(layout.$spacing-02);
-  color: var(--cds-support-success);
+  @include arrange.inline-row(var(--qj-space-1));
+  color: var(--qj-success);
   animation: fadeIn 0.2s ease-in-out;
 
   .icon {
@@ -29,13 +28,13 @@
   }
 
   .text {
-    color: var(--cds-text-secondary);
+    color: var(--qj-text-secondary);
   }
 }
 
 .error {
-  @include arrange.inline-row(layout.$spacing-02);
-  color: var(--cds-support-error);
+  @include arrange.inline-row(var(--qj-space-1));
+  color: var(--qj-danger);
 
   .icon {
     fill: currentColor;
@@ -43,19 +42,19 @@
   }
 
   .text {
-    color: var(--cds-text-error);
-    max-width: layout.rem(200px);
+    color: var(--qj-danger);
+    max-width: 12.5rem;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
   .retryButton {
-    margin-left: layout.$spacing-02;
+    margin-left: var(--qj-space-1);
     padding: 0;
     min-height: auto;
 
     &:hover {
-      background-color: var(--cds-layer-hover-01);
+      background-color: var(--qj-surface-hover);
     }
   }
 }

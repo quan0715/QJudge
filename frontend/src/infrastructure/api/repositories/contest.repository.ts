@@ -1,3 +1,4 @@
+import { readResource } from "../utils/resource.client";
 /**
  * Contest Repository Implementation
  *
@@ -8,10 +9,10 @@ import { httpClient, requestJson, ensureOk } from "@/infrastructure/api/http.cli
 import type {
   Contest,
   ContestAnticheatConfig,
+  ContestUpdateRequest,
   ContestDetail,
   ScoreboardData,
 } from "@/core/entities/contest.entity";
-import type { ContestUpdatePayload } from "@/core/ports/contest.repository";
 import {
   mapContestDto,
   mapContestDetailDto,
@@ -28,16 +29,6 @@ import type {
 // ============================================================================
 // Contest Repository Implementation
 // ============================================================================
-
-export const getContests = async (scope?: string): Promise<Contest[]> => {
-  const query = scope ? `?scope=${scope}` : "";
-  const data = await requestJson<{ results?: ContestDto[] } | ContestDto[]>(
-    httpClient.get(`/api/v1/contests/${query}`),
-    "Failed to fetch contests"
-  );
-  const results = Array.isArray(data) ? data : data.results || [];
-  return results.map(mapContestDto);
-};
 
 export const getContest = async (
   id: string, rehearsal = false
@@ -57,7 +48,7 @@ export const getAudienceOptions = (id: string) =>
 
 export const updateContest = async (
   id: string,
-  data: ContestUpdatePayload
+  data: ContestUpdateRequest
 ): Promise<Contest> => {
   const payload = mapContestUpdateRequestToDto(data);
   const responseData = await requestJson<ContestDto>(
@@ -79,20 +70,14 @@ export const getContestStandings = async (
   view?: "student" | "projection",
 ): Promise<ScoreboardData> => {
   const res = await httpClient.get(`/api/v1/contests/${id}/standings/` + (view ? "?view=" + view : ""));
-  if (!res.ok) {
-    if (res.status === 403) {
-      throw new Error("Scoreboard not available yet");
-    }
-    const errorData = await res.json().catch(() => null);
-    throw new Error(errorData?.detail || "Failed to fetch standings");
-  }
-  return mapScoreboardDto(await res.json() as ScoreboardDto);
+  const data = await readResource<ScoreboardDto>(res, "Scoreboard not available yet", "Failed to fetch standings");
+  return mapScoreboardDto(data);
 };
 
 export const getContestAnticheatConfig = async (
   id: string
 ): Promise<ContestAnticheatConfig> => {
-  const data = await requestJson<any>( // Config DTO is complex, keeping any for internal parse
+  const data = await requestJson<unknown>(
     httpClient.get(`/api/v1/contests/${id}/anticheat-config/`),
     "Failed to fetch anti-cheat config"
   );

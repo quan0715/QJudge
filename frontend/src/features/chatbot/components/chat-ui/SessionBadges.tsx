@@ -12,11 +12,8 @@ import { useTranslation } from "react-i18next";
 
 import type { CopilotMessage } from "@copilot";
 import { useOptionalArtifactPanel } from "@/features/chatbot/contexts/ArtifactPanelContext";
-import {
-  TodoStatusIcon,
-  summarizeTodos,
-  type TodoListItem,
-} from "@/shared/ai/TodoList";
+import { TodoStatusIcon } from "@/shared/ai/TodoList";
+import { summarizeTodos, type TodoListItem } from "@/shared/ai/todoSummary";
 import { selectLatestTodoItems } from "@/features/chatbot/adapters/qJudgeCopilotMessageData";
 
 import styles from "./SessionBadges.module.scss";

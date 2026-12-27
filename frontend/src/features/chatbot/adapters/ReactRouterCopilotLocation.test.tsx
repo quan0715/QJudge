@@ -82,8 +82,12 @@ describe("ReactRouterCopilotSessionLocation", () => {
 
     function Harness() {
       const location = useReactRouterCopilotSessionLocation();
-      router.navigate = useNavigate();
-      router.search = useLocation().search;
+      const navigate = useNavigate();
+      const { search } = useLocation();
+      useLayoutEffect(() => {
+        router.navigate = navigate;
+        router.search = search;
+      }, [navigate, search]);
       return <ClearOnPanelChange location={location} />;
     }
 
@@ -110,9 +114,13 @@ describe("ReactRouterCopilotSessionLocation", () => {
 
     function Harness() {
       const location = useReactRouterCopilotSessionLocation();
-      router.navigate = useNavigate();
-      router.search = useLocation().search;
-      router.location = location;
+      const navigate = useNavigate();
+      const { search } = useLocation();
+      useLayoutEffect(() => {
+        router.navigate = navigate;
+        router.search = search;
+        router.location = location;
+      }, [navigate, search, location]);
       useLayoutEffect(() => location.subscribe((id) => seen.push(id)), [location]);
       return null;
     }
@@ -137,7 +145,10 @@ describe("ReactRouterCopilotSessionLocation", () => {
 
     function Harness() {
       const location = useReactRouterCopilotSessionLocation();
-      router.navigate = useNavigate();
+      const navigate = useNavigate();
+      useLayoutEffect(() => {
+        router.navigate = navigate;
+      }, [navigate]);
       useLayoutEffect(() => location.subscribe((id) => seen.push(id)), [location]);
       return null;
     }
@@ -161,10 +172,13 @@ describe("ReactRouterCopilotSessionLocation", () => {
 
     function Harness() {
       useReactRouterCopilotSessionLocation();
-      router.navigate = useNavigate();
-      const routerLocation = useLocation();
-      router.state = routerLocation.state;
-      router.search = routerLocation.search;
+      const navigate = useNavigate();
+      const { state, search } = useLocation();
+      useLayoutEffect(() => {
+        router.navigate = navigate;
+        router.state = state;
+        router.search = search;
+      }, [navigate, state, search]);
       return null;
     }
 

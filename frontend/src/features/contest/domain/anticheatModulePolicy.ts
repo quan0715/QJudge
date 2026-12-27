@@ -40,7 +40,6 @@ export interface DeviceMonitoringPlan {
   precheck: {
     requireScreenShare: boolean;
     requireWebcam: boolean;
-    enableWebcam: boolean;
     requireSingleMonitor: boolean;
   };
   runtime: {
@@ -93,7 +92,6 @@ export const resolveDeviceMonitoringPlan = (
     precheck: {
       requireScreenShare: screenShareActive,
       requireWebcam: webcamActive,
-      enableWebcam: webcamActive,
       requireSingleMonitor: true,
     },
     runtime: {

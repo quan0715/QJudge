@@ -32,9 +32,11 @@ export const resolveExamQuestionTypeFromBankQuestion = (question: BankQuestion):
     question.metadata && typeof question.metadata === "object"
       ? (question.metadata as Record<string, unknown>)
       : {};
-  const rawType = metadata.question_type;
-  if (typeof rawType === "string" && EXAM_QUESTION_TYPE_SET.has(rawType as ExamQuestionType)) {
-    return rawType as ExamQuestionType;
+  // Older bank editors stored the type under exam_question_type.
+  for (const rawType of [metadata.question_type, metadata.exam_question_type]) {
+    if (typeof rawType === "string" && EXAM_QUESTION_TYPE_SET.has(rawType as ExamQuestionType)) {
+      return rawType as ExamQuestionType;
+    }
   }
   if (Array.isArray(question.correctAnswer)) return "multiple_choice";
   if (typeof question.correctAnswer === "string" && question.options.length === 0) {

@@ -1,7 +1,8 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { it, expect, vi } from "vitest";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { ExamHandInProvider, useRegisterExamHandIn, useExamHandIn, type ExamHandInHandler } from "./ExamHandIn";
+import { useRegisterExamHandIn, useExamHandIn, type ExamHandInHandler } from "./ExamHandIn";
+import { ExamHandInProvider } from "./ExamHandInProvider";
 
 const showToast = vi.hoisted(() => vi.fn());
 vi.mock("@/shared/contexts/ToastContext", () => ({ useToast: () => ({ showToast }) }));

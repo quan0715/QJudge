@@ -1,5 +1,5 @@
 import { useSubmission } from "./useSubmission";
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useCallback, useMemo } from "react";
 import type { CodingProblemDetail } from "@/core/entities/problem.entity";
 import type { TestCaseItem } from "@/core/entities/testcase.entity";
 import {
@@ -23,8 +23,7 @@ export type { ResultMode, ExecutionState, SubmissionResult, TestCaseResult, Exec
 export type TestResult = TestRunResult;
 
 interface UseProblemSolverProps {
-  /** The problem to solve - can be provided directly or loaded */
-  problem: CodingProblemDetail | null;
+  problem: CodingProblemDetail;
   /** Contest that owns this solve session */
   contestId: string;
   userId: string | null;
@@ -64,9 +63,50 @@ interface UseProblemSolverReturn {
   hasPendingSubmission: boolean;
   testRunning: boolean;
   submitting: boolean;
-  
-  // Error state
-  error: string | null;
+}
+
+function loadDraft({ problem, contestId, userId, draftStorage }: UseProblemSolverProps, language: string) {
+  // Setup language configs
+  let configs = (problem.languageConfigs || [])
+    .map((cfg) => ({
+      language: String(cfg.language || "").trim(),
+      templateCode: cfg.templateCode || "",
+      isEnabled: cfg.isEnabled !== false,
+    }))
+    .filter((cfg) => Boolean(cfg.language));
+
+  if (configs.length === 0) {
+    configs = LANGUAGE_OPTIONS.map((opt) => ({
+      language: opt.id,
+      templateCode: DEFAULT_TEMPLATES[opt.id] || "",
+      isEnabled: true,
+    }));
+  }
+
+  // Load saved code
+  const targetLang = configs.find((c) => c.language === language && c.isEnabled)
+    ? language
+    : configs.find((c) => c.isEnabled)?.language || configs[0]?.language || "cpp";
+
+  const savedCode = userId ? loadCode(problem.id, targetLang, contestId, userId, draftStorage) : null;
+  const template = configs.find((c) => c.language === targetLang)?.templateCode;
+  const code = savedCode ?? (template || DEFAULT_TEMPLATES[targetLang] || "");
+
+  // Same cases, same order as the backend test run: public samples only.
+  const publicCases: TestCaseItem[] = (problem.testCases || [])
+    .filter((tc) => tc.isSample && !tc.isHidden)
+    .map((tc, idx) => ({
+      id: `public_${idx}`,
+      input: tc.input,
+      output: tc.output,
+      isSample: true,
+      source: "public" as const,
+      enabled: true,
+    }));
+
+  const customCases = userId ? loadCustomCases(problem.id, contestId, userId, draftStorage) : [];
+
+  return { configs, language: targetLang, code, testCases: [...publicCases, ...customCases] };
 }
 
 /**
@@ -82,15 +122,25 @@ export function useProblemSolver({
 }: UseProblemSolverProps): UseProblemSolverReturn {
   const [selectedCaseId, setSelectedCaseId] = useState<string | null>(null);
 
-  // Error state
-  const [error, setError] = useState<string | null>(null);
+  // CodingAnswerCard keys each session by user, contest and problem.
+  // A retake may switch storage without changing the problem.
+  const problemId = problem.id;
+  const [initial, setInitial] = useState(() => ({
+    draftStorage, ...loadDraft({ problem, contestId, userId, draftStorage }, "cpp"),
+  }));
+  const [code, setCode] = useState(initial.code);
+  const [language, setLanguage] = useState(initial.language);
+  const [testCases, setTestCases] = useState<TestCaseItem[]>(initial.testCases);
+  if (initial.draftStorage !== draftStorage) {
+    const next = loadDraft({ problem, contestId, userId, draftStorage }, language);
+    setInitial({ draftStorage, ...next });
+    setLanguage(next.language);
+    setTestCases(next.testCases);
+    setCode(next.code);
+    setSelectedCaseId(null);
+  }
 
-  // Code state
-  const [code, setCode] = useState<string>("");
-  const [language, setLanguage] = useState<string>("cpp");
-  
-  // Language configs (internal use only for template loading)
-  const [languageConfigs, setLanguageConfigs] = useState<{ language: string; templateCode: string; isEnabled: boolean }[]>([]);
+  const languageConfigs = initial.configs;
   const languageOptions = useMemo(
     () =>
       languageConfigs
@@ -102,9 +152,6 @@ export function useProblemSolver({
     [languageConfigs]
   );
 
-  // Test cases
-  const [testCases, setTestCases] = useState<TestCaseItem[]>([]);
-
   // Unified Execution State
   const customTestCases = useMemo(
     () => testCases
@@ -112,7 +159,7 @@ export function useProblemSolver({
       .map((testCase) => ({ input: testCase.input, expected_output: testCase.output ?? "" })),
     [testCases],
   );
-  const { executionState, showing, execute, hasPendingSubmission, testRunning, submitting } = useSubmission({ problemId: problem?.id, contestId, code, language, customTestCases });
+  const { executionState, showing, execute, hasPendingSubmission, testRunning, submitting } = useSubmission({ problemId, contestId, code, language, customTestCases });
   // Start folded for an idle problem or a previous result. A new run or a notification
   // that selects a different showing opens the result, without losing manual choices.
   const [panelChoice, setPanelChoice] = useState<{ showing?: number; open?: boolean; mode?: ResultMode }>(() => ({
@@ -126,83 +173,25 @@ export function useProblemSolver({
   const setResultMode = useCallback((mode: ResultMode) => {
     setPanelChoice({ showing, mode, open: true });
   }, [showing]);
-  useWatchProblem(problem?.id, resultOpen && resultMode === "results");
-
-  // Initialize when problem changes
-  useEffect(() => {
-    if (!problem) return;
-
-    // Reset execution on problem change
-    setError(null);
-
-    // Setup language configs
-    let configs = (problem.languageConfigs || [])
-      .map((cfg) => ({
-        language: String(cfg.language || "").trim(),
-        templateCode: cfg.templateCode || "",
-        isEnabled: cfg.isEnabled !== false,
-      }))
-      .filter((cfg) => Boolean(cfg.language));
-
-    if (configs.length === 0) {
-      configs = LANGUAGE_OPTIONS.map((opt) => ({
-        language: opt.id,
-        templateCode: DEFAULT_TEMPLATES[opt.id] || "",
-        isEnabled: true,
-      }));
-    }
-    setLanguageConfigs(configs);
-
-    // Load saved code
-    const targetLang = configs.find((c) => c.language === language && c.isEnabled)
-      ? language
-      : configs.find((c) => c.isEnabled)?.language || configs[0]?.language || "cpp";
-    
-    setLanguage(targetLang);
-
-    const savedCode = userId ? loadCode(problem.id, targetLang, contestId, userId, draftStorage) : null;
-    if (savedCode !== null) {
-      setCode(savedCode);
-    } else {
-      const tmpl = configs.find((c) => c.language === targetLang)?.templateCode;
-      setCode(tmpl || DEFAULT_TEMPLATES[targetLang] || "");
-    }
-
-    // Load test cases
-    // Same cases, same order as the backend test run: public samples only.
-    const publicCases: TestCaseItem[] = (problem.testCases || [])
-      .filter((tc) => tc.isSample && !tc.isHidden)
-      .map((tc, idx) => ({
-        id: `public_${idx}`,
-        input: tc.input,
-        output: tc.output,
-        isSample: true,
-        source: "public" as const,
-        enabled: true,
-      }));
-
-    const customCases = userId ? loadCustomCases(problem.id, contestId, userId, draftStorage) : [];
-
-    setTestCases([...publicCases, ...customCases]);
-  }, [problem?.id, contestId, userId, draftStorage]);
+  useWatchProblem(problemId, resultOpen && resultMode === "results");
 
   // Persist edits only. Hydration must never write the previous problem's
   // content under the new key, and an intentional empty string is a draft.
   const changeCode = useCallback((value: string) => {
     setCode(value);
-    if (userId && problem?.id && language) {
-      saveCode(problem.id, language, value, contestId, userId, draftStorage);
+    if (userId && problemId && language) {
+      saveCode(problemId, language, value, contestId, userId, draftStorage);
     }
-  }, [language, problem?.id, contestId, userId, draftStorage]);
+  }, [language, problemId, contestId, userId, draftStorage]);
 
   // Save custom cases
   const saveCustomCases = useCallback(
     (cases: TestCaseItem[]) => {
-      if (!problem?.id || !userId) return;
+      if (!problemId || !userId) return;
       const customOnly = cases.filter((c) => c.source === "custom");
-      persistCustomCases(problem.id, customOnly, contestId, userId, draftStorage);
+      persistCustomCases(problemId, customOnly, contestId, userId, draftStorage);
     },
-    [problem?.id, contestId, userId, draftStorage]
+    [problemId, contestId, userId, draftStorage]
   );
 
   const selectCase = useCallback((id: string | null) => {
@@ -211,21 +200,21 @@ export function useProblemSolver({
 
   const handleLanguageChange = useCallback(
     (newLang: string) => {
-      if (!problem?.id) return;
+      if (!problemId) return;
       const selected = languageConfigs.find(
         (cfg) => cfg.language === newLang && cfg.isEnabled
       );
       if (!selected) return;
 
       setLanguage(newLang);
-      const savedCode = userId ? loadCode(problem.id, newLang, contestId, userId, draftStorage) : null;
+      const savedCode = userId ? loadCode(problemId, newLang, contestId, userId, draftStorage) : null;
       if (savedCode !== null) {
         setCode(savedCode);
       } else {
         setCode(selected.templateCode || DEFAULT_TEMPLATES[newLang] || "");
       }
     },
-    [problem?.id, languageConfigs, contestId, userId, draftStorage]
+    [problemId, languageConfigs, contestId, userId, draftStorage]
   );
 
   const addTestCase = useCallback(
@@ -300,7 +289,6 @@ export function useProblemSolver({
     hasPendingSubmission,
     testRunning,
     submitting,
-    error,
   };
 }
 

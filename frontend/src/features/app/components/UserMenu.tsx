@@ -1,4 +1,4 @@
-import { useContestRuntimeMode } from "@/features/contest/hooks";
+import { useContestRuntimeMode } from "@/features/contest/hooks/useContestRuntimeMode";
 import { AccountMenu } from "./AccountMenu";
 
 export function UserMenu({ settingsOnly }: { settingsOnly?: boolean }) {

@@ -112,6 +112,20 @@ class CandidateRuleTests(ParticipationFixture):
 
 
 class RosterTests(ParticipationFixture):
+    def test_count_on_list_and_detail_includes_past_students_and_staff_attempts(self):
+        from apps.contests.serializers import ContestDetailSerializer, ContestListSerializer
+
+        for user in (self.student, self.owner):
+            ContestParticipant.objects.create(
+                contest=self.contest, user=user, exam_status=ExamStatus.SUBMITTED,
+                started_at=timezone.now(),
+            )
+        ClassroomMember.objects.filter(user=self.student).delete()
+        for serializer in (ContestListSerializer(), ContestDetailSerializer()):
+            # One query each for attempts, classroom binding and current students.
+            with self.assertNumQueries(3):
+                self.assertEqual(serializer.fields["participant_count"].to_representation(self.contest), 3)
+
     def test_roster_lists_students_who_have_not_acted_yet(self):
         self.assertEqual(
             roster_user_ids(self.contest),

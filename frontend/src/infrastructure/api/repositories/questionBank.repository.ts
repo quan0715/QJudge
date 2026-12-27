@@ -1,3 +1,4 @@
+import type { UpsertBankQuestionPayload } from "@/core/ports/questionBank.repository";
 import { httpClient, requestJson, ensureOk } from "@/infrastructure/api/http.client";
 import type {
   QuestionBank,
@@ -12,6 +13,7 @@ import {
 } from "@/infrastructure/mappers/questionBank.mapper";
 import type {
   QuestionBankDto,
+  IngestQuestionsResultDto,
   BankQuestionDto,
   QuestionInboxSummaryDto,
 } from "@/infrastructure/api/dto/question-bank.dto";
@@ -41,7 +43,9 @@ export const listMine = async (): Promise<QuestionBank[]> => {
   return getQuestionBanks();
 };
 
-export const create = async (payload: any): Promise<QuestionBank> => {
+type BankFields = Pick<QuestionBankDto, "name" | "description" | "category" | "cover_url" | "icon">;
+
+export const create = async (payload: BankFields): Promise<QuestionBank> => {
   const responseData = await requestJson<QuestionBankDto>(
     httpClient.post(`/api/v1/question-banks/`, payload),
     "Failed to create question bank"
@@ -49,7 +53,7 @@ export const create = async (payload: any): Promise<QuestionBank> => {
   return mapQuestionBankDto(responseData);
 };
 
-export const update = async (id: string, payload: any): Promise<QuestionBank> => {
+export const update = async (id: string, payload: Partial<BankFields>): Promise<QuestionBank> => {
   const responseData = await requestJson<QuestionBankDto>(
     httpClient.patch(`/api/v1/question-banks/${id}/`, payload),
     "Failed to update question bank"
@@ -80,7 +84,7 @@ export const listQuestions = async (bankId: string): Promise<BankQuestion[]> => 
   return results.map(mapBankQuestionDto);
 };
 
-export const createQuestion = async (bankId: string, payload: any): Promise<BankQuestion> => {
+export const createQuestion = async (bankId: string, payload: UpsertBankQuestionPayload): Promise<BankQuestion> => {
   const responseData = await requestJson<BankQuestionDto>(
     httpClient.post(`/api/v1/question-banks/${bankId}/questions/`, payload),
     "Failed to create question"
@@ -91,7 +95,10 @@ export const createQuestion = async (bankId: string, payload: any): Promise<Bank
 export const updateQuestion = async (
   bankId: string,
   bankItemId: string,
-  payload: any
+  payload: Partial<Pick<BankQuestionDto,
+    "question_type" | "title" | "difficulty" | "time_limit" | "memory_limit" | "coding_ext" |
+    "prompt" | "options" | "correct_answer" | "metadata"
+  >>
 ): Promise<BankQuestion> => {
   const responseData = await requestJson<BankQuestionDto>(
     httpClient.patch(`/api/v1/question-banks/${bankId}/questions/${bankItemId}/`, payload),
@@ -120,8 +127,8 @@ export const listInbox = async (category?: BankCategory): Promise<QuestionInboxS
 export const ingestInbox = async (params: {
   targetBankId: string;
   items: Array<{ sourceType: string; sourceId: string }>;
-}): Promise<any> => {
-  return requestJson<any>(
+}): Promise<IngestQuestionsResultDto> => {
+  return requestJson<IngestQuestionsResultDto>(
     httpClient.post(`/api/v1/question-banks/inbox/ingest/`, {
       target_bank_id: params.targetBankId,
       items: params.items.map((item) => ({

@@ -59,7 +59,8 @@
     "unassignedCount": "{{count}} questions unassigned",
     "backToClass": "Back to class",
     "ungraded": "Not graded",
-    "unassignedCount_one": "1 question unassigned"
+    "unassignedCount_one": "1 question unassigned",
+    "unassignedCount_other": "{{count}} questions unassigned"
   },
   "audience": {
     "title": "Exam audience",
@@ -432,6 +433,12 @@
     }
   },
   "examWorkspace": {
+    "spotlight": {
+      "open": "Find student",
+      "hint": "Search name, username or email",
+      "noMatch": "No matching students",
+      "loadFailed": "Couldn't load the students"
+    },
     "publish": {
       "retract": "Unpublish",
       "retractTitle": "Unpublish this exam?",
@@ -2421,6 +2428,8 @@
         "average": "Avg",
         "points": "pts",
         "after": "After",
+        "students": "Students: {{count}}",
+        "headcount": "Students",
         "reselectTargets": "Choose target questions again"
       }
     },
@@ -3010,7 +3019,6 @@
         "pending": "Pending",
         "checking": "Checking...",
         "monitorCount": "{{count}} monitor(s)",
-        "optionalSkipped": "Webcam not enabled (optional)",
         "retry": "Retry Test",
         "start": "Start Test"
       },

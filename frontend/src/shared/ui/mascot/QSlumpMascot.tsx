@@ -37,7 +37,6 @@ export interface QSlumpMascotProps {
   golden?: boolean;
   mood?: MascotMood;
   tuning?: MascotTuning;
-  modelUrl?: string;
   hovered?: boolean;
   lookingDown?: boolean;
   draggableSpin?: boolean;
@@ -58,7 +57,6 @@ export function QSlumpMascot({
   golden = false,
   mood = "daze",
   tuning,
-  modelUrl,
   hovered,
   lookingDown,
   draggableSpin,
@@ -100,7 +98,6 @@ export function QSlumpMascot({
         mood={mood}
         tuning={tuning}
         theme={theme}
-        modelUrl={modelUrl}
         hovered={hovered}
         lookingDown={lookingDown}
         draggableSpin={draggableSpin}

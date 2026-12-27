@@ -2,7 +2,8 @@ import "fake-indexeddb/auto";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { useLayoutEffect } from "react";
 import { afterEach, expect, it, vi } from "vitest";
-import { IntegrityUploadProvider, useIntegrityUploadOwner } from "./IntegrityUploadProvider";
+import { IntegrityUploadProvider } from "./IntegrityUploadProvider";
+import { useIntegrityUploadOwner } from "./IntegrityUploadContext";
 import { IndexedDbIntegrityOutbox } from "@/infrastructure/browser/integrity/indexedDbIntegrityOutbox";
 import { OpfsEvidenceStore } from "@/infrastructure/browser/integrity/opfsEvidenceStore";
 import { getDeviceId } from "@/infrastructure/api/http.client";
@@ -23,11 +24,11 @@ it("shows a persistent warning when event storage cannot initialize without remo
     session_identity: { active_device_matches: true, device_id: getDeviceId(), attempt_id: crypto.randomUUID(), next_sequence: 1 },
     integrity_upload: null };
   function Answer() {
-    const owner = useIntegrityUploadOwner();
-    useLayoutEffect(() => { owner?.configure({ enabled: true, contestId: "1", integrityRun: run,
+    const configure = useIntegrityUploadOwner()?.configure;
+    useLayoutEffect(() => { configure?.({ enabled: true, contestId: "1", integrityRun: run,
       snapshotProvider: () => ({ pageVisible: true, online: true, fullscreen: false,
         screenCapture: "disabled", webcamCapture: "disabled", activeSourceDescriptors: [] }) });
-    }, [owner?.configure]);
+    }, [configure]);
     return <input aria-label="answer" defaultValue="do not lose this answer" />;
   }
   const { unmount } = render(<IntegrityUploadProvider contestId="1" runtimeState={state}><Answer /></IntegrityUploadProvider>);
@@ -65,12 +66,14 @@ it.each(["storage", "network"])("keeps answer DOM/outbox through submit and comp
   const Answer = () => {
     const owner = useIntegrityUploadOwner();
     useLayoutEffect(() => { currentOwner = owner; });
-    useLayoutEffect(() => { owner?.configure({ enabled: true, contestId: "1", integrityRun: run,
+    const configure = owner?.configure;
+    const emitter = owner?.emitter;
+    useLayoutEffect(() => { configure?.({ enabled: true, contestId: "1", integrityRun: run,
       snapshotProvider: () => ({ pageVisible: true, online: true, fullscreen: false,
         screenCapture: "disabled", webcamCapture: "disabled", activeSourceDescriptors: [] }) });
-      void owner?.emitter.emit({ eventType: "exam_entered", clientOccurredAtMs: 1000, payload: {} });
-      return () => owner?.configure(null);
-    }, [owner?.configure]);
+      void emitter?.emit({ eventType: "exam_entered", clientOccurredAtMs: 1000, payload: {} });
+      return () => configure?.(null);
+    }, [configure, emitter]);
     return <input aria-label="answer" defaultValue="saved answer" />;
   };
   const tree = (answer: boolean) => <IntegrityUploadProvider contestId="1" runtimeState={state}>{answer ? <Answer /> : <p>Submitted</p>}</IntegrityUploadProvider>;

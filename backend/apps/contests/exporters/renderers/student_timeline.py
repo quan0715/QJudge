@@ -3,6 +3,9 @@ from datetime import timedelta
 
 from django.utils import timezone
 
+from apps.contests.coding_score import counted_score
+from apps.submissions.models import Submission
+
 
 LEFT, RIGHT, TOP = 86, 682, 100
 
@@ -46,13 +49,13 @@ def timeline_context(problems, submissions, start, end):
         fraction = (sub.created_at - start).total_seconds() / duration
         x = LEFT + (RIGHT - LEFT) * max(0, min(1, fraction))
         kind = "retry"
-        if pid not in accepted and sub.status not in ("SE", "pending", "judging"):
+        if pid not in accepted and sub.status not in Submission.NON_SCORING_STATUSES:
             passed = sub.status == "AC"
-            value = by_id[pid].max_score if passed else sub.score or 0
             previous = best.get(pid, 0)
+            value = counted_score(sub.status, sub.score, previous, by_id[pid].max_score)
             if passed:
                 accepted.add(pid)
-            if passed or value > previous:
+            if value is not None:
                 kind = "full" if passed else "partial"
                 points.append((x, total))
                 total += value - previous

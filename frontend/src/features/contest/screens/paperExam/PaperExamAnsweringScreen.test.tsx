@@ -6,11 +6,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SUBMIT_UPLOAD_WAIT_MS } from "@/features/contest/anticheat/integrity/flushUploadsForSubmit";
 import PaperExamAnsweringScreen from "./PaperExamAnsweringScreen";
-import { IntegrityUploadProvider, useIntegrityUploadOwner } from "../../contexts/IntegrityUploadProvider";
+import { IntegrityUploadProvider } from "../../contexts/IntegrityUploadProvider";
+import { useIntegrityUploadOwner } from "../../contexts/IntegrityUploadContext";
 import { OpfsEvidenceStore } from "@/infrastructure/browser/integrity/opfsEvidenceStore";
 import type { ExamRuntimeState } from "@/core/entities/contest.entity";
 
-import { ExamHandInProvider, useExamHandIn } from "../../components/workspace/ExamHandIn";
+import { useExamHandIn } from "../../components/workspace/ExamHandIn";
+import { ExamHandInProvider } from "../../components/workspace/ExamHandInProvider";
 vi.mock("@/shared/contexts/ToastContext", () => ({ useToast: () => ({showToast:vi.fn()}) }));
 function Trigger() {
   const { open, available } = useExamHandIn();
@@ -26,7 +28,6 @@ function setup(review = false) {
 }
 const mocks = vi.hoisted(() => ({
   refreshContest: vi.fn().mockResolvedValue(undefined),
-  setPageHeaderActions: vi.fn(),
   submitExam: vi.fn().mockResolvedValue(true),
   flushAutoSaves: vi.fn().mockResolvedValue(undefined),
   flushPendingUploads: vi.fn().mockResolvedValue(undefined),
@@ -96,13 +97,6 @@ vi.mock("@/features/contest/contexts/ExamCaptureContext", () => ({
   }),
 }));
 
-vi.mock("@/features/app/contexts/PageHeaderActionsContext", () => ({
-  usePageHeaderActions: () => mocks.setPageHeaderActions,
-}));
-
-vi.mock("@/features/contest/hooks", () => ({
-  useContestRuntimeMode: () => ({ isRuntime: false }),
-}));
 
 describe("PaperExamAnsweringScreen contest refresh ownership", () => {
   beforeEach(() => {
@@ -110,7 +104,6 @@ describe("PaperExamAnsweringScreen contest refresh ownership", () => {
     Element.prototype.scrollTo = vi.fn();
     vi.useFakeTimers();
     mocks.refreshContest.mockClear();
-    mocks.setPageHeaderActions.mockClear();
     mocks.submitExam.mockClear();
     mocks.flushAutoSaves.mockReset().mockResolvedValue(undefined);
     mocks.flushPendingUploads.mockReset().mockResolvedValue(undefined);
@@ -141,12 +134,12 @@ describe("PaperExamAnsweringScreen contest refresh ownership", () => {
       registrySnapshot: { version: "v1", definitions: {} }, policySnapshot: {}, webcamRequired: false };
     let state: ExamRuntimeState | null = null;
     const CaptureRegistration = () => {
-      const upload = useIntegrityUploadOwner();
+      const configure = useIntegrityUploadOwner()?.configure;
       useLayoutEffect(() => {
-        upload?.configure({ enabled: true, contestId: "contest-1", integrityRun: run,
+        configure?.({ enabled: true, contestId: "contest-1", integrityRun: run,
           snapshotProvider: () => ({ pageVisible: true, online: true, fullscreen: false,
             screenCapture: "disabled", webcamCapture: "disabled", activeSourceDescriptors: [] }) });
-      }, [upload?.configure]);
+      }, [configure]);
       return null;
     };
     const tree = () => <MemoryRouter initialEntries={["/classrooms/classroom-1/contest/contest-1/solve"]}>

@@ -12,7 +12,7 @@ import { paperFixture, questionFixture } from "./workbenchEdit.fixture";
 import type { WorkbenchEditRailProps } from "./WorkbenchEditRail";
 import type { ConfirmModalProps } from "@/shared/ui/modal";
 import WorkbenchEditScreen from "./WorkbenchEditScreen";
-import { ThemeProvider } from "@/shared/ui/theme/ThemeContext";
+import { ThemeProvider } from "@/shared/ui/theme/ThemeProvider";
 import { AppShell } from "@/shared/ui/kit";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 

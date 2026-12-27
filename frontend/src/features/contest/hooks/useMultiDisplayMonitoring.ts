@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef } from "react";
+import { useInterruption } from "./useInterruption";
 import { useTranslation } from "react-i18next";
 import type { IntegrityJsonValue } from "@/core/entities/examIntegrity.entity";
 import { MultiDisplayDetector } from "@/features/contest/detectors";
@@ -22,7 +23,7 @@ export function useMultiDisplayMonitoring({
   emitter,
 }: UseMultiDisplayMonitoringConfig): UseMultiDisplayMonitoringReturn {
   const { t } = useTranslation("contest");
-  const [interrupted, setInterrupted] = useState(false);
+  const [interrupted, setInterrupted] = useInterruption(enabled && !examSubmitted);
   const detectorRef = useRef<MultiDisplayDetector | null>(null);
   const emitterRef = useRef(emitter);
   const tRef = useRef(t);
@@ -40,7 +41,6 @@ export function useMultiDisplayMonitoring({
 
   useEffect(() => {
     if (!enabled || examSubmitted) {
-      setInterrupted(false);
       return;
     }
     const detector = new MultiDisplayDetector(tRef.current);
@@ -74,7 +74,7 @@ export function useMultiDisplayMonitoring({
       detector.stop();
       detectorRef.current = null;
     };
-  }, [enabled, examSubmitted]);
+  }, [enabled, examSubmitted, setInterrupted]);
 
   return { interrupted, triggerCheck };
 }

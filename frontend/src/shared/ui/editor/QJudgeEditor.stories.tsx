@@ -43,7 +43,7 @@ export const Playground: Story = {
     },
   },
   render: (args) => (
-        <div style={{ width: "100%", height: "400px", border: "1px solid var(--cds-border-subtle)" }}>
+        <div style={{ width: "100%", height: "400px", border: "1px solid var(--qj-border)" }}>
           <QJudgeEditor
             language={args.language as string}
             value={args.value as string}
@@ -68,10 +68,10 @@ export const AllLanguages: Story = {
             { lang: "java", code: `public class Main {\n    public static void main(String[] args) {\n        System.out.println("Hello QJudge");\n    }\n}` },
           ].map(({ lang, code }) => (
             <div key={lang}>
-              <div style={{ marginBottom: "0.5rem", color: "var(--cds-text-secondary)", fontSize: "0.875rem" }}>
+              <div style={{ marginBottom: "0.5rem", color: "var(--qj-text-secondary)", fontSize: "0.875rem" }}>
                 {lang.toUpperCase()}
               </div>
-              <div style={{ width: "100%", height: "180px", border: "1px solid var(--cds-border-subtle)" }}>
+              <div style={{ width: "100%", height: "180px", border: "1px solid var(--qj-border)" }}>
                 <QJudgeEditor language={lang} value={code} />
               </div>
             </div>

@@ -24,6 +24,13 @@
   text-align: start;
   white-space: normal;
 
+  .optionContent {
+    display: grid;
+    gap: var(--qj-space-3);
+
+    > svg { width: 24px; height: 24px; }
+  }
+
   &:hover:enabled { background: var(--qj-surface-hover); }
 
   &[aria-pressed="true"] {
@@ -34,10 +41,10 @@
   @media (prefers-reduced-motion: no-preference) {
     transition: background-color 150ms;
     .copy > span:first-child { transition: color 180ms; }
-    > svg:first-child { transition: transform 180ms ease-out; }
-    &:hover:enabled > svg:first-child { transform: translateY(-2px); }
-    &:active:enabled > svg:first-child { transform: scale(0.92); }
-    &[aria-pressed="true"] > svg:first-child { animation: settle 320ms ease-out; }
+    .optionContent > svg { transition: transform 180ms ease-out; }
+    &:hover:enabled .optionContent > svg { transform: translateY(-2px); }
+    &:active:enabled .optionContent > svg { transform: scale(0.92); }
+    &[aria-pressed="true"] .optionContent > svg { animation: settle 320ms ease-out; }
   }
 
   .icon {
@@ -118,7 +125,7 @@
 @media (max-width: 520px) {
   .options .option {
     padding: var(--qj-space-3);
-    gap: var(--qj-space-2);
+    .optionContent { gap: var(--qj-space-2); }
   }
 
   .copy { font-size: 16px; }

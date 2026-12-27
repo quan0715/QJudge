@@ -5,7 +5,7 @@
   flex: 0 0 48px;
   gap: 8px;
   padding-inline: 8px;
-  border-top: 1px solid var(--cds-border-subtle-01);
+  border-top: 1px solid var(--qj-border);
 }
 
 .step {
@@ -15,18 +15,18 @@
   border: 0;
   border-radius: 7px;
   background: transparent;
-  color: var(--cds-text-primary);
+  color: var(--qj-text);
   font: inherit;
   font-size: 13px;
   cursor: pointer;
 
-  &:hover:not(:disabled) { background: var(--cds-layer-hover-01); }
-  &:focus-visible { outline: 2px solid var(--cds-focus); outline-offset: -2px; }
-  &:disabled { color: var(--cds-text-disabled); cursor: default; }
+  &:hover:not(:disabled) { background: var(--qj-surface-hover); }
+  &:focus-visible { outline: 2px solid var(--qj-focus); outline-offset: -2px; }
+  &:disabled { color: var(--qj-text-muted); cursor: default; }
 }
 
 .counter {
-  color: var(--cds-text-helper);
+  color: var(--qj-text-secondary);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }

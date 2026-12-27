@@ -147,7 +147,7 @@
       background: var(--qj-success-soft);
       border-color: color-mix(in srgb, var(--qj-success) 26%, var(--qj-surface));
     }
-    &[data-issue] [data-seat-tile] { border-color: var(--qj-danger); }
+    &[data-issue] [data-seat-tile] { border-color: var(--pt-danger, var(--qj-danger)); }
   }
   .scanner { display: grid; justify-items: center; gap: 12px; padding: 22px var(--pad); }
   .scanner p { margin: 0; text-align: center; }

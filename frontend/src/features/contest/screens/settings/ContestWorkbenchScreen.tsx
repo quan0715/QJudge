@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useRef } from "react";
 import { Navigate, useLocation, useSearchParams } from "react-router-dom";
-import type { AdminPanelProps } from "@/features/contest/modules/types";
+import type { ExamStepProps } from "@/features/contest/modules/types";
 import { useExamBeforeLeave } from "../exam/ExamWorkspaceSlots";
 
 const WorkbenchEditScreen = lazy(
@@ -12,7 +12,7 @@ const CodingTestEditorLayout = lazy(
 const ContestGradingWorkbenchScreen = lazy(
   () => import("./ContestGradingWorkbenchScreen"),
 );
-export default function ContestWorkbenchScreen(props: AdminPanelProps & { workspaceMode: "edit" | "grade" }) {
+export default function ContestWorkbenchScreen(props: ExamStepProps & { workspaceMode: "edit" | "grade" }) {
   const location = useLocation();
   const [params] = useSearchParams();
   const beforeLeave = useRef<(() => Promise<void>) | null>(null);

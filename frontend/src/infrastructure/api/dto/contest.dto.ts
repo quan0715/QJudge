@@ -1,5 +1,9 @@
+import type { Difficulty } from "@/core/entities/problem.entity";
 import type { SubmissionStatus } from "@/core/entities/submission.entity";
 import type {
+  ScoreboardProblemCell,
+  AttendanceCheckInStatus,
+  AttendanceCheckOutStatus,
   ContestScopeRole,
   ContestStatus,
   ContestType,
@@ -26,7 +30,7 @@ export interface ContestProblemSummaryDto {
   user_status?: SubmissionStatus;
   user_score?: number | null;
   submission_count?: number;
-  difficulty?: string;
+  difficulty?: Difficulty;
 }
 
 export interface ExamQuestionDto {
@@ -151,8 +155,8 @@ export interface ContestDetailDto extends ContestDto {
     attendanceRequired?: boolean;
     photoPolicy?: "room" | "room_and_selfie";
     requiredPhotoKinds?: Array<"room" | "selfie">;
-    checkInStatus?: string;
-    checkOutStatus?: string;
+    checkInStatus?: AttendanceCheckInStatus;
+    checkOutStatus?: AttendanceCheckOutStatus;
     canCheckIn?: boolean;
     canStartExam?: boolean;
     canCheckOut?: boolean;
@@ -218,7 +222,7 @@ export interface ParticipantTimelineItemDto {
   event_type?: string;
   timestamp?: string;
   message?: string;
-  metadata?: any;
+  metadata?: Record<string, unknown>;
 }
 
 export interface ParticipantPaperReportRowDto {
@@ -230,6 +234,18 @@ export interface ParticipantPaperReportRowDto {
   score?: number | null;
   max_score?: number;
   score_policy?: string;
+}
+
+export interface ParticipantPaperQuestionDetailDto extends ParticipantPaperReportRowDto {
+  prompt?: string;
+  options?: unknown[];
+  correct_answer?: unknown;
+  explanation?: string;
+  answer?: Record<string, unknown>;
+  feedback?: string;
+  graded_by_username?: string | null;
+  graded_at?: string | null;
+  is_correct?: boolean | null;
 }
 
 export interface ParticipantCodingProblemRowDto {
@@ -269,7 +285,7 @@ export interface EventFeedItemDto {
   source?: string;
   user_name?: string;
   user_id?: number | string;
-  metadata?: any;
+  metadata?: Record<string, unknown>;
 }
 
 export interface ParticipantDashboardDto {
@@ -291,12 +307,27 @@ export interface ParticipantDashboardDto {
   };
   report?: {
     overview_rows?: ParticipantPaperReportRowDto[];
-    question_details?: any[];
+    question_details?: ParticipantPaperQuestionDetailDto[];
     problem_grid?: ParticipantCodingProblemRowDto[];
     problem_details?: ParticipantCodingProblemDetailDto[];
     trend?: {
-      submission_timeline?: any[];
-      cumulative_progress?: any[];
+      submission_timeline?: {
+        submission_id: number | string;
+        problem_id: number | string;
+        problem_label: string | number;
+        problem_title: string;
+        status: SubmissionStatus;
+        score: number;
+        language: string;
+        created_at: string;
+        minutes_from_start: number;
+      }[];
+      cumulative_progress?: {
+        created_at: string;
+        minutes_from_start: number;
+        score: number;
+        solved: number;
+      }[];
       status_counts?: Record<string, number>;
     };
   };
@@ -326,12 +357,19 @@ export interface ScoreboardRowDto {
   total_score_val?: number;
   time?: number;
   penalty?: number;
-  problems?: Record<string, any>;
+  problems?: Record<string, ScoreboardProblemCell>;
 }
 
 export interface ScoreboardDto {
   contest?: { id?: number | string; name?: string };
-  problems?: any[];
+  problems?: {
+    id?: number | string;
+    problem_id?: number | string;
+    label: string;
+    title?: string | null;
+    order: number;
+    score: number;
+  }[];
   standings?: ScoreboardRowDto[];
   rows?: ScoreboardRowDto[];
 }

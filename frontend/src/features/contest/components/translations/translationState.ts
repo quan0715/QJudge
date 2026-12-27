@@ -1,6 +1,5 @@
 import type { TFunction } from "i18next";
 import type { StatusTone } from "@/shared/ui/kit";
-import { QUESTION_LANGUAGES } from "@/core/entities/questionTranslation.entity";
 import type {
   ContestTranslationQuestion,
   ContestTranslationVersion,
@@ -75,5 +74,3 @@ export function fieldLabel(t: TFunction, key: string): string {
   if (option) return t("translations.field.option", { letter: String.fromCharCode(65 + Number(option[1])) });
   return t(`translations.field.${key}`, key);
 }
-
-export const isQuestionLanguage = (value: string) => (QUESTION_LANGUAGES as readonly string[]).includes(value);

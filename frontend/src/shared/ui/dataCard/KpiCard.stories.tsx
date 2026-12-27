@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { KpiCard } from "./KpiCard";
-import { CheckmarkFilled, Trophy } from "@carbon/icons-react";
+import { CheckmarkFilled, Star } from "@popcornt/ui";
 
 const meta: Meta<typeof KpiCard> = {
     title: "Shared/UI/Dashboard/KpiCard",
@@ -34,7 +34,7 @@ export const MultipleKpis: Story = {
   render: () => (
         <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap" }}>
           <KpiCard value="245" label="Solved" icon={CheckmarkFilled} showBorder />
-          <KpiCard value="12" label="Contests" icon={Trophy} showBorder={false} />
+          <KpiCard value="12" label="Contests" icon={Star} showBorder={false} />
         </div>
       ),
 };

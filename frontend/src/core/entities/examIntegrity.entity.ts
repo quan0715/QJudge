@@ -93,7 +93,7 @@ export interface ExamIntegrityBatch {
   clientBuild: string;
 }
 
-export interface ClaimedIntegrityBatch extends ExamIntegrityBatch {}
+export type ClaimedIntegrityBatch = ExamIntegrityBatch;
 
 export interface EvidenceRetainCommand {
   commandId: string;

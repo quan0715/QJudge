@@ -39,14 +39,14 @@ export interface BankQuestionDto {
   question_type: "coding" | "exam";
   title: string;
   prompt?: string;
-  options?: any[];
-  correct_answer?: any;
+  options?: unknown[];
+  correct_answer?: unknown;
   score?: number;
   order?: number;
   difficulty?: string;
   time_limit?: number;
   memory_limit?: number;
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
   source_question_id?: number | string | null;
   source_bank_id?: number | string | null;
   source_bank_name?: string | null;
@@ -87,4 +87,12 @@ export interface QuestionInboxSummaryDto {
     coding: number;
     exam: number;
   };
+}
+
+export interface IngestQuestionsResultDto {
+  target_bank_id: string;
+  requested_count: number;
+  ingested_count: number;
+  moved_count: number;
+  question_ids: string[];
 }

@@ -13,6 +13,7 @@ import { isSubjectiveType } from "../../../screens/settings/grading/gradingTypes
 import { resolveResultTileState } from "../../studentDashboard/studentDashboardState";
 import type { StudentOverviewData } from "./useStudentOverviewData";
 import styles from "./StudentExamPage.module.scss";
+import { promptTitle } from "./promptTitle";
 
 const ContestProblemSubmissions = lazy(() => import("../../solver/submissions/ContestProblemSubmissions"));
 
@@ -41,26 +42,6 @@ const TILE_TONE = {
   unanswered: "neutral",
   answered: "neutral",
 } as const;
-
-
-/** The opening line of a prompt as plain text, so a row says which question it is without the markup. */
-export function promptTitle(prompt?: string | null): string | undefined {
-  let inFence = false;
-  for (const raw of (prompt ?? "").split("\n")) {
-    if (raw.trim().startsWith("```")) {
-      inFence = !inFence;
-      continue;
-    }
-    if (inFence) continue;
-    const line = raw
-      .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
-      .replace(/^[\s>#*\-+\d.)]+/, "")
-      .replace(/[*_`$]/g, "")
-      .trim();
-    if (line) return line.length > 80 ? line.slice(0, 80) + "…" : line;
-  }
-  return undefined;
-}
 
 /**
  * Each question on its own row: what it is, how it went, and the points with a hairline filled to the share

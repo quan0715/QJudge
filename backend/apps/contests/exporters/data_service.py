@@ -7,6 +7,7 @@ from typing import List, Optional, Dict
 from django.db.models import Prefetch
 
 from ..models import Contest
+from ..coding_score import acceptance_timing, counted_score
 from apps.problems.models import CodingProblem, TestCase
 from apps.question_bank.models import ContestQuestionBinding, QuestionAsset
 from apps.question_bank.problem_labels import label_for_contest_problem_order
@@ -246,38 +247,21 @@ class ContestDataService:
 
             p_stat = stats[uid].problems[pid]
 
-            # Skip if already AC
-            if p_stat.status == 'AC':
-                continue
-
-            if sub.status in ['SE', 'pending', 'judging']:
+            if p_stat.status == "AC" or sub.status in Submission.NON_SCORING_STATUSES:
                 continue
 
             p_stat.tries += 1
-            max_score = p_stat.max_score
-
-            if sub.status == 'AC':
+            p_stat.status = sub.status
+            value = counted_score(sub.status, sub.score, p_stat.score, p_stat.max_score)
+            if value is not None:
                 p_stat.counted_submission_id = sub.id
-                p_stat.status = 'AC'
-                time_diff = sub.created_at - start_time
-                minutes = int(time_diff.total_seconds() / 60)
-                p_stat.time = minutes
+                stats[uid].total_score += value - p_stat.score
+                p_stat.score = value
 
+            if sub.status == "AC":
+                p_stat.time, penalty = acceptance_timing(start_time, sub.created_at, p_stat.tries)
                 stats[uid].solved += 1
-                penalty = minutes + 20 * (p_stat.tries - 1)
                 stats[uid].penalty += penalty
-
-                score_diff = max_score - p_stat.score
-                p_stat.score = max_score
-                stats[uid].total_score += score_diff
-            else:
-                p_stat.status = sub.status
-                submission_score = sub.score or 0
-                if submission_score > p_stat.score:
-                    p_stat.counted_submission_id = sub.id
-                    score_diff = submission_score - p_stat.score
-                    p_stat.score = submission_score
-                    stats[uid].total_score += score_diff
 
         standings_list = list(stats.values())
         if ranked:
@@ -332,25 +316,6 @@ class ContestDataService:
 
         return stats
 
-    def get_user_best_submission(
-        self,
-        user_id: int,
-        problem_id: str
-    ) -> Optional[SubmissionDTO]:
-        """
-        Get the best submission for a user on a problem.
-        Priority: AC submission > highest score > last submission
-
-        Args:
-            user_id: User ID
-            problem_id: CodingProblem ID
-
-        Returns:
-            Best SubmissionDTO or None if no submissions
-        """
-        submissions = self.get_submissions(user_id)
-        return best_submission([sub for sub in submissions if sub.problem_id == problem_id])
-
     def _get_label(self, binding) -> str:
         """Return the display label for a contest problem binding (A, B, ...)."""
         return binding.label or label_for_contest_problem_order(binding.order)
@@ -369,20 +334,17 @@ class ContestDataService:
         difficulty_display_map = {"easy": "簡單", "medium": "中等", "hard": "困難"}
 
         if problem.question_asset_id:
-            try:
-                from apps.question_bank.question_assets import extract_content_from_payload
-                asset = problem.question_asset
-                title = asset.title or ""
-                payload = asset.payload or {}
-                difficulty = payload.get("difficulty", "medium")
-                difficulty_display = difficulty_display_map.get(difficulty, difficulty)
-                content = extract_content_from_payload(payload)
-                description = content.get("description", "")
-                input_description = content.get("input_description", "")
-                output_description = content.get("output_description", "")
-                hint = content.get("hint", "")
-            except Exception:
-                pass
+            from apps.question_bank.question_assets import extract_content_from_payload
+            asset = problem.question_asset
+            title = asset.title or ""
+            payload = asset.payload if isinstance(asset.payload, dict) else {}
+            difficulty = payload.get("difficulty", "medium")
+            difficulty_display = difficulty_display_map.get(difficulty, difficulty)
+            content = extract_content_from_payload(payload)
+            description = content.get("description", "")
+            input_description = content.get("input_description", "")
+            output_description = content.get("output_description", "")
+            hint = content.get("hint", "")
 
         return ProblemDTO(
             id=str(problem.id),

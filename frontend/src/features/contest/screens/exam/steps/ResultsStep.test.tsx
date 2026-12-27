@@ -149,13 +149,16 @@ it("keeps retracting behind the published status", async () => {
   expect(within(actionHost).queryByRole("button", { name: "examWorkspace.results.retract" })).not.toBeInTheDocument();
   const status = within(actionHost).getByRole("button", { name: /statusPublished/ });
   expect(status).toHaveAttribute("aria-expanded", "false");
-  fireEvent.click(status);
+  fireEvent.keyDown(status, { key: "ArrowDown" });
   expect(status).toHaveAttribute("aria-expanded", "true");
-  fireEvent.keyDown(status, { key: "Escape" });
+  fireEvent.keyDown(await screen.findByRole("menu"), { key: "Escape" });
+  await waitFor(() => expect(status).toHaveFocus());
   expect(status).toHaveAttribute("aria-expanded", "false");
-  fireEvent.click(status);
-  fireEvent.click(within(actionHost).getByRole("button", { name: "examWorkspace.results.retract" }));
-  fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "examWorkspace.results.retract" }));
+  fireEvent.keyDown(status, { key: "ArrowDown" });
+  const item = await screen.findByRole("menuitem", { name: "examWorkspace.results.retract" });
+  await waitFor(() => expect(item).toHaveFocus());
+  fireEvent.keyDown(item, { key: "Enter" });
+  fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "examWorkspace.results.retract" }));
   await waitFor(() => expect(mocks.updateContest).toHaveBeenCalledWith("exam", { resultsPublished: false }));
 });
 
@@ -172,7 +175,7 @@ it("shows the release status and releases from the header after confirming", asy
   expect(within(actionHost).getByText("examWorkspace.results.statusUnpublished")).toBeVisible();
   expect(within(actionHost).queryByRole("button", { name: /statusUnpublished/ })).not.toBeInTheDocument();
   fireEvent.click(within(actionHost).getByRole("button", { name: "examWorkspace.results.release" }));
-  fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "examWorkspace.results.release" }));
+  fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "examWorkspace.results.release" }));
   await waitFor(() => expect(mocks.updateContest).toHaveBeenCalledWith("exam", { resultsPublished: true }));
 });
 

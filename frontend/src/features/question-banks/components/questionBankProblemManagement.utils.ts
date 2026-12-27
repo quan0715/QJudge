@@ -1,5 +1,4 @@
 import type { ExamQuestion, ExamQuestionType } from "@/core/entities/contest.entity";
-import type { CodingProblemDetail } from "@/core/entities/problem.entity";
 import type { BankQuestion, QuestionBank } from "@/core/entities/question-bank.entity";
 import type { UpsertBankQuestionPayload } from "@/core/ports/questionBank.repository";
 import type { ExamQuestionUpsertPayload } from "@/infrastructure/api/repositories/examQuestions.repository";
@@ -181,7 +180,9 @@ export const toExamQuestion = (bankId: string, question: BankQuestion): ExamQues
   questionType: resolveExamQuestionType(question),
   prompt: question.prompt || "",
   options: Array.isArray(question.options) ? question.options.map((item) => String(item)) : [],
-  correctAnswer: question.correctAnswer,
+  correctAnswer: resolveExamQuestionType(question) === "true_false" && typeof question.correctAnswer === "boolean"
+    ? (question.correctAnswer ? 0 : 1)
+    : question.correctAnswer,
   explanation: "",
   // Question bank does not expose scoring semantics; keep a safe internal placeholder.
   score: Number(question.score || 1),
@@ -212,45 +213,7 @@ export const toExamBankPayload = (
     order,
     metadata: {
       ...existingMetadata,
-      exam_question_type: payload.question_type,
+      question_type: payload.question_type,
     },
-  };
-};
-
-/**
- * Convert a coding BankQuestion into CodingProblemDetail for ProblemPreview.
- */
-export const toBankProblemDetail = (q: BankQuestion): CodingProblemDetail => {
-  const ext = q.codingExt;
-  const primaryTr = ext?.translations?.[0];
-  return {
-    id: q.bankItemId,
-    title: q.title,
-    difficulty: (q.difficulty as CodingProblemDetail["difficulty"]) || "medium",
-    description: primaryTr?.description ?? "",
-    inputDescription: primaryTr?.inputDescription ?? "",
-    outputDescription: primaryTr?.outputDescription ?? "",
-    hint: primaryTr?.hint ?? "",
-    tags: [],
-    isSolved: false,
-    timeLimit: q.timeLimit,
-    memoryLimit: q.memoryLimit,
-    testCases: ext?.testCases?.map((tc) => ({
-      input: tc.inputData,
-      output: tc.outputData,
-      isSample: tc.isSample,
-      weightPercent: tc.weightPercent,
-      order: tc.order,
-      isHidden: tc.isHidden,
-    })) ?? [],
-    languageConfigs:
-      ext?.languageConfigs?.map((config) => ({
-        language: config.language,
-        templateCode: config.templateCode,
-        isEnabled: config.isEnabled ?? true,
-        order: config.order,
-      })) ?? [],
-    forbiddenKeywords: ext?.forbiddenKeywords ?? [],
-    requiredKeywords: ext?.requiredKeywords ?? [],
   };
 };

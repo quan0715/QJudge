@@ -38,9 +38,9 @@ vi.mock("@/shared/contexts/ContentLanguageContext", () => ({
   })),
 }));
 
-const mockUpdatePreferences = vi.fn();
+const mockUpdatePreferences = vi.hoisted(() => vi.fn());
 vi.mock("@/infrastructure/api/repositories/user.repository", () => ({
-  updatePreferences: (...args: any[]) => mockUpdatePreferences(...args),
+  updatePreferences: mockUpdatePreferences,
 }));
 
 vi.mock("@/features/auth/utils/onboarding", () => ({

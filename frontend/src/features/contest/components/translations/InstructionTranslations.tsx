@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/shared/ui/kit";
-import { ContestTranslationsProvider, useContestTranslations } from "./ContestTranslations";
+import { ContestTranslationsProvider } from "./ContestTranslationsProvider";
+import { useContestTranslations } from "./ContestTranslations";
 import { QuestionTranslationTab } from "./QuestionTranslationTab";
 import styles from "./Translations.module.scss";
 import { TranslateExamDialog } from "./TranslateExamDialog";

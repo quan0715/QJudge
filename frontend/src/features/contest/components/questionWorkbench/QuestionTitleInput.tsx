@@ -1,3 +1,4 @@
+import { TextInput } from "@/shared/ui/kit";
 import styles from "./QuestionWorkbench.module.scss";
 
 export interface QuestionTitleInputProps {
@@ -21,10 +22,11 @@ export function QuestionTitleInput({
   error,
 }: QuestionTitleInputProps) {
   return (
-    <input
-      type="text"
+    <TextInput
+      hideLabel
+      size="sm"
       className={styles.titleInput}
-      aria-label={label}
+      label={label}
       placeholder={placeholder}
       aria-invalid={invalid || undefined}
       title={invalid ? error : undefined}

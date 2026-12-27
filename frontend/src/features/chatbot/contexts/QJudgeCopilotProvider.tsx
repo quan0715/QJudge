@@ -17,15 +17,11 @@ import {
 import { QJudgeCopilotTranslations } from "../adapters/qJudgeCopilotTranslations";
 import { useReactRouterCopilotSessionLocation } from "../adapters/reactRouterCopilotSessionLocation";
 import { PageContextProvider } from "@/shared/contexts/PageContextProvider";
-import { ArtifactPanelProvider } from "./ArtifactPanelContext";
-import {
-  CopilotDemandProvider,
-  useIsCopilotRequested,
-} from "./CopilotDemandContext";
-import {
-  PageContextAttachmentProvider,
-  usePageContextAttachment,
-} from "./PageContextAttachmentProvider";
+import { ArtifactPanelProvider } from "./ArtifactPanelProvider";
+import { useIsCopilotRequested } from "./CopilotDemandContext";
+import { CopilotDemandProvider } from "./CopilotDemandProvider";
+import { PageContextAttachmentProvider } from "./PageContextAttachmentProvider";
+import { usePageContextAttachment } from "./PageContextAttachmentContext";
 
 export interface QJudgeCopilotBoundaryProps {
   enabled: boolean;

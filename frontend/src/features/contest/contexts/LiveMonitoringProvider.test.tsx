@@ -24,10 +24,8 @@ vi.mock("@/infrastructure/realtime/livekitTransport", () => ({
   createLiveKitTransport: mocks.createTransport,
 }));
 
-import {
-  LiveMonitoringProvider,
-  useLiveMonitoring,
-} from "./LiveMonitoringProvider";
+import { LiveMonitoringProvider } from "./LiveMonitoringProvider";
+import { useLiveMonitoring } from "./LiveMonitoringContext";
 
 const activeRuntime = (): ExamRuntimeState => ({
   server_now: "2026-09-16T12:00:00Z",

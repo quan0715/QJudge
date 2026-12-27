@@ -1,12 +1,12 @@
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
-import { Checkmark, Copy } from "@carbon/icons-react";
-import { SUBMISSION_POLL_INTERVAL_MS } from "@/core/config/status.config";
+import { Checkmark, Copy } from "@popcornt/ui";
+import { isSubmissionInProgress, SUBMISSION_POLL_INTERVAL_MS } from "@/core/config/status.config";
 import type { SubmissionDetail, TestResult } from "@/core/entities/submission.entity";
 import { useSubmissionApi } from "@/features/submissions/useSubmissionApi";
 import { useCopyText } from "@/shared/hooks/useCopyText";
-import { QJudgeEditor } from "@/shared/ui/editor/QJudgeEditor";
+import { SubmissionCode } from "./SubmissionCode";
 import {
   Button, Dialog, DialogBar, DialogBody, DialogClose, DialogMeta, DialogTitle,
   SkeletonBlock, SkeletonLine, Tabs, Tooltip,
@@ -23,7 +23,6 @@ interface SubmissionDetailModalProps {
   renderProblemTitle?: (submission: SubmissionDetail) => ReactNode;
 }
 
-const waiting = (status?: string) => status === "pending" || status === "judging";
 const useLabels = () => useTranslation("contest", { keyPrefix: "studentWorkspace.coding.history" });
 
 export function SubmissionDetailModal({ submissionId, isOpen, onClose, renderProblemTitle }: SubmissionDetailModalProps) {
@@ -52,7 +51,7 @@ function Detail({ id, renderProblemTitle }: { id: string } & TitleProps) {
     queryFn: () => api.getSubmission(id),
     retry: false,
     gcTime: 0,
-    refetchInterval: query => waiting(query.state.data?.status) ? SUBMISSION_POLL_INTERVAL_MS : false,
+    refetchInterval: query => isSubmissionInProgress(query.state.data?.status) ? SUBMISSION_POLL_INTERVAL_MS : false,
   });
   if (isLoading) return <div className={styles.loading}><SkeletonLine width="45%" /><SkeletonBlock height={320} /></div>;
   if (error || !data) return (
@@ -69,7 +68,7 @@ function Content({ submission, renderProblemTitle }: { submission: SubmissionDet
   const [tab, setTab] = useState<"code" | "results">("code");
   const { isCopied, copy } = useCopyText();
   const copyLabel = isCopied ? t("copied", "已複製") : t("copy", "複製程式碼");
-  const pending = waiting(submission.status);
+  const pending = isSubmissionInProgress(submission.status);
   const metrics = [
     [t("score"), submission.score ?? "—"],
     [t("runtime"), pending || submission.execTime == null ? "—" : submission.execTime + " ms"],
@@ -98,8 +97,7 @@ function Content({ submission, renderProblemTitle }: { submission: SubmissionDet
           tabs={[{ key: "code", label: t("code", "程式碼") }, { key: "results", label: t("results", "測試結果") }]}>
           {tab === "code" ? (
             <div className={styles.code}>
-              <QJudgeEditor language={submission.language} value={submission.code}
-                options={{ readOnly: true, domReadOnly: true, fontSize: 14, renderLineHighlight: "none" }} />
+              <SubmissionCode language={submission.language} code={submission.code} label={t("code", "程式碼")} />
               <Tooltip label={copyLabel}>
                 <Button className={styles.copy} kind="ghost" size="sm" aria-label={copyLabel} onClick={() => copy(submission.code)}>
                   {isCopied ? <Checkmark size={16} /> : <Copy size={16} />}
@@ -132,10 +130,10 @@ function Results({ results }: { results: TestResult[] }) {
           </Button>
         )}
         {results.map((row, index) => !visible(row) ? null : (
-          <button type="button" key={row.id} className={styles.case} aria-pressed={row.id === selected.id}
+          <Button kind="ghost" flush key={row.id} className={styles.case} aria-pressed={row.id === selected.id}
             onClick={() => setPicked(row.id)}>
             #{index + 1} <SubmissionStatus status={row.status} />
-          </button>
+          </Button>
         ))}
       </div>
       <div className={styles.detail} key={selected.id}>

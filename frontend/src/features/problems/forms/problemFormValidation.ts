@@ -24,6 +24,7 @@ export const problemFormSchema = z.object({
     .min(16, { message: "記憶體限制至少 16MB" })
     .max(1024, { message: "記憶體限制最多 1024MB" }),
   existingTagIds: z.array(z.number()),
+  newTagNames: z.array(z.string()).optional(),
 
   // Content - Translations (all fields are strings, empty allowed)
   translationZh: z.object({
@@ -45,7 +46,10 @@ export const problemFormSchema = z.object({
   testCases: z.array(
     z.object({
       input: z.string(),
-      expectedOutput: z.string(),
+      output: z.string(),
+      isSample: z.boolean(),
+      explanation: z.string().optional(),
+      order: z.number().optional(),
       isHidden: z.boolean().optional(),
       weightPercent: z.number().optional(),
     })
@@ -56,7 +60,8 @@ export const problemFormSchema = z.object({
     z.object({
       language: z.string(),
       isEnabled: z.boolean(),
-      templateCode: z.string().optional(),
+      templateCode: z.string(),
+      order: z.number().optional(),
     })
   ),
 

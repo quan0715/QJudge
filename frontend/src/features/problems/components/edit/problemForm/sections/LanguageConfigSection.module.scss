@@ -1,61 +1,41 @@
-@use "../../../../../../styles/arrange";
-@use "@carbon/layout";
-@use "@carbon/type";
-
-.languageAccordion {
-  width: 100%;
-}
-
-.accordionTitle {
-  @include arrange.row(layout.$spacing-03);
-  width: 100%;
+.accordionTitle,
+.languageSwitch,
+.keywordTags {
+  display: flex;
+  align-items: center;
+  gap: var(--qj-space-2);
 }
 
 .languageSwitch {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--qj-space-2);
-  color: var(--qj-text);
+  width: fit-content;
   cursor: pointer;
 }
 
-.languageContent {
-  padding: layout.$spacing-05;
-  @include arrange.stack(layout.$spacing-05);
-}
-
+.languageContent,
 .templateEditor {
-  @include arrange.stack(layout.$spacing-03);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--qj-space-3);
 }
 
 .editorLabel {
-  @include type.type-style("label-01");
-  color: var(--cds-text-secondary);
+  font-size: var(--pt-text-small);
+  color: var(--qj-text-secondary);
 }
 
 .editorWrapper {
-  border: 1px solid var(--cds-border-subtle-01);
-  border-radius: 4px;
+  min-width: 0;
   overflow: hidden;
-}
-
-.keywordField {
-  @include arrange.stack(layout.$spacing-04);
+  border-radius: var(--pt-radius-sm);
 }
 
 .keywordInput {
-  display: flex;
-  gap: layout.$spacing-03;
-  align-items: flex-end;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--qj-space-2);
 }
 
 .keywordTags {
-  @include arrange.wrap(layout.$spacing-03);
-  min-height: layout.$spacing-07;
-}
-
-.keywordEmpty {
-  font-size: 0.875rem;
-  color: var(--cds-text-placeholder);
-  font-style: italic;
+  flex-wrap: wrap;
+  margin-top: var(--qj-space-2);
 }

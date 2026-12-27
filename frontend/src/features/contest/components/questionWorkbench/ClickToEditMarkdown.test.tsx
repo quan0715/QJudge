@@ -24,6 +24,7 @@ describe("Markdown source switching", () => {
     expect(screen.queryByRole("tablist")).toBeNull();
     fireEvent.change(screen.getByRole("textbox", { name: "詳解" }), { target: { value: "**Changed answer**" } });
     fireEvent.click(screen.getByRole("button", { name: "顯示排版：詳解" }));
+    expect(screen.getByRole("button", { name: "編輯文字：詳解" })).toHaveFocus();
     expect(screen.getByText("Changed answer").tagName).toBe("STRONG");
     fireEvent.keyDown(screen.getByRole("button", { name: "編輯文字：詳解" }), { key: "Enter" });
     expect(screen.getByRole("textbox", { name: "詳解" })).toHaveValue("**Changed answer**");

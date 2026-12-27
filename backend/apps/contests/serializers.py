@@ -31,7 +31,6 @@ from .services.question_edit_lock import has_exam_attempts
 from .services.participation import get_contest_classroom, is_contest_candidate, roster_user_ids
 from apps.users.serializers import EmbeddedUserSerializer
 
-LEGACY_CONTEST_ACCESS_FIELDS = {"requires_password", "password"}
 MAX_SUBJECTIVE_ANSWER_TEXT_BYTES = 32 * 1024
 
 
@@ -39,13 +38,20 @@ MAX_SUBJECTIVE_ANSWER_TEXT_BYTES = 32 * 1024
 # Contest Serializers (Updated for new MVP flow)
 # ============================================================================
 
-class ContestListSerializer(serializers.ModelSerializer):
+class _RosterSerializer(serializers.ModelSerializer):
+    participant_count = serializers.SerializerMethodField()
+
+    def get_participant_count(self, obj):
+        """Roster size: student members plus anyone who actually sat it."""
+        return len(roster_user_ids(obj))
+
+
+class ContestListSerializer(_RosterSerializer):
     """
     Serializer for contest list view.
     Returns minimal information for listing contests.
     """
     owner_username = serializers.CharField(source='owner.username', read_only=True, default='')
-    participant_count = serializers.SerializerMethodField()
     attendance_status = serializers.SerializerMethodField()
     bound_classroom_id = serializers.SerializerMethodField()
     
@@ -70,10 +76,6 @@ class ContestListSerializer(serializers.ModelSerializer):
             'created_at',
         ]
     
-    def get_participant_count(self, obj):
-        """Roster size: student members plus anyone who actually sat it."""
-        return len(roster_user_ids(obj))
-
     def get_bound_classroom_id(self, obj) -> str | None:
         # A contest has at most one binding; the list queryset prefetches it.
         return next((str(b.classroom.uuid) for b in obj.classroom_bindings.all()), None)
@@ -87,7 +89,7 @@ class ContestListSerializer(serializers.ModelSerializer):
         return build_attendance_status(obj, participant)
 
 
-class ContestDetailSerializer(serializers.ModelSerializer):
+class ContestDetailSerializer(_RosterSerializer):
     """
     Serializer for contest detail view.
     Includes role-based permissions and full contest information.
@@ -110,7 +112,6 @@ class ContestDetailSerializer(serializers.ModelSerializer):
     submit_reason = serializers.SerializerMethodField()
     exam_status = serializers.SerializerMethodField()
     problems = serializers.SerializerMethodField()
-    participant_count = serializers.SerializerMethodField()
     assigned_student_ids = serializers.SerializerMethodField()
     bound_classroom_id = serializers.SerializerMethodField()
     bound_classroom_name = serializers.SerializerMethodField()
@@ -309,10 +310,6 @@ class ContestDetailSerializer(serializers.ModelSerializer):
         registration = self._get_current_registration(obj)
         return registration.left_at if registration else None
 
-    def get_participant_count(self, obj):
-        """Roster size: student members plus anyone who actually sat it."""
-        return len(roster_user_ids(obj))
-
     def get_assigned_student_ids(self, obj) -> list[int] | None:
         if not obj.restrict_students or not self.get_permissions(obj)["can_edit_contest"]:
             return None
@@ -444,13 +441,9 @@ class ContestCreateUpdateSerializer(serializers.ModelSerializer):
         read_only_fields = ['id', 'schedule_revision']
 
     def to_internal_value(self, data):
-        legacy_errors = {
-            field: "Contest password access was removed. Use attendance_check_enabled."
-            for field in LEGACY_CONTEST_ACCESS_FIELDS
-            if field in data
-        }
-        if legacy_errors:
-            raise serializers.ValidationError(legacy_errors)
+        from apps.contests.services.exam_validation import reject_password_access
+
+        reject_password_access(data)
         return super().to_internal_value(data)
     
     def validate(self, data):
@@ -497,7 +490,7 @@ class ContestCreateUpdateSerializer(serializers.ModelSerializer):
 
         # Old clients may echo the current flag. Never let a stale write undo automatic publication.
         if (data.get("contest_type", getattr(self.instance, "contest_type", "coding")) == "coding"
-                and not getattr(self.instance, "legacy_manual_results", False)):
+                and not getattr(self.instance, "manual_results", False)):
             if ("results_published" in data and target_status != "draft"
                     and data["results_published"] != getattr(self.instance, "results_published", False)):
                 raise serializers.ValidationError({"results_published": "Coding results are automatic."})
@@ -513,7 +506,25 @@ class ContestCreateUpdateSerializer(serializers.ModelSerializer):
 # Contest Problem Serializers
 # ============================================================================
 
-class ContestProblemSerializer(serializers.ModelSerializer):
+class SourceBankMixin:
+    @extend_schema_field(inline_serializer(
+        name="SourceBankInfo",
+        fields={
+            "id": serializers.CharField(),
+            "name": serializers.CharField(),
+        },
+        allow_null=True,
+    ))
+    def get_source_bank(self, obj):
+        if not obj.source_bank_id:
+            return None
+        return {
+            'id': str(obj.source_bank_id),
+            'name': obj.source_bank_name or '',
+        }
+
+
+class ContestProblemSerializer(SourceBankMixin, serializers.ModelSerializer):
     """
     Serializer for coding problems within a contest.
     Reads from ContestQuestionBinding. The ``id`` field is the binding UUID.
@@ -567,31 +578,12 @@ class ContestProblemSerializer(serializers.ModelSerializer):
 
     @extend_schema_field(serializers.CharField())
     def get_title(self, obj):
-        if obj.question_asset_id:
-            try:
-                return obj.question_asset.title
-            except Exception:
-                pass
-        if obj.coding_problem_id:
-            try:
-                return obj.coding_problem.question_asset.title if obj.coding_problem.question_asset_id else None
-            except Exception:
-                pass
-        return None
+        return obj.question_asset.title
 
     @extend_schema_field(serializers.CharField())
     def get_difficulty(self, obj):
-        if obj.question_asset_id:
-            try:
-                return (obj.question_asset.payload or {}).get("difficulty", "medium")
-            except Exception:
-                pass
-        if obj.coding_problem_id:
-            try:
-                return (obj.coding_problem.question_asset.payload or {}).get("difficulty", "medium") if obj.coding_problem.question_asset_id else "medium"
-            except Exception:
-                pass
-        return "medium"
+        payload = obj.question_asset.payload
+        return payload.get("difficulty", "medium") if isinstance(payload, dict) else "medium"
 
     def _submission_summary(self, obj):
         request = self.context.get('request')
@@ -653,22 +645,6 @@ class ContestProblemSerializer(serializers.ModelSerializer):
     @extend_schema_field(serializers.IntegerField())
     def get_max_score(self, obj):
         return obj.score
-
-    @extend_schema_field(inline_serializer(
-        name="SourceBankInfo",
-        fields={
-            "id": serializers.CharField(),
-            "name": serializers.CharField(),
-        },
-        allow_null=True,
-    ))
-    def get_source_bank(self, obj):
-        if not obj.source_bank_id:
-            return None
-        return {
-            'id': str(obj.source_bank_id),
-            'name': obj.source_bank_name or '',
-        }
 
     @extend_schema_field(serializers.CharField())
     def get_binding_id(self, obj):
@@ -738,7 +714,7 @@ class ExamQuestionStudentSerializer(ExamQuestionTranslationMixin, serializers.Mo
         read_only_fields = fields
 
 
-class ExamQuestionSerializer(ExamQuestionTranslationMixin, serializers.ModelSerializer):
+class ExamQuestionSerializer(SourceBankMixin, ExamQuestionTranslationMixin, serializers.ModelSerializer):
     """
     Serializer for paper-style exam questions (admin/teacher).
     """
@@ -799,14 +775,6 @@ class ExamQuestionSerializer(ExamQuestionTranslationMixin, serializers.ModelSeri
         if effective_map and obj.id in effective_map:
             return round(effective_map[obj.id], 2)
         return float(obj.score)
-
-    def get_source_bank(self, obj):
-        if not obj.source_bank_id:
-            return None
-        return {
-            'id': str(obj.source_bank_id),
-            'name': obj.source_bank_name or '',
-        }
 
     def validate_options(self, value):
         if value is None:
@@ -1125,48 +1093,9 @@ class ContestParticipantSerializer(serializers.ModelSerializer):
     def get_live_monitoring_status(self, obj):
         return self._get_live_status()
 
-    @staticmethod
-    def _score_to_float(value):
-        return float(value or 0)
-
     def get_total_score(self, obj):
-        """計算參賽者的實際總分。
-        優先使用 ViewSet 注入的 total_score_annotated 以避免 N+1。
-        """
-        if hasattr(obj, 'total_score_annotated'):
-            return self._score_to_float(obj.total_score_annotated)
-
-        # Fallback (Slow path)
-        if obj.contest.contest_type == 'paper_exam':
-            if obj.pk is None:
-                return 0.0
-            from .services.exam_scoring import ExamScoringService
-            return ExamScoringService(obj.contest).get_participant_totals([obj.pk])[obj.pk]
-
-        from apps.submissions.models import Submission
-        from django.db.models import Max
-        from apps.question_bank.models import ContestQuestionBinding, QuestionAsset
-
-        # Coding contest: best submission score per problem
-        bindings = ContestQuestionBinding.objects.filter(
-            contest=obj.contest,
-            binding_type=QuestionAsset.AssetType.CODING,
-        ).select_related('coding_problem')
-        total = 0
-
-        for binding in bindings:
-            if not binding.coding_problem_id:
-                continue
-            best_submission = Submission.objects.filter(
-                contest=obj.contest,
-                problem=binding.coding_problem,
-                user=obj.user,
-            ).aggregate(max_score=Max('score'))
-
-            if best_submission['max_score']:
-                total += best_submission['max_score']
-
-        return total
+        # The participants endpoint computes totals for the entire roster in one pass.
+        return float(obj.total_score_annotated or 0)
 
     def get_display_name(self, obj):
         profile = getattr(obj.user, 'profile', None)

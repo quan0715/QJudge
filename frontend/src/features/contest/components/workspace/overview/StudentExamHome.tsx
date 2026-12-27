@@ -6,7 +6,7 @@ import { OriginalButton } from "@/shared/ui/questionLanguage/OriginalButton";
 import { useQuestionLanguage } from "@/shared/ui/questionLanguage/useQuestionLanguage";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowRight, Download } from "@carbon/icons-react";
+import { ArrowRight, Download } from "@popcornt/ui";
 import type { ContestDetail } from "@/core/entities/contest.entity";
 import { Button, TextLink } from "@/shared/ui/kit";
 import MarkdownRenderer from "@/shared/ui/markdown/MarkdownRenderer";

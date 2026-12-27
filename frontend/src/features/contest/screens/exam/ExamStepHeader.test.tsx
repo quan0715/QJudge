@@ -1,7 +1,8 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { expect, it, vi } from "vitest";
 import type { ContestDetail } from "@/core/entities/contest.entity";
+import type { ExamStep } from "../../domain/examLifecycle";
 import { ExamStepHeader } from "./ExamStepHeader";
 
 vi.mock("react-i18next", async () => {
@@ -13,9 +14,7 @@ vi.mock("react-i18next", async () => {
 });
 
 const contest = { id: "e", name: "期中考", status: "published" } as unknown as ContestDetail;
-const requestStep = vi.fn();
-function renderHeader(step: "compose" | "publish" | "proctor" | "grade" | "results") {
-  requestStep.mockClear();
+function renderHeader(step: ExamStep) {
   return render(
     <MemoryRouter>
       <ExamStepHeader contest={contest} step={step} actions={<button>匯出</button>} />

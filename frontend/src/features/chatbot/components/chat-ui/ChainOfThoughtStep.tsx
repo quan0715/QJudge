@@ -3,7 +3,8 @@ import { Checkmark, Warning, InProgress } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import type { CopilotToolPart } from "@copilot";
 import { formatJson, formatToolName } from "./chainOfThoughtFormat";
-import { StepShell, useDockedSteps } from "./StepShell";
+import { StepShell } from "./StepShell";
+import { useDockedSteps } from "./useDockedSteps";
 import styles from "./ChainOfThought.module.scss";
 
 export function StepStatusIcon({ step }: { step: CopilotToolPart }) {

@@ -1,7 +1,7 @@
 import { Avatar, VisualPicker, avatarCharacters } from "@popcornt/ui";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "@/shared/ui/theme/ThemeContext";
-import { avatarPreset } from "./Avatar";
+import { avatarPreset } from "./avatarPreset";
 import styles from "./PortraitPicker.module.scss";
 
 const first: (typeof avatarCharacters)[number][] = ["sprout", "lunar", "dog", "whale", "pudding"];

@@ -1,3 +1,5 @@
+import type { ContestDetail } from "@/core/entities/contest.entity";
+import type { DeviceMonitoringPlan } from "../../domain/anticheatModulePolicy";
 import type React from "react";
 import type { TFunction } from "i18next";
 import {
@@ -56,6 +58,7 @@ export interface PrecheckObservation {
 }
 
 export interface PreflightValidationResult {
+  checkedAt: number;
   failure: PreflightValidationFailure | null;
   observation: PrecheckObservation;
 }
@@ -117,42 +120,67 @@ export const inspectDisplays = async (t: TranslateFn) => {
   return null;
 };
 
-export const createEligibilityChecks = (
-  t: TranslateFn,
-  options?: { requireAttendance?: boolean },
-): CheckItem[] => [
-  { id: "participation", label: t("precheck.eligibility.participation"), status: "pending" },
-  { id: "submitted", label: t("precheck.eligibility.submission"), status: "pending" },
-  ...(options?.requireAttendance
-    ? [{ id: "attendance", label: t("precheck.eligibility.attendance", "考試簽到"), status: "pending" as const }]
-    : []),
-];
+type Eligibility = Pick<ContestDetail, "examStatus" | "allowMultipleJoins" | "attendanceCheckEnabled" | "attendancePatrol"> & {
+  attendanceStatus?: Pick<NonNullable<ContestDetail["attendanceStatus"]>, "attendanceRequired" | "checkInStatus">;
+};
 
-export interface EnvironmentCheckFilter {
-  requireScreenShare: boolean;
-  requireSingleMonitor: boolean;
-  enableWebcam: boolean;
+export function eligibilityChecks(t: TranslateFn, contest: Eligibility, preview: boolean): CheckItem[] {
+  const participating = preview || !!contest.examStatus;
+  const submitted = !preview && contest.examStatus === "submitted";
+  const checks: CheckItem[] = [
+    {
+      id: "participation",
+      label: t("precheck.eligibility.participation"),
+      status: participating ? "pass" : "fail",
+      detail: t(participating ? "precheck.eligibility.status.passed" : "precheck.eligibility.status.failed"),
+    },
+    {
+      id: "submitted",
+      label: t("precheck.eligibility.submission"),
+      status: submitted && !contest.allowMultipleJoins ? "fail" : "pass",
+      detail: !submitted ? t("precheck.eligibility.status.noSubmission")
+        : contest.allowMultipleJoins ? t("precheck.eligibility.status.submittedAllowed")
+        : t("precheck.eligibility.status.submittedDenied"),
+    },
+  ];
+  const attendance = contest.attendanceStatus;
+  const required = preview
+    ? !contest.attendancePatrol && (contest.attendanceCheckEnabled || attendance?.attendanceRequired)
+    : attendance?.attendanceRequired;
+  if (required) {
+    const ready = preview || attendance?.checkInStatus === "photo_confirmed" || attendance?.checkInStatus === "teacher_assisted";
+    checks.push({
+      id: "attendance",
+      label: t("precheck.eligibility.attendance", "考試簽到"),
+      status: ready ? "pass" : "fail",
+      detail: ready ? t("precheck.eligibility.status.attendancePassed", "已完成考試簽到。")
+        : t("precheck.eligibility.status.attendanceRequired", "請先在競賽主頁完成簽到。"),
+    });
+  }
+  return checks;
 }
+
+type PrecheckRequirements = DeviceMonitoringPlan["precheck"];
 
 export const createEnvironmentChecks = (
   t: TranslateFn,
-  filter?: EnvironmentCheckFilter
+  filter: PrecheckRequirements
 ): CheckItem[] => {
   const checks: CheckItem[] = [
     { id: "graphics", label: t("precheck.environment.checks.graphics"), status: "pending" },
   ];
-  if (!filter || filter.requireSingleMonitor) {
+  if (filter.requireSingleMonitor) {
     checks.push(
       { id: "singleMonitor", label: t("precheck.environment.checks.monitor"), status: "pending" },
     );
   }
   checks.push({ id: "interaction", label: t("precheck.environment.checks.interaction"), status: "pending" });
-  if (!filter || filter.requireScreenShare) {
+  if (filter.requireScreenShare) {
     checks.push(
       { id: "shareScreen", label: t("precheck.environment.checks.sharing"), status: "pending" },
     );
   }
-  if (!filter || filter.enableWebcam) {
+  if (filter.requireWebcam) {
     checks.push({ id: "webcam", label: t("precheck.environment.checks.webcam", "Webcam"), status: "pending" });
   }
   checks.push({ id: "fullscreen", label: t("precheck.environment.checks.fullscreen"), status: "pending" });
@@ -316,22 +344,12 @@ export const applyPreflightFailureToEnvChecks = (
 
 export const runStartPreflightValidation = async (
   t: TranslateFn,
-  options: {
-    requireScreenShare: boolean;
-    requireSingleMonitor: boolean;
-    requireWebcam: boolean;
-    enableWebcam?: boolean;
-  }
+  { requireScreenShare, requireSingleMonitor, requireWebcam }: PrecheckRequirements,
 ): Promise<PreflightValidationResult> => {
-  const {
-    requireScreenShare,
-    requireSingleMonitor,
-    requireWebcam,
-    enableWebcam,
-  } = options;
   const observation: PrecheckObservation = { fullscreen: isExamFullscreen() };
   const fail = (failure: PreflightValidationFailure): PreflightValidationResult => ({
     failure,
+    checkedAt: Date.now(),
     observation,
   });
 
@@ -387,7 +405,7 @@ export const runStartPreflightValidation = async (
     }
   }
 
-  if (requireWebcam || enableWebcam) {
+  if (requireWebcam) {
     const handoffWebcam = peekPrecheckWebcamHandoff();
     const webcamHealthy = isStreamHealthy(handoffWebcam);
     observation.webcam_granted = webcamHealthy;
@@ -408,16 +426,11 @@ export const runStartPreflightValidation = async (
     });
   }
 
-  return { failure: null, observation };
+  return { failure: null, observation, checkedAt: Date.now() };
 };
 
-interface RunEnvChecksOptions {
+interface RunEnvChecksOptions extends PrecheckRequirements {
   t: TranslateFn;
-  envTestRunning: boolean;
-  requireScreenShare: boolean;
-  requireSingleMonitor: boolean;
-  requireWebcam: boolean;
-  enableWebcam: boolean;
   checkId: string;
   requestMonitorScreenShare: () => Promise<{
     granted: boolean;
@@ -429,48 +442,29 @@ interface RunEnvChecksOptions {
     detail: string;
   }>;
   lastInteractionAt: number;
-  setStartGuardError: React.Dispatch<React.SetStateAction<string | null>>;
   setEnvChecks: React.Dispatch<React.SetStateAction<CheckItem[]>>;
   setEnvTestRunning: React.Dispatch<React.SetStateAction<boolean>>;
 }
 
 export const runEnvChecks = async ({
   t,
-  envTestRunning,
   requireScreenShare,
   requireSingleMonitor,
   requireWebcam,
-  enableWebcam,
   checkId,
   requestMonitorScreenShare,
   requestWebcamCapture,
   lastInteractionAt,
-  setStartGuardError,
   setEnvChecks,
   setEnvTestRunning,
 }: RunEnvChecksOptions) => {
-  if (envTestRunning) return;
-  setStartGuardError(null);
   setEnvTestRunning(true);
 
-
-  const runningAt = new Map<string, number>();
-  const markRunning = (id: string, detail?: string) => {
-    runningAt.set(id, Date.now());
-    updateCheck(setEnvChecks, id, "running", detail);
-  };
-  const finalizeCheck = async (
-    id: string,
-    status: Exclude<CheckStatus, "pending" | "running">,
-    detail?: string
-  ) => {
-    const startedAt = runningAt.get(id);
-    if (startedAt) {
-      const elapsed = Date.now() - startedAt;
-      const remain = PRECHECK_MIN_RUNNING_MS - elapsed;
-      if (remain > 0) await sleep(remain);
-    }
-    runningAt.delete(id);
+  const startedAt = Date.now();
+  const markRunning = (id: string, detail: string) => updateCheck(setEnvChecks, id, "running", detail);
+  const finalizeCheck = async (id: string, status: "pass" | "fail", detail?: string) => {
+    const remaining = PRECHECK_MIN_RUNNING_MS - (Date.now() - startedAt);
+    if (remaining > 0) await sleep(remaining);
     updateCheck(setEnvChecks, id, status, detail);
   };
   const markBlocked = (id: string, detail: string) => {
@@ -491,7 +485,7 @@ export const runEnvChecks = async ({
     if (requireScreenShare) {
       markBlocked("shareScreen", depMsg);
     }
-    if (enableWebcam) {
+    if (requireWebcam) {
       markBlocked("webcam", depMsg);
     }
     markBlocked("fullscreen", depMsg);
@@ -561,7 +555,7 @@ export const runEnvChecks = async ({
     if (checkId === "webcam") {
       markRunning("webcam", t("precheck.environment.checks.webcam", "Webcam"));
       const webcamResult = await requestWebcamCapture();
-      if (!webcamResult.granted && requireWebcam) {
+      if (!webcamResult.granted) {
         await finalizeCheck("webcam", "fail", webcamResult.detail);
         const depMsg = t("precheck.environment.errors.dependencyPrefix", {
           name: t("precheck.environment.checks.webcam", "Webcam"),
@@ -570,15 +564,7 @@ export const runEnvChecks = async ({
         clearPrecheckWebcamHandoff(true);
         return;
       }
-      if (!webcamResult.granted) {
-        await finalizeCheck(
-          "webcam",
-          "pass",
-          t("precheck.environment.status.optionalSkipped", "Webcam 未啟用（可選）")
-        );
-      } else {
-        await finalizeCheck("webcam", "pass");
-      }
+      await finalizeCheck("webcam", "pass");
     }
 
     if (checkId === "fullscreen") {

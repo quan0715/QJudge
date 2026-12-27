@@ -2,7 +2,7 @@ import { EditorReady } from "./EditorReady";
 import React, { useRef, useCallback, useEffect } from "react";
 import Editor, { type EditorProps, type OnMount } from "@monaco-editor/react";
 import type * as Monaco from "monaco-editor";
-import { editorFontFamily, useEditorTheme } from "./useEditorTheme";
+import { editorBackground, editorFontFamily, useEditorTheme } from "./useEditorTheme";
 
 export interface QJudgeEditorProps extends Omit<EditorProps, "onChange" | "theme"> {
   onChange?: (value: string) => void;
@@ -143,7 +143,7 @@ export const QJudgeEditor: React.FC<QJudgeEditorProps> = ({
                 { token: "operator", foreground: "F5F5F5" },
               ],
               colors: {
-                "editor.background": "#0D1117",
+                "editor.background": editorBackground.dark,
                 "editor.foreground": "#E6EDF3",
                 "editorLineNumber.foreground": "#6E7681",
                 "editorLineNumber.activeForeground": "#FFFFFF",

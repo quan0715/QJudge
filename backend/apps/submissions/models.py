@@ -14,6 +14,7 @@ class Submission(models.Model):
     Code submission model.
     """
     UNFINISHED_STATUSES = ("pending", "judging")
+    NON_SCORING_STATUSES = ("SE", *UNFINISHED_STATUSES)
     STATUS_CHOICES = [
         ('pending', 'Pending'),
         ('judging', 'Judging'),

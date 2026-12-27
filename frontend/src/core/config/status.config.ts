@@ -5,6 +5,11 @@ export interface StatusConfig {
   labelKey: string;
 }
 
+/** Only these two submission states need another judge result. */
+export function isSubmissionInProgress(status: string | null | undefined): status is "pending" | "judging" {
+  return status === "pending" || status === "judging";
+}
+
 /** How often a pending or judging submission is re-fetched. */
 export const SUBMISSION_POLL_INTERVAL_MS = 2000;
 

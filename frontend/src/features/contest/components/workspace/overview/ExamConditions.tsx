@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Locked, Screen, Video } from "@popcornt/ui";
-import { Maximize, Timer, Unlocked, VideoOff } from "@carbon/icons-react";
+import { FitToScreen, Locked, Screen, Timer, Unlocked, Video, VideoOff } from "@popcornt/ui";
 import { StatusIndicator } from "@/shared/ui/kit";
 import type { ContestDetail } from "@/core/entities/contest.entity";
 import type { examOverview } from "../../../domain/examOverview";
@@ -25,7 +24,7 @@ export function ExamConditions({ contest, status, overview, className }: {
     [
       t("workspace.overview.conditions.fullscreen", "全螢幕作答"),
       fullscreen
-        ? <StatusIndicator icon={Maximize} tone="warning">{t("workspace.overview.conditions.required", "必須使用")}</StatusIndicator>
+        ? <StatusIndicator icon={FitToScreen} tone="warning">{t("workspace.overview.conditions.required", "必須使用")}</StatusIndicator>
         : <StatusIndicator icon={Screen} tone="success">{t("workspace.overview.conditions.optional", "不強制")}</StatusIndicator>,
     ],
     [

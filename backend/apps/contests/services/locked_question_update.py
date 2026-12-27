@@ -4,7 +4,6 @@ from __future__ import annotations
 import json
 from typing import Literal
 
-from django.core.cache import cache
 from django.db import transaction
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError as DRFValidationError
@@ -16,17 +15,14 @@ from apps.contests.models import (
     ExamQuestionType,
 )
 
+from .exam_answer_dashboard import invalidate_question_detail
 from .grade_history import grade_values, record_changes
 from .question_edit_lock import ContestQuestionEditLocked
+from .question_kinds import OBJECTIVE_QUESTION_TYPES
 
 ExistingGradesAction = Literal["regrade", "keep", "mark_pending"]
 
 WORDING_FIELDS = frozenset({"prompt", "options"})
-OBJECTIVE_QUESTION_TYPES = frozenset({
-    ExamQuestionType.TRUE_FALSE,
-    ExamQuestionType.SINGLE_CHOICE,
-    ExamQuestionType.MULTIPLE_CHOICE,
-})
 OBJECTIVE_REGRADING_FIELDS = frozenset({"correct_answer", "score"})
 SUBJECTIVE_REVIEW_FIELDS = frozenset({
     "correct_answer",
@@ -166,6 +162,5 @@ def apply_locked_question_update(
         contest.results_published = False
         contest.save(update_fields=["results_published", "updated_at"])
 
-    cache_key = f"contest:{contest.id}:exam_question_detail:{locked_question.id}:v2"
-    transaction.on_commit(lambda: cache.delete(cache_key))
+    invalidate_question_detail(contest.id, locked_question.id)
     return locked_question

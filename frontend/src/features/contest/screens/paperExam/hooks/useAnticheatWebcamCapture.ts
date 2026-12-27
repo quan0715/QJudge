@@ -1,3 +1,4 @@
+import { useCaptureStream } from "./useCaptureStream";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   getExamCaptureSessionId,
@@ -46,62 +47,42 @@ export const useAnticheatWebcamCapture = ({
     setExamCaptureSessionId(contestId, created);
     return created;
   });
-  const streamRef = useRef<MediaStream | null>(null);
-  const [stream, setStream] = useState<MediaStream | null>(null);
-  const streamWasLiveRef = useRef(false);
+  const { stream, streamActive, source } = useCaptureStream();
   const initialExpectationCheckedRef = useRef(false);
   const prevMonitorRef = useRef(monitorStream);
-  const [streamActive, setStreamActive] = useState(false);
   const onWebcamLostRef = useRef(onWebcamLost);
 
   useEffect(() => {
     onWebcamLostRef.current = onWebcamLost;
   }, [onWebcamLost]);
 
-  const updateStream = useCallback((nextStream: MediaStream | null) => {
-    streamRef.current = nextStream;
-    setStream(nextStream);
-  }, []);
-
-  const stopStream = useCallback(() => {
-    const stream = streamRef.current;
-    updateStream(null);
-    if (stream) {
-      stream.getTracks().forEach((track) => track.stop());
-    }
-    return !!stream;
-  }, [updateStream]);
-
   const handleDetectedWebcamLoss = useCallback(() => {
-    streamWasLiveRef.current = false;
-    setStreamActive(false);
+    source.lost();
     onWebcamLostRef.current?.();
-  }, []);
+  }, [source]);
 
   const acceptOrRejectStream = useCallback((stream: MediaStream): MediaStream | null => {
     const track = getPrimaryVideoTrack(stream);
     track?.addEventListener("ended", () => {
-      if (streamRef.current === stream) {
-        updateStream(null);
+      if (source.read().stream === stream) {
+        source.update(null);
         handleDetectedWebcamLoss();
       }
     });
     if (isStreamHealthy(stream)) {
-      updateStream(stream);
-      streamWasLiveRef.current = true;
-      setStreamActive(true);
+      source.update(stream);
       return stream;
     }
     stream.getTracks().forEach((t) => t.stop());
     return null;
-  }, [handleDetectedWebcamLoss, updateStream]);
+  }, [handleDetectedWebcamLoss, source]);
 
   const acquireStream = useCallback(async (): Promise<MediaStream | null> => {
-    const currentStream = streamRef.current;
+    const currentStream = source.read().stream;
     if (currentStream && isStreamHealthy(currentStream)) {
       return currentStream;
     }
-    stopStream();
+    source.stop();
 
     const handoff = consumePrecheckWebcamHandoff() ?? consumeRuntimeWebcamHandoff();
     if (handoff?.active) {
@@ -116,15 +97,13 @@ export const useAnticheatWebcamCapture = ({
     } catch {
       return null;
     }
-  }, [autoAcquireOnStart, acceptOrRejectStream, stopStream]);
+  }, [autoAcquireOnStart, acceptOrRejectStream, source]);
 
   const forceStopCapture = useCallback(() => {
-    stopStream();
-    streamWasLiveRef.current = false;
-    setStreamActive(false);
+    source.stop();
     clearPrecheckWebcamHandoff(true);
     clearRuntimeWebcamHandoff(true);
-  }, [stopStream]);
+  }, [source]);
 
   useEffect(() => {
     const wasMonitoring = prevMonitorRef.current;
@@ -137,13 +116,13 @@ export const useAnticheatWebcamCapture = ({
   useEffect(() => {
     if (!monitorStream) return;
     const timer = setInterval(() => {
-      const alive = isStreamHealthy(streamRef.current);
-      if (streamWasLiveRef.current && !alive) {
+      const alive = isStreamHealthy(source.read().stream);
+      if (source.read().streamActive && !alive) {
         handleDetectedWebcamLoss();
       }
     }, 2000);
     return () => clearInterval(timer);
-  }, [enabled, handleDetectedWebcamLoss, monitorStream]);
+  }, [enabled, handleDetectedWebcamLoss, monitorStream, source]);
 
   useEffect(() => {
     if (!monitorStream) {
@@ -156,14 +135,14 @@ export const useAnticheatWebcamCapture = ({
     void (async () => {
       const stream = await acquireStream();
       if (!alive) return;
-      if (!stream && expectInitialStream && !streamWasLiveRef.current) {
+      if (!stream && expectInitialStream && !source.read().streamActive) {
         handleDetectedWebcamLoss();
       }
     })();
     return () => {
       alive = false;
     };
-  }, [acquireStream, expectInitialStream, handleDetectedWebcamLoss, monitorStream]);
+  }, [acquireStream, expectInitialStream, handleDetectedWebcamLoss, monitorStream, source]);
 
   useEffect(
     () => () => {
@@ -171,10 +150,9 @@ export const useAnticheatWebcamCapture = ({
       const shouldPreserveStream =
         preserveStreamOnUnmount && phase !== "TERMINATING" && phase !== "TERMINAL";
       if (shouldPreserveStream) {
-        const stream = streamRef.current;
+        const stream = source.read().stream;
         if (stream?.active) {
-          updateStream(null);
-          setStreamActive(false);
+          source.update(null);
           setRuntimeWebcamHandoff(stream);
           clearPrecheckWebcamHandoff(true);
           return;
@@ -182,7 +160,7 @@ export const useAnticheatWebcamCapture = ({
       }
       forceStopCapture();
     },
-    [contestId, forceStopCapture, preserveStreamOnUnmount, updateStream]
+    [contestId, forceStopCapture, preserveStreamOnUnmount, source]
   );
 
   return {

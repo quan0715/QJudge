@@ -1,3 +1,4 @@
+import { mapResourceList, readResource, type ResourceList } from "../utils/resource.client";
 import { httpClient, requestJson } from "@/infrastructure/api/http.client";
 import { buildQuery } from "@/infrastructure/api/utils/buildQuery.client";
 import type { SubmissionDetail } from "@/core/entities/submission.entity";
@@ -37,32 +38,18 @@ function submissionRepository(base: string) {
   ): Promise<GetSubmissionsResult> => {
     const query = buildQuery(params as Record<string, unknown>);
 
-    const data = await requestJson<{ results?: SubmissionDto[]; count?: number } | SubmissionDto[]>(
+    const data = await requestJson<ResourceList<SubmissionDto>>(
       httpClient.get(`${base}${query}`),
       "Failed to fetch submissions"
     );
 
-    const results = Array.isArray(data) ? data : data.results || [];
-    const count = !Array.isArray(data) && data.count != null ? data.count : results.length;
-
-    return {
-      results: results.map(mapSubmissionDto),
-      count,
-    };
+    return mapResourceList(data, mapSubmissionDto);
   };
 
   const getSubmission = async (id: string): Promise<SubmissionDetail> => {
     const res = await httpClient.get(`${base}${id}/`);
 
-    if (!res.ok) {
-      if (res.status === 403) {
-        throw new Error("Permission denied");
-      }
-      const errorData = await res.json().catch(() => null);
-      throw new Error(errorData?.detail || "Failed to fetch submission");
-    }
-
-    const data = await res.json() as SubmissionDetailDto;
+    const data = await readResource<SubmissionDetailDto>(res, "Permission denied", "Failed to fetch submission");
     return mapSubmissionDetailDto(data);
   };
 

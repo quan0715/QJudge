@@ -40,7 +40,14 @@ function ProgressRing({ title, total, done, caption, parts, onOpen }: {
   parts: { key: string; label: string; count: number; tone: StatusTone }[];
   onOpen?: () => void;
 }) {
+  const arcs = [];
   let offset = 0;
+  for (const part of parts) {
+    if (part.count <= 0 || !total) continue;
+    const dash = (part.count / total) * CIRCUMFERENCE;
+    arcs.push({ ...part, dash, offset });
+    offset += dash;
+  }
   const share = total ? Math.round((done / total) * 100) : 0;
   return (
     <div className={styles.chartCell}>
@@ -51,16 +58,11 @@ function ProgressRing({ title, total, done, caption, parts, onOpen }: {
         <div className={styles.donutRing}>
           <svg viewBox={`0 0 ${RING} ${RING}`} className={styles.donut} role="img" aria-label={title}>
             <circle cx={RING / 2} cy={RING / 2} r={RADIUS} className={styles.donutTrack} />
-            {parts.filter((part) => part.count > 0).map((part) => {
-              const dash = (part.count / total) * CIRCUMFERENCE;
-              const arc = (
-                <circle key={part.key} cx={RING / 2} cy={RING / 2} r={RADIUS} className={styles.donutArc}
-                  data-status-tone={part.tone} strokeDasharray={`${dash} ${CIRCUMFERENCE}`} strokeDashoffset={-offset}
+            {arcs.map(({ key, tone, dash, offset }) => (
+                <circle key={key} cx={RING / 2} cy={RING / 2} r={RADIUS} className={styles.donutArc}
+                  data-status-tone={tone} strokeDasharray={`${dash} ${CIRCUMFERENCE}`} strokeDashoffset={-offset}
                   transform={`rotate(-90 ${RING / 2} ${RING / 2})`} />
-              );
-              offset += dash;
-              return arc;
-            })}
+            ))}
           </svg>
           <div className={styles.donutFigure}>
             <span className={styles.donutValue}>{share}%</span>

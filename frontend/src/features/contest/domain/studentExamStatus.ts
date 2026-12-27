@@ -1,3 +1,4 @@
+import { isSubmissionInProgress } from "@/core/config/status.config";
 import { candidateEnd } from "./individualTiming";
 
 /**
@@ -67,7 +68,7 @@ const tookPart = (contest: StudentContestTarget) =>
 
 export const isIndividualJudging = (contest: StudentContestTarget) =>
   !!contest.individualDurationMinutes && contest.examStatus === "submitted" &&
-  !!contest.problems?.some(({ userStatus }) => userStatus === "pending" || userStatus === "judging");
+  !!contest.problems?.some(({ userStatus }) => isSubmissionInProgress(userStatus));
 
 export const studentScoreReady = (contest: StudentContestTarget) =>
   contest.individualDurationMinutes

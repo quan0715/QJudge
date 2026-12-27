@@ -1,5 +1,6 @@
 import { DomainEditor } from "@/features/contest/components/assessmentDomains/DomainEditor";
 import {
+  type ReactNode,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -18,6 +19,7 @@ import type {
 } from "@/infrastructure/api/repositories";
 import {
   ALLOWED_TYPE_SWITCHES,
+  buildPayload,
   isChoiceType,
   toFormState,
 } from "@/features/contest/components/admin/examEditor/examQuestionFormModel";
@@ -47,12 +49,17 @@ export interface WorkbenchQuestionEditorProps {
   locked: boolean;
   prevLabel?: string;
   nextLabel?: string;
-  onNavigate(direction: "prev" | "next"): void;
-  actions: WorkbenchEditActions;
+  onNavigate?(direction: "prev" | "next"): void;
+  actions: Pick<WorkbenchEditActions, "saveQuestion" | "duplicate" | "remove"> &
+    Partial<Pick<WorkbenchEditActions, "confirmDiscard" | "saveToBank">>;
+  bank?: {
+    preview: (payload: ExamQuestionUpsertPayload) => ReactNode;
+    close: ReactNode;
+  };
   saveStatus: ToolbarSaveStatus;
   answerCounts?: { total: number; graded: number } | null;
   highlightField?: "answer" | "prompt" | "options";
-  registerFlush?: (flush: (() => Promise<void>) | null) => void;
+  registerFlush?: (flush: (() => Promise<void>) | null, discard?: () => void) => void;
   /** Child questions: the group to go back to. */
   backLabel?: string;
   onBack?: () => void;
@@ -67,6 +74,7 @@ export function WorkbenchQuestionEditor({
   nextLabel,
   onNavigate,
   actions,
+  bank,
   saveStatus,
   registerFlush,
   answerCounts,
@@ -91,7 +99,7 @@ export function WorkbenchQuestionEditor({
   const [manualSaving, setManualSaving] = useState(false);
   const draft = useQuestionDraft(question, {
     autosave: !locked,
-    requireScore: true,
+    requireScore: !bank,
     save,
   });
   const { form, setForm } = draft;
@@ -101,13 +109,14 @@ export function WorkbenchQuestionEditor({
   });
   useEffect(() => {
     const leaveLocked = async () => {
-      if (dirtyRef.current && !(await actions.confirmDiscard())) {
+      if (dirtyRef.current && !(await actions.confirmDiscard?.())) {
         throw new Error("Unsaved locked changes kept");
       }
     };
-    registerFlush?.(locked ? leaveLocked : draft.flush);
+    if (bank) registerFlush?.(draft.flush, draft.discard);
+    else registerFlush?.(locked ? leaveLocked : draft.flush);
     return () => registerFlush?.(null);
-  }, [draft.flush, locked, registerFlush, actions]);
+  }, [draft.flush, draft.discard, locked, registerFlush, actions, bank]);
 
   const switchType = (type: ExamQuestionType) =>
     setForm((p) => ({
@@ -445,8 +454,8 @@ export function WorkbenchQuestionEditor({
         />
   ) : null;
   const navigate = (direction: "prev" | "next") => {
-    if (locked) onNavigate(direction);
-    else void draft.flush().then(() => onNavigate(direction)).catch(() => {});
+    if (locked) onNavigate?.(direction);
+    else void draft.flush().then(() => onNavigate?.(direction)).catch(() => {});
   };
 
   const choice = isChoiceType(form.questionType);
@@ -455,10 +464,11 @@ export function WorkbenchQuestionEditor({
       label={label}
       typeControl={typeControl}
       status={status}
-      onSaveToBank={() => actions.saveToBank(question)}
+      trailingAction={bank?.close}
+      onSaveToBank={actions.saveToBank ? () => actions.saveToBank?.(question) : undefined}
       onDuplicate={() => void actions.duplicate(question.id)}
       onDelete={() => void actions.remove(question.id)}
-      score={score}
+      score={bank ? undefined : score}
       tabs={[
         ...(contestId ? [{ id: "domains" as const, content: <DomainEditor key={question.id} contestId={contestId} questionId={question.id} /> }] : []),
         {
@@ -466,12 +476,15 @@ export function WorkbenchQuestionEditor({
           content: (
             <>
               {promptSection}
-              {choice && answerSection}
+              {(choice || bank) && answerSection}
             </>
           ),
         },
-        ...(translations ? [{ id: "translation" as const, content: <QuestionTranslationTab key={question.id} questionId={question.id} /> }] : []),
-        {
+        ...(!bank && translations ? [{ id: "translation" as const, content: <QuestionTranslationTab key={question.id} questionId={question.id} /> }] : []),
+        bank ? {
+          id: "preview",
+          content: bank.preview(buildPayload(form, false)),
+        } : {
           id: "grading",
           content: (
             <>
@@ -486,7 +499,7 @@ export function WorkbenchQuestionEditor({
       onBack={onBack}
       prevLabel={prevLabel}
       nextLabel={nextLabel}
-      onNavigate={navigate}
+      onNavigate={onNavigate ? navigate : undefined}
     />
   );
 }

@@ -1,13 +1,11 @@
 import { useQuestionTypeLabel } from "@/shared/ui/questionType";
 import React from "react";
-import { ClickableTile } from "@carbon/react";
 import { Tag } from "@/shared/ui/kit";
-import { Download, EventSchedule } from "@carbon/icons-react";
+import { Download, CalendarIcon } from "@popcornt/ui";
 import { useTranslation } from "react-i18next";
 import type { BankQuestion, QuestionBank } from "@/core/entities/question-bank.entity";
 import { AcrBadge } from "@/shared/ui/tag";
 import { getQuestionVisualFromBankQuestion, type QuestionVisualTone } from "@/shared/ui/questionVisual";
-import { getQuestionTypeLabel } from "@/features/contest/constants/examLabels";
 import {
   buildQuestionPreviewMeta,
   formatDownloadCount,
@@ -65,18 +63,16 @@ export const QuestionBankPreviewCard: React.FC<QuestionBankPreviewCardProps> = (
   const difficultyKey = DIFFICULTY_LABEL_KEY[difficulty] || DIFFICULTY_LABEL_KEY.medium;
   const questionTypeLabel =
     question.questionType === "exam"
-      ? getQuestionTypeLabel(resolveExamQuestionType(question))
+      ? questionKindLabel(resolveExamQuestionType(question))
       : questionKindLabel("coding");
 
   const iconClass = iconVariant === "colored" && tone ? ICON_TONE_CLASS[tone] : undefined;
 
   return (
-    <ClickableTile
-      onClick={onClick}
+    <article
       className={[
         styles.card,
         selected ? styles.cardSelected : "",
-        showSelection ? styles.cardSelectable : "",
         className || "",
       ]
         .filter(Boolean)
@@ -93,7 +89,16 @@ export const QuestionBankPreviewCard: React.FC<QuestionBankPreviewCardProps> = (
         </div>
 
         <h4 className={styles.title} title={displayTitle}>
-          {displayTitle}
+          {onClick ? (
+            <button
+              type="button"
+              className={styles.open}
+              onClick={onClick}
+              aria-pressed={showSelection ? selected : undefined}
+            >
+              {displayTitle}
+            </button>
+          ) : displayTitle}
         </h4>
 
         <div className={styles.bottomRow}>
@@ -119,7 +124,7 @@ export const QuestionBankPreviewCard: React.FC<QuestionBankPreviewCardProps> = (
                 className={styles.contestUsage}
                 title={question.contestUsages.map((u) => u.contestName).join(", ")}
               >
-                <EventSchedule size={12} />
+                <CalendarIcon size={12} />
                 {t("questionBank.usedInContests", "{{count}} 場考試", {
                   count: question.contestUsages.length,
                 })}
@@ -140,7 +145,7 @@ export const QuestionBankPreviewCard: React.FC<QuestionBankPreviewCardProps> = (
           </p>
         ) : null}
       </div>
-    </ClickableTile>
+    </article>
   );
 };
 

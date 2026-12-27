@@ -1,7 +1,7 @@
 import { useQuestionTypeLabel, type QuestionKind } from "@/shared/ui/questionType";
 import { useEffect, useMemo, useState } from "react";
-import { Button, Modal } from "@carbon/react";
-import { Spinner, Tag } from "@/shared/ui/kit";
+import { BankFormDialog } from "./BankFormDialog";
+import { Button, Choice, Spinner, Tag } from "@/shared/ui/kit";
 import { useTranslation } from "react-i18next";
 import { useToast } from "@/shared/contexts";
 import type { BankCategory, QuestionInboxItem } from "@/core/entities/question-bank.entity";
@@ -44,6 +44,7 @@ export const ImportInboxModal = ({
   const { showToast } = useToast();
 
   const [items, setItems] = useState<QuestionInboxItem[]>([]);
+  const [loadError, setLoadError] = useState(false);
   const [loading, setLoading] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [ingesting, setIngesting] = useState(false);
@@ -53,6 +54,9 @@ export const ImportInboxModal = ({
     let cancelled = false;
     const fetch = async () => {
       setLoading(true);
+      setLoadError(false);
+      setItems([]);
+      setSelected(new Set());
       try {
         const summary = await listInbox(bankCategory);
         const rows = bankCategory === "coding" ? summary.coding : summary.exam;
@@ -60,6 +64,8 @@ export const ImportInboxModal = ({
           setItems(rows);
           setSelected(new Set());
         }
+      } catch {
+        if (!cancelled) setLoadError(true);
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -112,11 +118,11 @@ export const ImportInboxModal = ({
       });
       onIngested();
       onClose();
-    } catch (err: any) {
+    } catch (err: unknown) {
       showToast({
         kind: "error",
         title: t("message.error"),
-        subtitle: err?.message || t("message.error"),
+        subtitle: err instanceof Error ? err.message : t("message.error"),
       });
     } finally {
       setIngesting(false);
@@ -124,21 +130,23 @@ export const ImportInboxModal = ({
   };
 
   return (
-    <Modal
+    <BankFormDialog
       open={open}
-      modalHeading={t("questionBank.importFromInbox", "匯入草稿")}
-      primaryButtonText={
+      title={t("questionBank.importFromInbox", "匯入草稿")}
+      confirmLabel={
         ingesting
           ? t("questionBank.inbox.ingesting", "收編中...")
           : `${t("questionBank.inbox.moveTo", "收錄到題庫")} (${selected.size})`
       }
-      secondaryButtonText={t("common:button.cancel")}
-      onRequestClose={onClose}
-      onRequestSubmit={() => void handleIngest()}
-      primaryButtonDisabled={selected.size === 0 || ingesting}
+      onClose={onClose}
+      onSubmit={() => void handleIngest()}
+      pending={ingesting}
+      disabled={loading || selected.size === 0}
       size="md"
     >
-      {loading ? (
+      {loadError ? (
+        <p role="alert">{t("message.error")}</p>
+      ) : loading ? (
         <Spinner label={t("message.loading", "載入草稿")} size="lg" />
       ) : items.length === 0 ? (
         <p className={styles.emptyText}>
@@ -173,50 +181,27 @@ export const ImportInboxModal = ({
                     : t("questionType.exam", "考卷題");
 
               return (
-                <div
+                <Choice
                   key={key}
-                  className={`${styles.inboxCard} ${checked ? styles.inboxCardSelected : ""}`}
-                  onClick={() => toggleItem(item)}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      toggleItem(item);
-                    }
-                  }}
+                  type="checkbox"
+                  checked={checked}
+                  onChange={() => toggleItem(item)}
+                  icon={<span className={toneClass}><Icon size={16} /></span>}
+                  description={
+                    <span className={styles.inboxCardMeta}>
+                      {typeLabel}
+                      {item.contestName && <Tag>{item.contestName}</Tag>}
+                      {item.score != null && <Tag>{item.score} pt</Tag>}
+                    </span>
+                  }
                 >
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    readOnly
-                    aria-hidden="true"
-                    tabIndex={-1}
-                    className={styles.inboxCheck}
-                  />
-                  <div className={styles.inboxCardBody}>
-                    <div className={styles.inboxCardTypeInfo}>
-                      <span className={`${styles.inboxCardIcon} ${toneClass}`}>
-                        <Icon size={14} />
-                      </span>
-                      <span className={styles.inboxCardTypeLabel}>{typeLabel}</span>
-                    </div>
-                    <h4 className={styles.inboxCardTitle}>{item.title}</h4>
-                    <div className={styles.inboxCardMeta}>
-                      {item.contestName && (
-                        <Tag>{item.contestName}</Tag>
-                      )}
-                      {item.score != null && (
-                        <Tag>{item.score} pt</Tag>
-                      )}
-                    </div>
-                  </div>
-                </div>
+                  {item.title}
+                </Choice>
               );
             })}
           </div>
         </>
       )}
-    </Modal>
+    </BankFormDialog>
   );
 };

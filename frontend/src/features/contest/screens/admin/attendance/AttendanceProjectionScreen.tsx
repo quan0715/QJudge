@@ -1,3 +1,4 @@
+import { useNowMs } from "../../../hooks/useNowMs";
 import { useCallback, useEffect, useState } from "react";
 import "@popcornt/ui/tokens.css";
 import "@popcornt/ui/themes/edu.css";
@@ -67,15 +68,6 @@ function getCountdown(
     label: tr("attendance.projection.countdown.ended", "考試已結束"),
     value: "00:00:00",
   };
-}
-
-function useNow() {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(timer);
-  }, []);
-  return now;
 }
 
 const coverLines = (
@@ -188,7 +180,7 @@ export default function AttendanceProjectionScreen() {
 function Projection({ contest, contestId }: { contest: ContestDetail; contestId: string }) {
   const { t } = useTranslation("contest");
   const attendance = contest.attendanceCheckEnabled && !contest.attendanceProctorOnly;
-  const now = useNow() + (contest.serverTimeOffsetMs ?? 0);
+  const now = useNowMs() + (contest.serverTimeOffsetMs ?? 0);
   const { start } = getExamWindow(contest);
   const before = start !== null && now < start;
   const [panel, setPanel] = useState<ProjectionPanel>();
@@ -295,7 +287,7 @@ function AttendanceCode({ contestId, offset }: { contestId: string; offset: numb
     refetchOnWindowFocus: "always",
     retry: false,
   });
-  const now = useNow() + offset;
+  const now = useNowMs() + offset;
   const token = current && Date.parse(current.expiresAt) > now ? current : undefined;
   return (
     <section className={styles.qr}>

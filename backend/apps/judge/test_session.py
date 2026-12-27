@@ -71,6 +71,15 @@ class JudgeSessionTests(TestCase):
                 self.assertEqual([r["status"] for r in results], statuses)
                 self.assertEqual(results[-1], SE)
 
+    def test_incomplete_case_requires_a_new_oom_kill(self):
+        for count, expected in [(1, "SE"), (2, "MLE")]:
+            with self.subTest(count=count):
+                judge, _ = session_judge([{**BUILT, "oom_kills": 0}, {**case(), "oom_kills": 1}])
+                events = SimpleNamespace(exit_code=0, output=f"oom 3\noom_kill {count}\n".encode())
+                with patch.object(FakeContainer, "exec_run", create=True, return_value=events):
+                    results = list(judge.run("code", [("", "ok")] * 2, 1000, 128))
+                self.assertEqual([r["status"] for r in results], ["AC", expected])
+
     def test_cases_share_one_container_removed_on_close(self):
         judge, containers = session_judge([BUILT, case("ok"), case("no"), case("ok")])
         with judge:

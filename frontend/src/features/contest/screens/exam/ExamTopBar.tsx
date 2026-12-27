@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import { ArrowUpRight, Close } from "@popcornt/ui";
+import { ArrowUpRight, Close, Search } from "@popcornt/ui";
 import { ArrowLeft, Download, Education } from "@/shared/ui/kit/TeacherIcons";
 import type { ContestDetail } from "@/core/entities/contest.entity";
 import {
@@ -10,7 +10,7 @@ import {
   TeacherWorkspaceActions,
 } from "@/features/app/components/workspace/TeacherWorkspaceChrome";
 import { getClassroom } from "@/infrastructure/api/repositories/classroom.repository";
-import { usePublishPageContext } from "@/shared/contexts/PageContextProvider";
+import { usePublishPageContext } from "@/shared/contexts/PageContext";
 import {
   FlushToolbar,
   Tabs,
@@ -44,6 +44,7 @@ type Props = {
   requestStep: (step: ExamStep) => void;
   goTo: (path: string) => void;
   onExport?: () => void;
+  onSearch: () => void;
 };
 
 export function ExamMobileNav({
@@ -56,6 +57,7 @@ export function ExamMobileNav({
   requestStep,
   goTo,
   onExport,
+  onSearch,
 }: Props) {
   const { t } = useTranslation("contest");
   const { close, hasSecondary, setSecondaryHost } = useAppShellDrawer();
@@ -190,6 +192,17 @@ export function ExamMobileNav({
       </ol>
 
       <div className={mobileStyles.tools}>
+        <button
+          type="button"
+          className={mobileStyles.toolRow}
+          onClick={() => {
+            close();
+            onSearch();
+          }}
+        >
+          <Search size={16} aria-hidden="true" />
+          <span className={mobileStyles.label}>{t("examWorkspace.spotlight.open")}</span>
+        </button>
         {onExport && (
           <button
             type="button"

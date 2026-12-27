@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import type { ContestDetail, ContestParticipant } from "@/core/entities/contest.entity";
-import { ThemeProvider } from "@/shared/ui/theme/ThemeContext";
+import { ThemeProvider } from "@/shared/ui/theme/ThemeProvider";
 import { MobilePatrol } from "./MobilePatrol";
 
 const { unlock, dashboard, record, refresh, getSeatPlan } = vi.hoisted(() => ({

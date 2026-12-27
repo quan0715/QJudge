@@ -17,6 +17,7 @@ import type {
   ParticipantDashboardDto,
   ParticipantDashboardStatusDto,
   ParticipantTimelineItemDto,
+  ParticipantPaperQuestionDetailDto,
 } from "@/infrastructure/api/dto/contest.dto";
 
 export function mapContestParticipantDto(
@@ -78,7 +79,7 @@ const mapParticipantTimelineDto = (
   metadata: dto?.metadata || {},
 });
 
-const mapParticipantOverviewDto = (dto: any): ParticipantOverviewSummary => ({
+const mapParticipantOverviewDto = (dto: ParticipantDashboardDto["overview"]): ParticipantOverviewSummary => ({
   totalScore: Number(dto?.total_score ?? 0),
   maxScore: Number(dto?.max_score ?? 0),
   solved: dto?.solved != null ? Number(dto.solved) : undefined,
@@ -106,7 +107,7 @@ const mapParticipantOverviewDto = (dto: any): ParticipantOverviewSummary => ({
 });
 
 const mapPaperQuestionDetailDto = (
-  dto: any,
+  dto: ParticipantPaperQuestionDetailDto,
 ): ParticipantPaperQuestionDetail => ({
   questionId: dto?.question_id?.toString() || "",
   index: Number(dto?.index ?? 0),
@@ -162,7 +163,7 @@ export const mapEventFeedItemDto = (dto: EventFeedItemDto): EventFeedItem => ({
   count: Number(dto?.count ?? 1),
   hasEvidence: dto?.has_evidence === true,
   summary: dto?.summary || "",
-  source: (dto?.source === "exam_event" ? "exam_event" : "activity") as any,
+  source: dto?.source === "exam_event" ? "exam_event" : "activity",
   userName: dto?.user_name || "",
   userId: dto?.user_id?.toString() || "",
   metadata: dto?.metadata || {},

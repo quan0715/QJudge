@@ -29,7 +29,7 @@ function filled(value: unknown): boolean {
 }
 
 function hasAnswer(row: GradingAnswerRow | undefined): row is GradingAnswerRow {
-  return Boolean(row && !row.isAbsent && filled(row.answerContent));
+  return Boolean(row && filled(row.answerContent));
 }
 
 function questionLabel(question: QuestionProgress): string {

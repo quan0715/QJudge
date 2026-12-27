@@ -1,5 +1,5 @@
 import type { CopilotMessage } from "@copilot";
-import type { TodoListItem } from "@/shared/ai/TodoList";
+import type { TodoListItem } from "@/shared/ai/todoSummary";
 
 const todoStatuses: ReadonlySet<string> = new Set([
   "pending",

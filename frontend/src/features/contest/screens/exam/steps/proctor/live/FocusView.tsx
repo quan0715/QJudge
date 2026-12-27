@@ -59,7 +59,7 @@ export function FocusView({ classroomId, contest, roster, participants, snapshot
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       // A dialog over the view (the answers drawer, a confirmation) owns the keys.
-      if (modalOpen || document.querySelector('[role="dialog"]')) return;
+      if (modalOpen || event.defaultPrevented || document.querySelector('[role="dialog"]')) return;
       if (event.key === "Escape") { onBack(); return; }
       if (event.metaKey || event.ctrlKey || event.altKey || typing(event.target)) return;
       const next = event.key === "j" ? neighbours.next : event.key === "k" ? neighbours.previous : undefined;

@@ -121,7 +121,8 @@ def create_app(*, registry=None, public_key=None, settings=None, now_ms=None,
         if descriptor.bootstrap.run_id != run_id or descriptor.schedule_revision != revision:
             raise HTTPException(409, "descriptor scope conflict")
         try:
-            await app.state.controls.run(run_id, registry.ensure, descriptor, payload.get("service_gap"))
+            await app.state.controls.run(run_id, registry.ensure, descriptor, payload.get("service_gap"),
+                                         payload.get("monitoring_disabled"))
         except DescriptorConflict as error:
             raise HTTPException(409, str(error)) from error
         except (ValueError, OSError) as error:

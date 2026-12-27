@@ -1,12 +1,9 @@
 @use "../../styles/arrange";
-@use "@carbon/react/scss/spacing" as *;
-@use "@carbon/react/scss/type" as *;
-@use "@carbon/react/scss/theme" as *;
 
 // ── Section ─────────────────────────────────────────────────────
 .section {
-  padding: $spacing-05 0;
-  border-bottom: 1px solid $border-subtle-01;
+  padding: var(--qj-space-4) 0;
+  border-bottom: 1px solid var(--qj-border);
 
   &:first-child {
     padding-top: 0;
@@ -21,17 +18,20 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  margin-bottom: $spacing-04;
+  margin-bottom: var(--qj-space-3);
 }
 
 .sectionTitle {
-  @include type-style("heading-compact-01");
-  margin: 0 0 $spacing-01;
+  font-size: var(--pt-text-title);
+  line-height: 1.3;
+  font-weight: 500;
+  margin: 0 0 calc(var(--qj-space-1) / 2);
 }
 
 .sectionDesc {
-  @include type-style("helper-text-01");
-  color: $text-helper;
+  font-size: var(--pt-text-label);
+  line-height: 1.5;
+  color: var(--qj-text-secondary);
   margin: 0;
 }
 
@@ -44,17 +44,17 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: $spacing-04 0;
+  padding: var(--qj-space-3) 0;
 
   @media (max-width: 671px) {
     flex-direction: column;
     align-items: flex-start;
-    gap: $spacing-03;
+    gap: var(--qj-space-2);
   }
 }
 
 .actionRowContent {
-  @include arrange.stack($spacing-01);
+  @include arrange.stack(calc(var(--qj-space-1) / 2));
   flex: 1;
   min-width: 0;
 }
@@ -65,13 +65,13 @@
 
 // ── FieldRow (label → desc → full-width control) ────────────────
 .fieldRow {
-  padding: $spacing-04 0;
+  padding: var(--qj-space-3) 0;
 }
 
 .fieldRowHeader {
-  @include arrange.row($spacing-03);
+  @include arrange.row(var(--qj-space-2));
 }
 
-.rowTitle { @include type-style("body-compact-01"); color: $text-primary; }
-.rowDescription, .fieldDescription { @include type-style("helper-text-01"); color: $text-helper; margin-top: $spacing-02; }
-.fieldDescription, .fieldRowHeaderOnly { margin-bottom: $spacing-03; }
+.rowTitle { font-size: var(--pt-text-body); line-height: 1.5; color: var(--qj-text); }
+.rowDescription, .fieldDescription { font-size: var(--pt-text-label); line-height: 1.5; color: var(--qj-text-secondary); margin-top: var(--qj-space-1); }
+.fieldDescription, .fieldRowHeaderOnly { margin-bottom: var(--qj-space-2); }

@@ -22,7 +22,7 @@ class Migration(migrations.Migration):
     dependencies = [
         ("core", "0001_current_baseline"),
         ("classrooms", "0003_classroom_teachers"),
-        ("question_bank", "0005_instruction_translation"),
+        ("question_bank", "0003_squashed_to_0005"),
     ]
     # The old client already renders these canonical values. Never guess a previous
     # icon or restore a hidden stock photo on downgrade (the map is many-to-one).

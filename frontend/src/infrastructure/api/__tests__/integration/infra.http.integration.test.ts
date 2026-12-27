@@ -22,11 +22,11 @@ describe("infrastructure http client integration", () => {
   });
 
   it("requests json from api", async () => {
-    const data = await requestJson<any>(
+    const data = await requestJson<unknown[] | { results: unknown[] }>(
       httpClient.get("/api/v1/contests/?scope=manage"),
       "Failed to fetch contests"
     );
-    const results = Array.isArray(data?.results) ? data.results : data;
+    const results = Array.isArray(data) ? data : data.results;
 
     expect(Array.isArray(results)).toBe(true);
     expect(results.length).toBeGreaterThan(0);

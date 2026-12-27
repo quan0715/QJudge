@@ -3,6 +3,7 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { ContestDetail, ParticipantDashboard } from "@/core/entities/contest.entity";
 import StudentDrawer from "./StudentDrawer";
+import { StudentSpotlight } from "./StudentSpotlight";
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 const person = (userId: string, name: string, extra = {}) => ({
@@ -152,7 +153,7 @@ it("jumps to a question from the answer grid", () => {
 
 it("keeps only the questions that lost points", () => {
   open();
-  fireEvent.click(screen.getByRole("button", { name: "examWorkspace.students.answerFilters.lost" }));
+  fireEvent.click(screen.getByRole("radio", { name: "examWorkspace.students.answerFilters.lost" }));
   expect(screen.queryByText("Explain A")).toBeNull();
   expect(screen.getByText("Explain B")).toBeVisible();
 });
@@ -198,6 +199,15 @@ it("closes with the close button and with Escape", () => {
   fireEvent.click(screen.getByRole("button", { name: "examWorkspace.students.close" }));
   fireEvent.keyDown(document.body, { key: "Escape" });
   expect(onClose).toHaveBeenCalledTimes(2);
+});
+
+it("stays open when Escape closes the student search over it", () => {
+  open();
+  const closeSearch = vi.fn();
+  render(<StudentSpotlight onSelect={vi.fn()} onClose={closeSearch} />);
+  fireEvent.keyDown(screen.getByRole("combobox"), { key: "Escape" });
+  expect(closeSearch).toHaveBeenCalledTimes(1);
+  expect(onClose).not.toHaveBeenCalled();
 });
 
 it("sends a question to the grading desk for this student", () => {

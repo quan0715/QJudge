@@ -1,34 +1,33 @@
 @use "../../../../styles/arrange";
-@use "@carbon/layout";
 .modalBody {
-  @include arrange.stack(layout.$spacing-07);
+  @include arrange.stack(var(--qj-space-6));
 }
 
 .fieldGroup {
-  @include arrange.stack(layout.$spacing-04);
+  @include arrange.stack(var(--qj-space-3));
 }
 
 .section {
-  margin-top: layout.$spacing-06;
-  padding-top: layout.$spacing-06;
-  border-top: 1px solid var(--cds-border-subtle-01);
+  margin-top: var(--qj-space-5);
+  padding-top: var(--qj-space-5);
+  border-top: 1px solid var(--qj-border);
 }
 
 .sectionTitle {
-  margin: 0 0 layout.$spacing-04;
-  color: var(--cds-text-secondary);
+  margin: 0 0 var(--qj-space-3);
+  color: var(--qj-text-secondary);
   font-size: 0.875rem;
   line-height: 1.3;
 }
 
 .settingsStack {
-  @include arrange.stack(layout.$spacing-07);
+  @include arrange.stack(var(--qj-space-6));
 }
 
 .checkboxBlock {
-  margin-top: layout.$spacing-05;
+  margin-top: var(--qj-space-4);
 }
 
 .loadingArea {
-  margin-top: layout.$spacing-05;
+  margin-top: var(--qj-space-4);
 }

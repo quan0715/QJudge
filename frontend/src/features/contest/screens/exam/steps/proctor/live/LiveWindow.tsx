@@ -1,6 +1,6 @@
 import { useCallback, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { CheckmarkFilled, WarningFilled } from "@carbon/icons-react";
+import { CheckmarkFilled, WarningAltFilled } from "@popcornt/ui";
 import type { ContestParticipant } from "@/core/entities/contest.entity";
 import type { LiveState, LiveTarget } from "@/core/entities/liveMonitoring.entity";
 import type { LiveTransport } from "@/infrastructure/realtime/livekitTransport";
@@ -59,7 +59,7 @@ export function LiveWindow({ participant, target, transport, state, variant, sel
     )}
     {participant.violationCount > 0 && (
       <span className={styles.attention}>
-        <WarningFilled size={16} aria-hidden="true" />
+        <WarningAltFilled size={16} aria-hidden="true" />
         {variant === "thumb" ? participant.violationCount
           : t("proctoringPanel.violationCount", "違規 {{count}} 次", { count: participant.violationCount })}
       </span>

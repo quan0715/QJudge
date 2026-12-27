@@ -1,15 +1,13 @@
 import { Notice } from "@/shared/ui/kit";
 import { useTranslation } from "react-i18next";
 
-import type { AttendancePhotoRequirement } from "../lib/photoRequirements";
+import { AttendanceThumbnails, type AttendancePhotos } from "./AttendanceThumbnails";
 import styles from "./StepContent.module.scss";
 
-type Props = {
+type Props = AttendancePhotos & {
   purposeLabel: string;
   scannedAtLabel: string;
   photoCountLabel: string;
-  requirements: AttendancePhotoRequirement[];
-  photoUrls: Partial<Record<string, string>>;
   uploadError?: string | null;
 };
 
@@ -55,22 +53,11 @@ export function ConfirmContent({
             <strong>{photoCountLabel}</strong>
           </div>
         </section>
-        <section className={styles.thumbnails} aria-label={t("attendance.confirm.photosLabel", "佐證照片")}>
-          {requirements.map((requirement) => {
-            const url = photoUrls[requirement.id];
-            return url ? (
-              <figure key={requirement.id}>
-                <img
-                  src={url}
-                  alt={t("attendance.confirm.photoPreviewAlt", "{{label}}預覽", {
-                    label: requirement.label,
-                  })}
-                />
-                <figcaption>{requirement.label}</figcaption>
-              </figure>
-            ) : null;
-          })}
-        </section>
+        <AttendanceThumbnails
+          label={t("attendance.confirm.photosLabel", "佐證照片")}
+          requirements={requirements}
+          photoUrls={photoUrls}
+        />
       </div>
     </div>
   );

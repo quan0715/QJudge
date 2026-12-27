@@ -1,4 +1,5 @@
 import {
+  cloneElement,
   memo,
   useEffect,
   useId,
@@ -9,10 +10,9 @@ import {
 } from "react";
 import ReactMarkdown from "react-markdown";
 import type { Options as ReactMarkdownOptions } from "react-markdown";
+import { loadMermaid } from "./loadMermaid";
 import remarkGfm from "remark-gfm";
-import remarkMath from "remark-math";
-import rehypeHighlight from "rehype-highlight";
-import rehypeKatex from "rehype-katex";
+import { useOptionalModule } from "@/shared/hooks/useOptionalModule";
 import rehypeRaw from "rehype-raw";
 import rehypeSlug from "rehype-slug";
 import {
@@ -23,96 +23,14 @@ import {
   TableRow,
   TableHeader,
   TableCell,
-} from "@carbon/react";
-
-// Import highlight.js languages (wired directly into rehype-highlight via HIGHLIGHT_LANGUAGES)
-import type { LanguageFn } from "highlight.js";
-import cpp from "highlight.js/lib/languages/cpp";
-import c from "highlight.js/lib/languages/c";
-import python from "highlight.js/lib/languages/python";
-import java from "highlight.js/lib/languages/java";
-import javascript from "highlight.js/lib/languages/javascript";
-import typescript from "highlight.js/lib/languages/typescript";
-import bash from "highlight.js/lib/languages/bash";
-import yaml from "highlight.js/lib/languages/yaml";
-import json from "highlight.js/lib/languages/json";
-import sql from "highlight.js/lib/languages/sql";
-import cssLang from "highlight.js/lib/languages/css";
-import xml from "highlight.js/lib/languages/xml";
-import ini from "highlight.js/lib/languages/ini";
-import dockerfile from "highlight.js/lib/languages/dockerfile";
-import diff from "highlight.js/lib/languages/diff";
-
-// Extend highlight.js bash grammar with CLI tools, subcommands, flags, env assignments, and URLs
-const enhancedBash: LanguageFn = (hljs) => {
-  const lang = bash(hljs);
-  lang.contains.push(
-    {
-      className: "string",
-      begin: /https?:\/\/[^\s"'`\\]+/,
-      relevance: 0,
-    },
-    {
-      className: "attr",
-      begin: /\b[A-Z_][A-Z0-9_]*(?==)/,
-      relevance: 0,
-    },
-    {
-      className: "params",
-      begin: /(?:^|\s)--?[a-zA-Z0-9][\w-]*/,
-      relevance: 0,
-    },
-    {
-      className: "keyword",
-      begin:
-        /\b(?:git|docker|compose|npm|npx|pnpm|yarn|node|python3?|pip3?|pytest|uv|uvicorn|celery|alembic|curl|wget|ssh|scp|sudo|apt(?:-get)?|systemctl|journalctl|nginx|certbot|ufw|chmod|chown|mkdir|rm|cp|mv|ls|cat|grep|rg|sed|awk|tar|openssl|wrangler)\b|(?:\.\/)?deploy\/qjudge\b/,
-      relevance: 0,
-    },
-    {
-      className: "title",
-      begin:
-        /\b(?:init|up|down|start|stop|restart|status|logs|ps|exec|build|pull|push|clone|checkout|branch|merge|commit|install|uninstall|run|test|check|upgrade|rollback|addon|ingress|storage|media|create|deploy)\b/,
-      relevance: 0,
-    },
-  );
-  return lang;
-};
-
-const HIGHLIGHT_LANGUAGES: Record<string, LanguageFn> = {
-  cpp,
-  c,
-  python,
-  java,
-  javascript,
-  typescript,
-  bash: enhancedBash,
-  yaml,
-  json,
-  sql,
-  css: cssLang,
-  xml,
-  ini,
-  dockerfile,
-  diff,
-};
-
-const HIGHLIGHT_ALIASES: Record<string, string[]> = {
-  python: ["py"],
-  javascript: ["js", "jsx"],
-  typescript: ["ts", "tsx"],
-  bash: ["sh", "shell", "zsh"],
-  yaml: ["yml"],
-  xml: ["html"],
-  ini: ["env", "dotenv", "properties", "toml"],
-  dockerfile: ["docker"],
-};
-
-const PLAIN_TEXT_LANGUAGES = ["text", "txt", "plaintext", "csv", "mermaid"];
+} from "@popcornt/ui";
 
 import { normalizeMarkdownText } from "@/shared/utils/markdownText";
 
-import "katex/dist/katex.min.css";
 import "@/styles/markdown.scss";
+
+const loadMath = () => import("./mathPlugins");
+const loadHighlight = () => import("./highlightPlugin");
 
 interface MarkdownRendererProps {
   children: string;
@@ -152,26 +70,6 @@ const extractTextContent = (children: React.ReactNode): string => {
     }
   }
   return "";
-};
-
-type MermaidApi = (typeof import("mermaid"))["default"];
-
-let mermaidLoader: Promise<MermaidApi> | null = null;
-
-const loadMermaid = () => {
-  if (!mermaidLoader) {
-    mermaidLoader = import("mermaid").then((module) => {
-      const mermaidApi = module.default;
-      mermaidApi.initialize({
-        startOnLoad: false,
-        securityLevel: "strict",
-        theme: "neutral",
-      });
-      return mermaidApi;
-    });
-  }
-
-  return mermaidLoader;
 };
 
 const MermaidBlock: React.FC<{ chart: string }> = ({ chart }) => {
@@ -240,21 +138,26 @@ const MermaidBlock: React.FC<{ chart: string }> = ({ chart }) => {
   );
 };
 
-// Trim trailing newline added by markdown fenced code blocks so Carbon CodeSnippet
-// does not render an extra blank line.
-const trimTrailingNewline = (node: React.ReactNode): React.ReactNode => {
-  if (typeof node === "string") {
-    return node.replace(/\n$/, "");
+// Keep the highlighter's nested spans when the snippet collapses mid-token.
+function visibleTokens(node: React.ReactNode, length: number): React.ReactNode {
+  if (!length) return null;
+  if (typeof node === "string") return node.slice(0, length);
+  if (Array.isArray(node)) {
+    let remaining = length;
+    return node.map((child) => {
+      if (!remaining) return null;
+      const size = extractTextContent(child).length;
+      const visible = size <= remaining ? child : visibleTokens(child, remaining);
+      remaining = Math.max(0, remaining - size);
+      return visible;
+    });
   }
-  if (Array.isArray(node) && node.length > 0) {
-    const next = [...node];
-    next[next.length - 1] = trimTrailingNewline(next[next.length - 1]);
-    return next;
+  if (isValidElement<{ children?: React.ReactNode }>(node)) {
+    return cloneElement(node, {}, visibleTokens(node.props.children, length));
   }
   return node;
-};
+}
 
-// Code block rendered with Carbon CodeSnippet (or Mermaid diagram when enabled)
 const CodeBlock: React.FC<{
   children: React.ReactNode;
   enableCopy: boolean;
@@ -279,7 +182,7 @@ const CodeBlock: React.FC<{
     });
     return {
       language: foundLanguage,
-      codeChildren: trimTrailingNewline(innerChildren),
+      codeChildren: innerChildren,
     };
   }, [children]);
 
@@ -296,19 +199,18 @@ const CodeBlock: React.FC<{
 
   return (
     <CodeSnippet
-      type={isMultiLine ? "multi" : "single"}
+      variant={isMultiLine ? "multi" : "single"}
       className="code-block-wrapper"
-      data-language={language || undefined}
-      copyText={trimmedCode}
-      hideCopyButton={!enableCopy}
-      feedback="已複製"
-      copyButtonDescription="複製程式碼"
-      showMoreText="展開更多"
-      showLessText="收合"
-      minCollapsedNumberOfRows={1}
-    >
-      {codeChildren}
-    </CodeSnippet>
+      language={language ?? undefined}
+      code={trimmedCode}
+      wrap
+      renderCode={(visible) => visibleTokens(codeChildren, visible.length)}
+      hideCopy={!enableCopy}
+      copiedLabel="已複製"
+      copyLabel="複製程式碼"
+      expandLabel="展開更多"
+      collapseLabel="收合"
+    />
   );
 };
 
@@ -344,7 +246,7 @@ const BASE_COMPONENTS: Record<
   React.ComponentType<{ children?: React.ReactNode }>
 > = {
   table: ({ children }) => (
-    <Table size="md" aria-label="資料表格" className="markdown-table">
+    <Table label="資料表格" className="markdown-table">
       {children}
     </Table>
   ),
@@ -365,37 +267,33 @@ const MarkdownRendererComponent: React.FC<MarkdownRendererProps> = ({
   className = "",
   style,
 }) => {
-  // Memoize plugin arrays so ReactMarkdown receives stable references across
-  // renders (critical when the parent re-renders frequently, e.g. on SSE
-  // deltas). Without this, rehypeHighlight/rehypeKatex would be re-run on
-  // identical content.
+  const normalizedChildren = normalizeMarkdownText(children);
+  const math = useOptionalModule(
+    enableMath && (normalizedChildren.includes("$") || /(?:```|~~~)\s*math|math-(inline|display)|language-math/i.test(normalizedChildren)),
+    loadMath,
+  );
+  // GFM supports nested fences, indented blocks and optionally raw HTML.
+  const highlight = useOptionalModule(
+    enableHighlight && /```|~~~| {4}|\t|<pre\b/i.test(normalizedChildren),
+    loadHighlight,
+  );
+
   const remarkPlugins = useMemo(() => {
     const plugins: NonNullable<ReactMarkdownOptions["remarkPlugins"]> = [
       remarkGfm,
     ];
-    if (enableMath) plugins.push(remarkMath);
+    if (math) plugins.push(math.remarkMath);
     return plugins;
-  }, [enableMath]);
+  }, [math]);
 
   const rehypePlugins = useMemo(() => {
     const plugins: NonNullable<ReactMarkdownOptions["rehypePlugins"]> = [];
     if (allowRawHtml) plugins.push(rehypeRaw);
     plugins.push(rehypeSlug);
-    if (enableMath) plugins.push(rehypeKatex);
-    if (enableHighlight) {
-      plugins.push([
-        rehypeHighlight,
-        {
-          languages: HIGHLIGHT_LANGUAGES,
-          aliases: HIGHLIGHT_ALIASES,
-          plainText: PLAIN_TEXT_LANGUAGES,
-          detect: true,
-          ignoreMissing: true,
-        },
-      ]);
-    }
+    if (math) plugins.push(math.rehypeKatex);
+    if (highlight) plugins.push(highlight.highlightPlugin);
     return plugins;
-  }, [allowRawHtml, enableMath, enableHighlight]);
+  }, [allowRawHtml, math, highlight]);
 
   const components = useMemo(() => {
     const PreBlock: React.ComponentType<{ children?: React.ReactNode }> = ({
@@ -408,8 +306,6 @@ const MarkdownRendererComponent: React.FC<MarkdownRendererProps> = ({
 
     return { ...BASE_COMPONENTS, pre: PreBlock };
   }, [enableCopy, enableMermaid]);
-
-  const normalizedChildren = normalizeMarkdownText(children);
 
   return (
     <div className={`markdown-body ${className}`.trim()} style={style}>

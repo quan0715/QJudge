@@ -1,7 +1,6 @@
 @use "../../styles/arrange";
-@use "@carbon/layout";
 .brand-lockup {
-  @include arrange.inline-row(layout.$spacing-03);
+  @include arrange.inline-row(var(--qj-space-2));
   min-width: 0;
   flex-shrink: 0;
   color: inherit;

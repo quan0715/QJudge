@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useContestPolling } from "./useContestPolling";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { ParticipantDashboard } from "@/core/entities/contest.entity";
 import { getParticipantDashboard } from "@/infrastructure/api/repositories";
@@ -9,70 +10,67 @@ export const useParticipantDashboard = (
   options: { refreshIntervalMs?: number } = {},
 ) => {
   const { refreshIntervalMs } = options;
-  const [data, setData] = useState<ParticipantDashboard | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-  const inFlightRef = useRef(false);
-  const trailingRef = useRef(false);
-  const requestKeyRef = useRef("");
-  // The selection this hook currently serves; refreshes captured for an older one are ignored.
-  const selectionKeyRef = useRef("");
+  const key = useMemo(() => contestId && userId ? { contestId, userId } : null, [contestId, userId]);
+  const [snapshot, setSnapshot] = useState<{
+    key: typeof key;
+    data: ParticipantDashboard | null;
+    error: string;
+    loading: boolean;
+  }>({ key: null, data: null, error: "", loading: false });
 
-  const refresh = useCallback(async (): Promise<void> => {
-    if (!contestId || !userId) {
-      setData(null);
-      setError("");
-      setLoading(false);
+  // Each selection owns a separate request lifetime, including A → B → A.
+  const active = useRef<{
+    key: NonNullable<typeof key>;
+    controller: AbortController;
+    pending: boolean;
+    trailing: boolean;
+  } | null>(null);
+
+  const load = useCallback(async (): Promise<void> => {
+    const selection = active.current;
+    if (!selection || selection.key !== key || !key) return;
+    if (selection.pending) {
+      selection.trailing = true;
       return;
     }
-    const requestKey = `${contestId}:${userId}`;
-    if (requestKey !== selectionKeyRef.current) return;
-    if (inFlightRef.current) {
-      // A refresh asked for mid-flight (e.g. after an action) must still run once.
-      trailingRef.current = true;
-      return;
-    }
-    inFlightRef.current = true;
-    setLoading(true);
-    setError("");
-    // Clear stale data when switching to a different user.
-    setData((prev) => (prev && String(prev.participant.userId) !== String(userId) ? null : prev));
-    requestKeyRef.current = requestKey;
-    try {
-      const next = await getParticipantDashboard(contestId, userId);
-      if (requestKeyRef.current === requestKey) setData(next);
-    } catch (err) {
-      if (requestKeyRef.current !== requestKey) return;
-      // Keep the last good data for this user; only report the error.
-      setError(err instanceof Error ? err.message : "Failed to fetch participant dashboard");
-    } finally {
-      if (requestKeyRef.current === requestKey) {
-        inFlightRef.current = false;
-        setLoading(false);
+    const { signal } = selection.controller;
+    selection.pending = true;
+    do {
+      selection.trailing = false;
+      try {
+        const data = await getParticipantDashboard(key.contestId, key.userId, signal);
+        if (signal.aborted) return;
+        setSnapshot({ key, data, loading: false, error: "" });
+      } catch (err) {
+        if (signal.aborted) return;
+        const error = err instanceof Error ? err.message : "Failed to fetch participant dashboard";
+        setSnapshot(prev => ({ key, data: prev.key === key ? prev.data : null, loading: false, error }));
       }
-    }
-    if (trailingRef.current && requestKeyRef.current === requestKey) {
-      trailingRef.current = false;
-      await refresh();
-    }
-  }, [contestId, userId]);
+    } while (selection.trailing);
+    selection.pending = false;
+  }, [key]);
 
   useEffect(() => {
-    // A new user must load even if the previous user's request is still pending.
-    selectionKeyRef.current = contestId && userId ? `${contestId}:${userId}` : "";
-    inFlightRef.current = false;
-    trailingRef.current = false;
-    void refresh();
-  }, [contestId, refresh, userId]);
+    if (!key) return;
+    const controller = new AbortController();
+    active.current = { key, controller, pending: false, trailing: false };
+    void load();
+    return () => {
+      active.current = null;
+      controller.abort();
+    };
+  }, [key, load]);
 
-  useEffect(() => {
-    if (!refreshIntervalMs || !contestId || !userId) return;
-    const intervalId = window.setInterval(() => {
-      if (document.visibilityState === "visible") void refresh();
-    }, refreshIntervalMs);
-    return () => window.clearInterval(intervalId);
-  }, [contestId, refresh, refreshIntervalMs, userId]);
+  const refresh = useCallback(async () => {
+    if (!key || active.current?.key !== key) return;
+    setSnapshot(prev => ({ key, data: prev.key === key ? prev.data : null, loading: true, error: "" }));
+    await load();
+  }, [key, load]);
 
+  useContestPolling(refresh, { intervalMs: key ? refreshIntervalMs : undefined });
+  const { data, loading, error } = snapshot.key === key
+    ? snapshot
+    : { data: null, loading: Boolean(key), error: "" };
   return { data, loading, error, refresh };
 };
 

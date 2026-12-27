@@ -1,7 +1,6 @@
 import { useState } from "react";
-import { Button, TextInput, NumberInput } from "@carbon/react";
+import { Button, TextInput, NumberInput, Settings, UserMultiple, Locked, View } from "@popcornt/ui";
 import { DemoSwitch } from "@/shared/ui/kit/FieldDemos.story";
-import { Settings, UserMultiple, Security, View } from "@carbon/icons-react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { SettingsModal, type SettingsModalProps, type SettingsModalNavItem } from "./SettingsModal";
 import { Section, FieldRow, ActionRow } from "@/shared/layout/SettingsPanel";
@@ -16,10 +15,15 @@ const DemoTrigger = (props: Omit<SettingsModalProps, "open" | "onRequestClose">)
   );
 };
 
+function AttemptLimit() {
+  const [limit, setLimit] = useState<number | null>(3);
+  return <NumberInput id="demo-max" min={0} max={10} value={limit} onChange={setLimit} label="最大嘗試次數" hideLabel size="sm" />;
+}
+
 const dummyNavItems: SettingsModalNavItem[] = [
   { id: "general", label: "一般設定", icon: Settings },
   { id: "members", label: "成員管理", icon: UserMultiple },
-  { id: "security", label: "安全性", icon: Security },
+  { id: "security", label: "安全性", icon: Locked },
 ];
 
 const dummyRenderPanel = (activeId: string) => {
@@ -29,10 +33,10 @@ const dummyRenderPanel = (activeId: string) => {
         <>
           <Section title="基本資訊">
             <FieldRow label="名稱" description="顯示在列表中的名稱">
-              <TextInput id="demo-name" labelText="" placeholder="輸入名稱" />
+              <TextInput id="demo-name" label="名稱" hideLabel placeholder="輸入名稱" />
             </FieldRow>
             <FieldRow label="描述">
-              <TextInput id="demo-desc" labelText="" placeholder="簡短描述" />
+              <TextInput id="demo-desc" label="描述" hideLabel placeholder="簡短描述" />
             </FieldRow>
           </Section>
           <Section title="進階設定">
@@ -45,7 +49,7 @@ const dummyRenderPanel = (activeId: string) => {
     case "members":
       return (
         <Section title="成員列表">
-          <p style={{ color: "var(--cds-text-secondary)", fontSize: "0.875rem" }}>
+          <p style={{ color: "var(--qj-text-secondary)", fontSize: "0.875rem" }}>
             這裡可以放成員 DataTable 或邀請功能。
           </p>
         </Section>
@@ -57,7 +61,7 @@ const dummyRenderPanel = (activeId: string) => {
             <DemoSwitch id="demo-password" label="需要密碼" />
           </ActionRow>
           <ActionRow label="最大嘗試次數">
-            <NumberInput id="demo-max" min={0} max={10} value={3} label="" hideLabel size="sm" />
+            <AttemptLimit />
           </ActionRow>
         </Section>
       );
@@ -114,12 +118,12 @@ export const TwoTabs: Story = {
         id === "general" ? (
           <Section title="一般設定">
             <FieldRow label="教室名稱">
-              <TextInput id="cls-name" labelText="" defaultValue="演算法導論" />
+              <TextInput id="cls-name" label="名稱" hideLabel defaultValue="演算法導論" />
             </FieldRow>
           </Section>
         ) : (
           <Section title="成員管理">
-            <p style={{ color: "var(--cds-text-secondary)", fontSize: "0.875rem" }}>
+            <p style={{ color: "var(--qj-text-secondary)", fontSize: "0.875rem" }}>
               成員列表...
             </p>
           </Section>
@@ -143,12 +147,12 @@ export const WithHiddenTabs: Story = {
       navItems={[
         { id: "general", label: "一般設定", icon: Settings },
         { id: "members", label: "成員管理", icon: UserMultiple },
-        { id: "security", label: "安全性", icon: Security, hidden: true },
+        { id: "security", label: "安全性", icon: Locked, hidden: true },
         { id: "display", label: "顯示設定", icon: View },
       ]}
       renderPanel={(id) => (
         <Section title={id}>
-          <p style={{ color: "var(--cds-text-secondary)", fontSize: "0.875rem" }}>
+          <p style={{ color: "var(--qj-text-secondary)", fontSize: "0.875rem" }}>
             {id === "security" ? "這個 tab 應該不會被看到" : `${id} 的內容`}
           </p>
         </Section>

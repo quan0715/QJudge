@@ -59,7 +59,7 @@ export interface WrittenRecord {
 export function selectBatchQuestions(rows: readonly GradingAnswerRow[]): BatchQuestion[] {
   const byQuestion = new Map<string, BatchQuestion>();
   for (const row of rows) {
-    if (!BATCH_QUESTION_TYPES.includes(row.questionType) || row.isAbsent) continue;
+    if (!BATCH_QUESTION_TYPES.includes(row.questionType)) continue;
     const question = byQuestion.get(row.questionId) ?? {
       questionId: row.questionId,
       groupId: row.questionGroupId,

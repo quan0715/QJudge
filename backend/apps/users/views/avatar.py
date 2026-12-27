@@ -1,23 +1,14 @@
 """Current-user avatar upload views."""
 
-from pathlib import Path
-
-from django.conf import settings
 from django.core.cache import cache
-from django.urls import reverse
 from rest_framework import serializers, status
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from apps.core.api.envelope import contract_error_response
 
-from apps.core.services import (
-    InvalidImageError,
-    MarkdownImageStorageError,
-    build_markdown_image_object_key,
-    inspect_image,
-    store_markdown_image,
-)
+from apps.core.services.image_upload import ImageUploadError, upload_image
+from apps.core.services import MarkdownImageStorageError
 
 from .common import SchemaAPIView
 
@@ -29,76 +20,27 @@ class UserAvatarUploadView(SchemaAPIView):
     serializer_class = serializers.Serializer
     parser_classes = [MultiPartParser, FormParser]
 
-    SUPPORTED_IMAGE_FORMATS = {
-        "PNG": ("png", "image/png"),
-        "JPEG": ("jpg", "image/jpeg"),
-        "WEBP": ("webp", "image/webp"),
-        "GIF": ("gif", "image/gif"),
-    }
-
     MAX_IMAGE_PIXELS = 24_000_000
 
-    def _build_image_url(self, request, object_key: str) -> str:
-        path = reverse("markdown-image-read", kwargs={"object_key": object_key})
-        base_url = (settings.MARKDOWN_IMAGE_PUBLIC_BASE_URL or "").strip()
-        if base_url:
-            return f"{base_url.rstrip('/')}{path}"
-        return request.build_absolute_uri(path)
-
-    def _build_alt_text(self, file_name: str) -> str:
-        stem = Path(file_name).stem.strip()
-        if not stem:
-            return "avatar"
-        normalized = stem.replace("[", "").replace("]", "").replace("(", "").replace(")", "")
-        return normalized[:80] or "avatar"
-
     def post(self, request):
-        uploaded = request.FILES.get("file")
-        if not uploaded:
-            return contract_error_response(request, 'FILE_REQUIRED', 'file is required', status=status.HTTP_400_BAD_REQUEST)
-
-        max_bytes = int(getattr(settings, "MARKDOWN_IMAGE_MAX_BYTES", 5 * 1024 * 1024))
-        if uploaded.size > max_bytes:
-            return contract_error_response(request, 'FILE_TOO_LARGE', f'File is too large (max {max_bytes} bytes)', status=status.HTTP_400_BAD_REQUEST)
-
-        payload = uploaded.read()
-        if not payload:
-            return contract_error_response(request, 'EMPTY_FILE', 'Uploaded file is empty', status=status.HTTP_400_BAD_REQUEST)
-
         try:
-            image = inspect_image(payload)
-        except InvalidImageError:
-            return contract_error_response(request, 'UNSUPPORTED_IMAGE', 'Unsupported image file', status=status.HTTP_400_BAD_REQUEST)
-
-        if image.width * image.height > self.MAX_IMAGE_PIXELS:
-            return contract_error_response(request, 'IMAGE_TOO_LARGE', 'Image dimensions exceed allowed pixel count', status=status.HTTP_400_BAD_REQUEST)
-
-        if image.format not in self.SUPPORTED_IMAGE_FORMATS:
-            return contract_error_response(request, 'UNSUPPORTED_IMAGE_FORMAT', 'Unsupported image format. Use png/jpg/jpeg/webp/gif', status=status.HTTP_400_BAD_REQUEST)
-
-        extension, content_type = self.SUPPORTED_IMAGE_FORMATS[image.format]
-        object_key = build_markdown_image_object_key(extension)
-
-        try:
-            store_markdown_image(content=payload, object_key=object_key, content_type=content_type)
+            image = upload_image(request, fallback_alt="avatar", max_pixels=self.MAX_IMAGE_PIXELS)
+        except ImageUploadError as exc:
+            return contract_error_response(request, exc.code, exc.public_message, status=status.HTTP_400_BAD_REQUEST)
         except MarkdownImageStorageError:
-            return contract_error_response(request, 'UPLOAD_FAILED', 'Failed to upload image', status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-        image_url = self._build_image_url(request, object_key)
+            return contract_error_response(
+                request, "UPLOAD_FAILED", "Failed to upload image", status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
 
         from ..models import UserProfile
 
         profile, _ = UserProfile.objects.get_or_create(user=request.user)
-        profile.avatar_url = image_url
+        profile.avatar_url = image.url
         profile.avatar_source = "manual"
         profile.save(update_fields=["avatar_url", "avatar_source", "updated_at"])
         cache.delete(f"user_preferences:v2:{request.user.id}")
 
-        return Response({'avatar_url': image_url, 'content_type': content_type, 'size': len(payload), 'alt': self._build_alt_text(uploaded.name)}, status=status.HTTP_201_CREATED)
-
-
-__all__ = [
-    "UserAvatarUploadView",
-    "build_markdown_image_object_key",
-    "store_markdown_image",
-]
+        return Response(
+            {"avatar_url": image.url, "content_type": image.content_type, "size": image.size, "alt": image.alt},
+            status=status.HTTP_201_CREATED,
+        )

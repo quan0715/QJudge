@@ -7,18 +7,22 @@ test("submission previews share the editor preference independently of the site 
   const background = ".monaco-editor .monaco-editor-background";
   const editor = page.locator(background).first();
   const dialog = page.getByRole("dialog", { name: "繳交詳情" });
+  const preview = dialog.locator("pre[aria-label]");
   const color = () => editor.evaluate(node => getComputedStyle(node).backgroundColor);
   const open = async () => {
     await page.getByRole("button", { name: "提交紀錄", exact: true }).click();
     await page.getByRole("button", { name: /答案錯誤.*C\+\+/ }).click();
-    await expect(dialog.locator(background).first()).toBeVisible();
+    await expect(preview).toBeVisible();
+    await expect(preview.locator("code")).toContainText("main");
+    await expect(preview.locator(".hljs-keyword").first()).toBeVisible();
+    await expect(dialog.locator(".monaco-editor")).toHaveCount(0);
   };
 
   await expect(editor).toBeVisible({ timeout: 15000 });
   const light = await color();
   await open();
   await expect(editor).toHaveCSS("background-color", light);
-  await expect(dialog.locator(background).first()).toHaveCSS("background-color", light);
+  await expect(preview).toHaveCSS("background-color", light);
   await dialog.getByRole("tab", { name: "測試結果" }).click();
   await expect(dialog.getByRole("group", { name: "輸出比較" })).toBeVisible();
   await dialog.getByRole("button", { name: /^#5 / }).click();
@@ -43,7 +47,7 @@ test("submission previews share the editor preference independently of the site 
   await page.reload();
   await expect(editor).toHaveCSS("background-color", dark);
   await open();
-  await expect(dialog.locator(background).first()).toHaveCSS("background-color", dark);
+  await expect(preview).toHaveCSS("background-color", dark);
   await dialog.getByRole("button", { name: "關閉" }).click();
   await expect(editor).toHaveCSS("background-color", dark);
 });
@@ -246,8 +250,8 @@ test("keeps twenty chips aligned as the verdict arrives and adapts to a narrower
   // Inspect the visible prefix while the second row is still waiting.
   await expect(chips.nth(4)).toBeEnabled({ timeout: 10000 });
   const prefix = await panel.evaluate(node => ({
-    chips: Array.from(node.querySelectorAll('[role="group"] button'), el => el.getAttribute("data-state")),
-    track: Array.from(node.querySelectorAll("span[data-state]"), el => el.getAttribute("data-state")),
+    chips: Array.from(node.querySelectorAll('[role="group"] button'), el => el.getAttribute("data-case-state")),
+    track: Array.from(node.querySelectorAll("span[data-case-state]"), el => el.getAttribute("data-case-state")),
   }));
   const next = prefix.chips.indexOf("pending");
   expect(next).toBeGreaterThanOrEqual(5);

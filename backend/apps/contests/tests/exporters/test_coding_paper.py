@@ -14,7 +14,7 @@ from apps.contests.exporters.dto import ContestDTO, ContestProblemDTO, ProblemDT
 from apps.contests.exporters.renderers.pdf import PDFRenderer
 
 
-def paper(count=2, language='zh-TW', description='', course='Course', languages=(), problem=None, **options):
+def paper(count=2, language='zh-TW', description='', course='Course', languages=(), problem=None, policy='normal', **options):
     renderer = PDFRenderer(SimpleNamespace(individual_duration_minutes=None), language)
     renderer._data_service = Mock()
     renderer.data_service.get_contest_dto.return_value = ContestDTO('id', 'Quiz & Test', **options)
@@ -22,7 +22,7 @@ def paper(count=2, language='zh-TW', description='', course='Course', languages=
         ContestProblemDTO(str(i), str(i), i, label, problem or ProblemDTO(
             str(i), label, f'Sum {label}', time_limit=200, description=description,
             sample_cases=[SampleCaseDTO('1 2', '3')],
-        ), 10)
+        ), max_score=10, score_policy=policy)
         for i in range(count) for label in [chr(65 + i)]
     ]
     with patch('apps.contests.services.participation.get_contest_classroom') as lookup, \
@@ -30,6 +30,13 @@ def paper(count=2, language='zh-TW', description='', course='Course', languages=
         lookup.return_value = SimpleNamespace(name=course) if course else None
         configs.return_value.values_list.return_value = languages
         return renderer.render_html()
+
+
+@pytest.mark.parametrize("policy", ["normal", "excluded", "full_marks"])
+def test_printed_maximum_comes_from_the_binding_not_the_nested_problem(policy):
+    problem = ProblemDTO("p", "A", "Sum", max_score=99)
+    cover = paper(count=1, problem=problem, policy=policy).split("</main>")[0]
+    assert "滿分 10 分" in cover
 
 
 def test_dynamic_cover_and_limits():

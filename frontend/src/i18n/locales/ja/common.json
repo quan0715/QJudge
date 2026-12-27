@@ -241,6 +241,9 @@
     "validationFailed": "検証に失敗しました"
   },
   "filter": {
+    "done": "完了",
+    "label": "絞り込み",
+    "reset": "リセット",
     "all": "すべて",
     "allStatus": "すべてのステータス",
     "search": "検索",
@@ -441,6 +444,7 @@
     "personalInfo": "個人情報"
   },
   "questionBank": {
+    "discardBody": "未保存の変更を破棄してエディターを閉じますか？",
     "addQuestion": "問題を追加",
     "allTypes": "全ての題型",
     "bankCreated": "問題集が作成されました",
@@ -692,6 +696,11 @@
     "expandSidebar": "サイドバーを展開"
   },
   "markdownInput": {
+    "expand": "全画面表示",
+    "collapse": "全画面表示を終了",
+    "uploading": "画像をアップロード中…",
+    "uploadError": "画像のアップロードに失敗しました",
+    "retry": "再試行",
     "edit": "編集",
     "preview": "プレビュー",
     "formats": "書式",

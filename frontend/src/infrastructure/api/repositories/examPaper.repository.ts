@@ -57,9 +57,9 @@ type ExamPaperBlockUpdatePayload =
       children?: ExamPaperQuestionPayload[];
     };
 
-export const getExamPaper = async (contestId: string): Promise<ExamPaper> => {
+export const getExamPaper = async (contestId: string, signal?: AbortSignal): Promise<ExamPaper> => {
   const data = await requestJson<ExamPaperDto>(
-    httpClient.get(`/api/v1/contests/${contestId}/exam-paper/`),
+    httpClient.get(`/api/v1/contests/${contestId}/exam-paper/`, { signal }),
     "Failed to fetch exam paper",
   );
 

@@ -1,6 +1,5 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { buildGoldenPup } from "./buildGoldenPup";
 import { buildQSlump } from "./buildQSlump";
 import { QSlumpController } from "./QSlumpController";
@@ -13,7 +12,6 @@ export interface QSlumpCanvasProps {
   mood: MascotMood;
   tuning?: MascotTuning;
   theme?: "light" | "dark";
-  modelUrl?: string;
   hovered?: boolean;
   lookingDown?: boolean;
   draggableSpin?: boolean;
@@ -78,7 +76,6 @@ export function QSlumpCanvas({
   mood,
   tuning = DEFAULT_TUNING,
   theme = "light",
-  modelUrl,
   hovered = false,
   lookingDown = false,
   draggableSpin = mode === "panel",
@@ -221,31 +218,6 @@ export function QSlumpCanvas({
     controller.setLookingDown(lookingDownRef.current);
     controllerRef.current = controller;
 
-    let externalRoot: THREE.Object3D | null = null;
-    let cancelled = false;
-    if (modelUrl) {
-      const loader = new GLTFLoader();
-      loader.load(
-        modelUrl,
-        (gltf) => {
-          if (cancelled) return;
-          rig.root.visible = false;
-          externalRoot = gltf.scene;
-          externalRoot.traverse((obj) => {
-            if ((obj as THREE.Mesh).isMesh) {
-              obj.castShadow = true;
-              obj.receiveShadow = true;
-            }
-          });
-          scene.add(externalRoot);
-        },
-        undefined,
-        () => {
-          // Keep procedural fallback if external GLB fails to load
-        },
-      );
-    }
-
     const resizeObserver =
       typeof ResizeObserver !== "undefined"
         ? new ResizeObserver((entries) => {
@@ -358,22 +330,12 @@ export function QSlumpCanvas({
       const dt = (now - prevTime) / 1000;
       prevTime = now;
       controller.update(dt);
-      if (externalRoot) {
-        const headNode = externalRoot.getObjectByName("HeadPivot");
-        if (headNode) {
-          headNode.rotation.copy(rig.headPivot.rotation);
-        }
-        externalRoot.scale.copy(rig.squashGroup.scale);
-        externalRoot.rotation.copy(rig.squashGroup.rotation);
-        externalRoot.position.y = rig.squashGroup.position.y;
-      }
       renderer.render(scene, camera);
       rafId = requestAnimationFrame(tick);
     };
     rafId = requestAnimationFrame(tick);
 
     return () => {
-      cancelled = true;
       cancelAnimationFrame(rafId);
       resizeObserver?.disconnect();
       window.removeEventListener("pointermove", handleWindowPointerMove);
@@ -384,9 +346,6 @@ export function QSlumpCanvas({
       dom.removeEventListener("pointerup", finishPointer);
       dom.removeEventListener("pointercancel", finishPointer);
       rig.dispose();
-      if (externalRoot) {
-        scene.remove(externalRoot);
-      }
       shadowGeo.dispose();
       shadowMat.dispose();
       shadowTex.dispose();
@@ -396,7 +355,7 @@ export function QSlumpCanvas({
       domElementRef.current = null;
       controllerRef.current = null;
     };
-  }, [golden, interactive, mode, modelUrl, theme]);
+  }, [golden, interactive, mode, theme]);
 
   return (
     <div

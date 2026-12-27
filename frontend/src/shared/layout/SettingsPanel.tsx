@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import s from "./SettingsPanel.module.scss";
 
-export { s as settingsPanelStyles };
 
 /* ── Section (title + description + action + body) ─────────── */
 

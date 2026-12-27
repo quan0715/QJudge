@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Add } from "@carbon/icons-react";
+import { Add } from "@popcornt/ui";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 import type { QuestionBank } from "@/core/entities/question-bank.entity";
@@ -42,8 +42,7 @@ const QuestionBankListScreen = () => {
 
   const createLabel = t("questionBank.createBank", "建立題庫");
   const createButton = (
-    <Button kind="primary" onClick={() => setCreateOpen(true)}>
-      <Add size={16} aria-hidden="true" />
+    <Button kind="primary" icon={<Add size={16} />} iconPosition="before" onClick={() => setCreateOpen(true)}>
       {createLabel}
     </Button>
   );

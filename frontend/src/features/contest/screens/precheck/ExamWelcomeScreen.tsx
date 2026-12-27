@@ -53,7 +53,7 @@ export default function ExamWelcomeScreen({ preview = false }: { preview?: boole
       navigate(target, { replace: true });
       return;
     }
-    const answeringEntryPath = getContestTypeModule(contest.contestType).student.getAnsweringEntryPath(contestId, { ...contest, boundClassroomId: classroomId });
+    const answeringEntryPath = getContestTypeModule(contest.contestType).getAnsweringEntryPath(contestId, { ...contest, boundClassroomId: classroomId });
     const result = await enterExamUseCase({
       contestId, cheatDetectionEnabled: contest.cheatDetectionEnabled,
       answeringEntryPath, precheckPath: getClassroomContestPrecheckPath(classroomId, contestId),

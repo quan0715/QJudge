@@ -1,7 +1,8 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, vi, beforeEach, describe, expect, it } from "vitest";
 
-import { ThemeProvider, useTheme } from "./ThemeContext";
+import { useTheme } from "./ThemeContext";
+import { ThemeProvider } from "./ThemeProvider";
 
 // Carbon's default class prefix, as returned by usePrefix().
 const zone = (theme: string) => `${"cds"}--${theme}`;

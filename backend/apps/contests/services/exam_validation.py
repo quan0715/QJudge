@@ -10,6 +10,16 @@ from ..permissions import can_manage_contest
 from .participation import NO_ATTEMPT_MESSAGE, can_change_exam_timing, require_exam_assignment
 
 
+def reject_password_access(data):
+    errors = {
+        field: "Contest password access was removed. Use attendance_check_enabled."
+        for field in ("requires_password", "password")
+        if field in data
+    }
+    if errors:
+        raise ValidationError(errors)
+
+
 def validate_individual_schedule(data, instance=None):
     from datetime import timedelta
 

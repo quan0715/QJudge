@@ -27,43 +27,6 @@
   width: 100%;
 }
 
-.menuTrigger {
-  @include arrange.inline-row(8px, $justify: space-between);
-  padding: 6px 11px;
-  border-radius: var(--qj-radius-sm);
-  border: 1px solid var(--qj-border-strong);
-  background: var(--qj-surface);
-  color: var(--qj-text);
-  font: inherit;
-  font-size: 0.8125rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background-color 120ms ease, border-color 120ms ease;
-
-  &:hover:not(:disabled) {
-    background: var(--qj-surface-hover);
-  }
-
-  &:disabled {
-    opacity: 0.65;
-    cursor: not-allowed;
-  }
-
-  @include focus.ring(1px);
-}
-
-.menuTriggerFull {
-  width: 100%;
-  padding: 7px 12px;
-  background: var(--qj-button);
-  border-color: var(--qj-button);
-  color: var(--qj-on-button);
-
-  &:hover:not(:disabled) {
-    background: var(--qj-button-hover);
-  }
-}
-
 .menuTriggerLabel {
   @include arrange.inline-row(6px);
 }
@@ -77,33 +40,20 @@
   overflow-y: auto;
   z-index: 30;
   padding: var(--qj-space-1) 0;
-  border-radius: var(--qj-radius-sm);
+  border-radius: 0;
   border: 1px solid var(--qj-border-strong);
   background: var(--qj-surface);
   box-shadow: 0 8px 24px rgb(0 0 0 / 14%);
   @include arrange.stack(2px);
 }
 
-.menuItem {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  width: 100%;
-  padding: var(--qj-space-2) var(--qj-space-3);
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--qj-text);
-  font: inherit;
+.menuPopover .menuItem {
+  height: auto;
+  min-height: var(--pt-control-md);
+  justify-content: flex-start;
+  padding-block: var(--qj-space-2);
   text-align: left;
-  cursor: pointer;
-
-  &:hover,
-  &:focus-visible {
-    background: var(--qj-surface-hover);
-    box-shadow: inset 3px 0 var(--qj-brand);
-    outline: none;
-  }
+  white-space: normal;
 }
 
 .menuItemIcon {

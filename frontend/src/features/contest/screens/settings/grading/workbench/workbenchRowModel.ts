@@ -85,7 +85,7 @@ export function buildStudentRows(
   const order = new Map(unit.questions.map((question, index) => [question.id, index]));
   const byStudent = new Map<string, GradingAnswerRow[]>();
   for (const row of answers) {
-    if (row.isAbsent || !order.has(row.questionId)) continue;
+    if (!order.has(row.questionId)) continue;
     byStudent.set(row.studentId, [...(byStudent.get(row.studentId) ?? []), row]);
   }
   const answered = [...byStudent.values()].map((rows) => {

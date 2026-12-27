@@ -3,7 +3,7 @@ import type { FieldPath } from "react-hook-form";
 import { useFormContext, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import ClickToEditMarkdown from "@/features/contest/components/questionWorkbench/ClickToEditMarkdown";
-import { AutoSaveField } from "@/features/problems/components/edit/common";
+import { AutoSaveField, ProblemMarkdownEditor } from "@/features/problems/components/edit/common";
 import type { ProblemFormSchema } from "@/features/problems/forms/problemFormSchema";
 import { SampleIO } from "../../coding/SampleIO";
 import styles from "./CodingCompose.module.scss";
@@ -23,6 +23,7 @@ function MarkdownSection({ name, label, placeholder }: { name: MarkdownPath; lab
       <AutoSaveField name={name}>
         {({ field, invalid, error, onAutoSaveChange }) => (
           <ClickToEditMarkdown
+            editor={ProblemMarkdownEditor}
             id={`coding-${name}`}
             labelText={label}
             placeholder={placeholder}

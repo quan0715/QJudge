@@ -1,6 +1,7 @@
 import { act, renderHook, screen } from "@testing-library/react";
 import { expect, it } from "vitest";
-import { ThemeProvider, useTheme } from "@/shared/ui/theme/ThemeContext";
+import { useTheme } from "@/shared/ui/theme/ThemeContext";
+import { ThemeProvider } from "@/shared/ui/theme/ThemeProvider";
 import { BrandLockup } from "./BrandLockup";
 
 it("changes the @Edu lockup with the active theme", () => {

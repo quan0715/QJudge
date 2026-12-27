@@ -1,3 +1,4 @@
+import { useCaptureStream } from "./useCaptureStream";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   getExamCaptureSessionId,
@@ -53,13 +54,9 @@ export const useAnticheatScreenCapture = ({
     setExamCaptureSessionId(contestId, newId);
     return newId;
   });
-  const streamRef = useRef<MediaStream | null>(null);
-  const [stream, setStream] = useState<MediaStream | null>(null);
-  const streamWasLiveRef = useRef(false);
+  const { stream, streamActive, source } = useCaptureStream();
   const prevMonitorStreamRef = useRef(monitorStream);
   const initialStreamExpectationCheckedRef = useRef(false);
-  // Reactive stream status — ExamModeWrapper watches this for stream loss detection
-  const [streamActive, setStreamActive] = useState(false);
   const hasCaptureSessionRef = useRef(false);
   const onScreenShareLostRef = useRef(onScreenShareLost);
 
@@ -67,47 +64,30 @@ export const useAnticheatScreenCapture = ({
     onScreenShareLostRef.current = onScreenShareLost;
   }, [onScreenShareLost]);
 
-  const updateStream = useCallback((nextStream: MediaStream | null) => {
-    streamRef.current = nextStream;
-    setStream(nextStream);
-  }, []);
-
   const handleDetectedScreenShareLoss = useCallback(() => {
-    streamWasLiveRef.current = false;
-    setStreamActive(false);
+    source.lost();
     onScreenShareLostRef.current?.();
-  }, []);
-
-  const stopStream = useCallback(() => {
-    const stream = streamRef.current;
-    updateStream(null);
-    if (stream) {
-      stream.getTracks().forEach((t) => t.stop());
-    }
-    return !!stream;
-  }, [updateStream]);
+  }, [source]);
 
   const attachLiveStream = useCallback((stream: MediaStream): MediaStream => {
     stream.getVideoTracks()[0]?.addEventListener("ended", () => {
-      if (streamRef.current === stream) {
-        updateStream(null);
+      if (source.read().stream === stream) {
+        source.update(null);
         handleDetectedScreenShareLoss();
       }
     });
-    updateStream(stream);
-    streamWasLiveRef.current = true;
-    setStreamActive(true);
+    source.update(stream);
     hasCaptureSessionRef.current = true;
     return stream;
-  }, [handleDetectedScreenShareLoss, updateStream]);
+  }, [handleDetectedScreenShareLoss, source]);
 
   const acquireStream = useCallback(async (): Promise<MediaStream | null> => {
-    const existingStream = streamRef.current;
+    const existingStream = source.read().stream;
     if (existingStream && isStreamLive(existingStream)) {
       hasCaptureSessionRef.current = true;
       return existingStream;
     }
-    stopStream();
+    source.stop();
 
     // Try to reuse the screen share stream from precheck or runtime reauth handoff.
     const handoff =
@@ -127,22 +107,22 @@ export const useAnticheatScreenCapture = ({
     // No handoff available — stream died or was never shared.
     // Do NOT call getDisplayMedia() again to avoid repeated browser prompts.
     return null;
-  }, [attachLiveStream, handleDetectedScreenShareLoss, stopStream]);
+  }, [attachLiveStream, handleDetectedScreenShareLoss, source]);
 
   const resumeFromRuntimeHandoff = useCallback(async (): Promise<boolean> => {
     const handoff = consumeRuntimeScreenShareHandoff();
     if (!handoff || !isStreamLive(handoff)) return false;
-    stopStream();
+    source.stop();
     attachLiveStream(handoff);
     return true;
-  }, [attachLiveStream, stopStream]);
+  }, [attachLiveStream, source]);
 
   const forceStopCapture = useCallback(
     (reason: CaptureStopReason = "manual"): CaptureStopResult => {
       const hadPrecheckHandoff = !!peekPrecheckScreenShareHandoff();
       const hadRuntimeHandoff = !!peekRuntimeScreenShareHandoff();
-      const hadStream = stopStream();
-      const hadActiveSession = streamWasLiveRef.current || hasCaptureSessionRef.current;
+      const hadActiveSession = source.read().streamActive || hasCaptureSessionRef.current;
+      const hadStream = source.stop();
 
       const status: CaptureStopResult["status"] =
         hadPrecheckHandoff || hadRuntimeHandoff || hadStream || hadActiveSession
@@ -154,16 +134,14 @@ export const useAnticheatScreenCapture = ({
         timestamp: new Date().toISOString(),
       };
 
-      streamWasLiveRef.current = false;
       hasCaptureSessionRef.current = false;
-      setStreamActive(false);
       // Also stop any streams waiting in handoff slots.
       clearPrecheckScreenShareHandoff(true);
       clearRuntimeScreenShareHandoff(true);
 
       return result;
     },
-    [contestId, stopStream],
+    [source],
   );
 
   useEffect(() => {
@@ -193,10 +171,9 @@ export const useAnticheatScreenCapture = ({
         phase !== "TERMINATING" &&
         phase !== "TERMINAL";
       if (shouldPreserveStream) {
-        const stream = streamRef.current;
+        const stream = source.read().stream;
         if (stream?.active) {
-          updateStream(null);
-          setStreamActive(false);
+          source.update(null);
           hasCaptureSessionRef.current = true;
           setRuntimeScreenShareHandoff(stream);
           clearPrecheckScreenShareHandoff(true);
@@ -205,7 +182,7 @@ export const useAnticheatScreenCapture = ({
       }
       forceStopCapture("unmount");
     },
-    [contestId, forceStopCapture, preserveStreamOnUnmount, updateStream],
+    [contestId, forceStopCapture, preserveStreamOnUnmount, source],
   );
 
   // Lightweight stream health poll — detect loss even when capture interval is off.
@@ -214,14 +191,14 @@ export const useAnticheatScreenCapture = ({
   useEffect(() => {
     if (!monitorStream) return;
     const healthCheck = setInterval(() => {
-      const alive = isStreamLive(streamRef.current);
-      const wasLive = streamWasLiveRef.current;
+      const alive = isStreamLive(source.read().stream);
+      const wasLive = source.read().streamActive;
       if (wasLive && !alive) {
         handleDetectedScreenShareLoss();
       }
     }, 2000);
     return () => clearInterval(healthCheck);
-  }, [monitorStream, enabled, handleDetectedScreenShareLoss]);
+  }, [monitorStream, enabled, handleDetectedScreenShareLoss, source]);
 
   // Bootstrap stream attachment as soon as monitoring starts.
   // When expectInitialStream=true (precheck handoff path), a missing stream
@@ -238,7 +215,7 @@ export const useAnticheatScreenCapture = ({
     void (async () => {
       const stream = await acquireStream();
       if (!active) return;
-      if (!stream && expectInitialStream && !streamWasLiveRef.current) {
+      if (!stream && expectInitialStream && !source.read().streamActive) {
         hasCaptureSessionRef.current = true;
         handleDetectedScreenShareLoss();
       }
@@ -247,7 +224,7 @@ export const useAnticheatScreenCapture = ({
     return () => {
       active = false;
     };
-  }, [acquireStream, expectInitialStream, handleDetectedScreenShareLoss, monitorStream]);
+  }, [acquireStream, expectInitialStream, handleDetectedScreenShareLoss, monitorStream, source]);
 
   return {
     uploadSessionId,

@@ -140,6 +140,14 @@ def test_resident_callback_cannot_use_service_identity_for_closed_run(resident, 
     assert response.status_code == 403
 
 
+def test_descriptor_reports_monitoring_state_from_contest(resident):
+    from apps.contests.services.integrity_commands import build_resident_descriptor
+
+    for enabled in (True, False):
+        resident.contest.cheat_detection_enabled = enabled
+        assert build_resident_descriptor(resident)["monitoring_disabled"] is (not enabled)
+
+
 def test_repeated_descriptor_generation_has_stable_schedule_and_snapshots(resident, participant):
     from apps.contests.services.integrity_commands import build_resident_descriptor
     first = build_resident_descriptor(resident)

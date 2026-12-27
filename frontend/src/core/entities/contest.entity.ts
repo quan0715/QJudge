@@ -78,7 +78,6 @@ export interface ContestParticipant {
   checkInState?: "missing" | "pending" | "confirmed" | "not_required";
   // Primary state field
   examStatus: ExamStatusType;
-  // Legacy fields removed
   lockReason?: string;
   violationCount: number;
   submitReason?: string;

@@ -1,8 +1,7 @@
 import { useExamRehearsal } from "../../../contexts/ExamRehearsal";
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Code, Document } from "@carbon/icons-react";
-import { CalendarIcon as Calendar, ChevronRight, QrCode, Time } from "@popcornt/ui";
+import { CalendarIcon as Calendar, Disclosure, Code, Document, QrCode, Time } from "@popcornt/ui";
 import { Button, Dialog, DialogBar, DialogBody, DialogTitle, DialogClose } from "@/shared/ui/kit";
 import { CodingGuide } from "../CodingGuide";
 import { ExamConditions } from "./ExamConditions";
@@ -65,10 +64,9 @@ export function OverviewInfo({
   const showSeat = preparing && participant && contest.status === "published" && contest.seatingEnabled;
 
   const guide = coding && (
-    <details className={styles.requirements}>
-      <summary>{t("codingGuide.title")}<ChevronRight size={18} aria-hidden="true" /></summary>
+    <Disclosure className={styles.requirements} label="" panelLabel={t("codingGuide.title")} summary={t("codingGuide.title")}>
       <CodingGuide hideTitle />
-    </details>
+    </Disclosure>
   );
   const rulesText = translatedRules ?? contest.rules;
   const rules = rulesText?.trim() && (
@@ -112,11 +110,10 @@ export function OverviewInfo({
       </div>
       <div className={styles.instructions}>
         {rules}
-        <details className={styles.requirements} open={!assisted || overview.monitored || undefined}>
-          <summary>{t("studentWorkspace.overview.info.title", "考試資訊")}<ChevronRight size={18} aria-hidden="true" /></summary>
+        <Disclosure className={styles.requirements} label="" panelLabel={t("studentWorkspace.overview.info.title", "考試資訊")} summary={t("studentWorkspace.overview.info.title", "考試資訊")} defaultOpen={!assisted || overview.monitored}>
           <p>{t("studentWorkspace.overview.info.coding", "程式題")}{valid && " · " + formatDuration(duration, t)}</p>
           <ExamConditions contest={contest} status={status} overview={overview} className={styles.facts} />
-        </details>
+        </Disclosure>
         {guide}
       </div>
     </div>;

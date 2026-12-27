@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useLocation } from "react-router-dom";
 import { AppSidebar } from "@/features/app/components/AppSidebar";
@@ -18,6 +18,18 @@ const MIN_PANEL_WIDTH = 320;
 const MAX_PANEL_WIDTH = 700;
 const DEFAULT_PANEL_WIDTH = 400;
 const STORAGE_KEY = "workspace_panel_width";
+
+const noSubscription = () => () => {};
+
+function subscribeViewport(onChange: () => void) {
+  const viewport = window.visualViewport;
+  viewport?.addEventListener("resize", onChange);
+  viewport?.addEventListener("scroll", onChange);
+  return () => {
+    viewport?.removeEventListener("resize", onChange);
+    viewport?.removeEventListener("scroll", onChange);
+  };
+}
 
 function getSavedWidth(): number {
   try {
@@ -111,25 +123,11 @@ export function WorkspaceShell({ children, omitAppSidebar = false, omitTopNav = 
   // `position: fixed` 釘在 layout viewport，鍵盤打開後 layout viewport 不縮，
   // sheet 會被推出可視區（toolbar 消失）。讀 visualViewport 後直接寫到 inline
   // style，鍵盤升降時 sheet 永遠貼齊可見區。
-  const [vvStyle, setVvStyle] = useState<{ height: number; top: number } | null>(null);
-  useEffect(() => {
-    if (!showRightMobileSheet && !showLeftMobileOverlay) {
-      setVvStyle(null);
-      return;
-    }
-    const vv = window.visualViewport;
-    if (!vv) return;
-    const update = () => {
-      setVvStyle({ height: vv.height, top: vv.offsetTop });
-    };
-    update();
-    vv.addEventListener("resize", update);
-    vv.addEventListener("scroll", update);
-    return () => {
-      vv.removeEventListener("resize", update);
-      vv.removeEventListener("scroll", update);
-    };
-  }, [showLeftMobileOverlay, showRightMobileSheet]);
+  const overlayOpen = showRightMobileSheet || showLeftMobileOverlay;
+  const subscribe = overlayOpen ? subscribeViewport : noSubscription;
+  const height = useSyncExternalStore(subscribe, () => overlayOpen ? window.visualViewport?.height : undefined);
+  const top = useSyncExternalStore(subscribe, () => overlayOpen ? window.visualViewport?.offsetTop : undefined);
+  const vvStyle = height === undefined ? undefined : { height, top };
 
   // Close overlays with Escape key for keyboard users.
   useEffect(() => {
@@ -268,7 +266,7 @@ export function WorkspaceShell({ children, omitAppSidebar = false, omitTopNav = 
           <WorkspaceOverlayRoot
             className={styles.mobileLeftOverlay}
             ariaLabel="App sidebar"
-            style={vvStyle ? { height: vvStyle.height, top: vvStyle.top } : undefined}
+            style={vvStyle}
           >
             <WorkspaceSlideInLeftPanel className={styles.mobileLeftPanel}>
               <AppSidebar collapsed={false} onToggleCollapse={left.close} />
@@ -288,7 +286,7 @@ export function WorkspaceShell({ children, omitAppSidebar = false, omitTopNav = 
           <WorkspaceOverlayRoot
             className={styles.mobileRightOverlay}
             ariaLabel="Chat"
-            style={vvStyle ? { height: vvStyle.height, top: vvStyle.top } : undefined}
+            style={vvStyle}
           >
             <WorkspaceBackdrop
               className={styles.mobileRightBackdrop}

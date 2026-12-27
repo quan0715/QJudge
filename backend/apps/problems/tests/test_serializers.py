@@ -23,6 +23,22 @@ class ProblemAdminSerializerTests(TestCase):
             created_by=self.user,
         )
 
+    def test_missing_statement_does_not_hide_storage_errors(self):
+        from unittest.mock import PropertyMock, patch
+
+        from django.db import OperationalError
+
+        from apps.problems.serializers import ProblemListSerializer
+
+        serializer = ProblemListSerializer()
+        self.assertEqual(serializer.get_title(self.problem), f"Problem {self.problem.id}")
+        self.assertEqual(serializer.get_difficulty(self.problem), "medium")
+        self.problem.question_asset_id = self.problem.pk
+        with patch.object(CodingProblem, "question_asset", new_callable=PropertyMock) as asset:
+            asset.side_effect = OperationalError("unavailable")
+            with self.assertRaises(OperationalError):
+                serializer.get_title(self.problem)
+
     def test_update_ignores_blank_language_config_rows(self):
         serializer = ProblemAdminSerializer(
             instance=self.problem,

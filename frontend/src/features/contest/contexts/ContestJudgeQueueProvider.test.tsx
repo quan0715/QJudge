@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { act, fireEvent, renderHook, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ToastProvider } from "@/shared/contexts/ToastContext";
+import { ToastProvider } from "@popcornt/ui";
 import { useSubmission } from "@/features/problems/hooks/useSubmission";
 import { useWatchProblem } from "@/features/problems/contexts/useJudgeQueue";
 import { testRun } from "@/infrastructure/api/repositories/problem.repository";

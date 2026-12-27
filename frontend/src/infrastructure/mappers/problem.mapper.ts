@@ -24,9 +24,9 @@ export function mapTagDto(dto: TagDto): Tag {
   };
 }
 
-export function mapProblemDto(dto: ProblemDto): CodingProblem {
+export function mapProblemDto(dto: Pick<ProblemDto, "id" | "title"> & Partial<ProblemDto>): CodingProblem {
   // For contest list/admin operations, prefer binding_id as canonical row ID.
-  const canonicalId = (dto as any).binding_id ?? dto.id;
+  const canonicalId = dto.binding_id ?? dto.id;
   return {
     id: canonicalId?.toString() || "",
     title: dto.title || "",
@@ -43,7 +43,7 @@ export function mapProblemDto(dto: ProblemDto): CodingProblem {
 
 export function mapProblemDetailDto(dto: ProblemDetailDto): CodingProblemDetail {
   const problem = mapProblemDto(dto);
-  const detailProblemId = (dto as any).problem_id ?? dto.id;
+  const detailProblemId = dto.problem_id ?? dto.id;
   return {
     ...problem,
     id: detailProblemId?.toString() || problem.id,

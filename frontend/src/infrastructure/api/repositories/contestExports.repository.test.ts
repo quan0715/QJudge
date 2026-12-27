@@ -57,6 +57,32 @@ describe("contest exports", () => {
     expect(document.querySelector('a[href="blob:download"]')).toBeNull();
   });
 
+  it.each([
+    ["filename=legacy.pdf; filename*=UTF-8''%E6%9C%9F%E6%9C%AB%20A.pdf", "期末 A.pdf"],
+    ["filename*=UTF-8''%ZZ; filename=fallback.pdf; size=90", "fallback.pdf"],
+    ['FILENAME="report; 1.pdf"; size=90', "report; 1.pdf"],
+    ["filename*=UTF-8''..%2Fprivate.pdf", "my_report_c.pdf"],
+    ["filename*=UTF-8''bad%00name.pdf", "my_report_c.pdf"],
+    ['filename=""', "my_report_c.pdf"],
+  ])("reads the report filename from %s", async (parameters, expected) => {
+    respond("attachment; " + parameters);
+    await downloadMyReport("c");
+    expect(files).toEqual([expected]);
+  });
+
+  it("does not leak a temporary link when the browser refuses a download", async () => {
+    respond();
+    vi.mocked(HTMLAnchorElement.prototype.click).mockImplementationOnce(() => { throw new Error("blocked"); });
+    await expect(downloadMyReport("c")).rejects.toThrow("blocked");
+    expect(revoke).toHaveBeenCalledWith("blob:download");
+    expect(document.querySelector('a[href="blob:download"]')).toBeNull();
+  });
+
+  it("uses the next readable teacher error when error is an object without a message", async () => {
+    get.mockResolvedValueOnce(new Response(JSON.stringify({ error: {}, detail: "Unavailable" }), { status: 400 }));
+    await expect(downloadParticipantReport("c", 7)).rejects.toThrow("Unavailable");
+  });
+
   it("returns the coding file to the dialog, with PDF options only on PDFs", async () => {
     respond();
     expect(await downloadContestFile("c", "markdown", "en", 3, "compact")).toBeTruthy();
@@ -75,6 +101,7 @@ describe("contest exports", () => {
   it("rejects invalid PDF scales before requesting a file", async () => {
     await expect(downloadMyReport("c", "en", 0.49)).rejects.toThrow("Scale must be between 0.5 and 2.0");
     await expect(downloadExamPaperFile("c", "question", "en", 2.1)).rejects.toThrow("Scale must be between 0.5 and 2.0");
+    await expect(downloadParticipantReport("c", 7, "en", NaN)).rejects.toThrow("Scale");
     expect(get).not.toHaveBeenCalled();
   });
 

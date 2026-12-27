@@ -1,4 +1,4 @@
-import { ChartColumn, UserMultiple } from "@carbon/icons-react";
+import { ChartColumn, UserMultiple } from "@popcornt/ui";
 import { useTranslation } from "react-i18next";
 import { ResultsHero } from "./ResultsHero";
 import { StudentListSkeleton } from "./StudentList";

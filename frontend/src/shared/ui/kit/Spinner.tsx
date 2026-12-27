@@ -1,3 +1,4 @@
+import { Spinner as UiSpinner } from "@popcornt/ui";
 import styles from "./Feedback.module.scss";
 
 export interface SpinnerProps {
@@ -22,7 +23,7 @@ export function Spinner({
       data-spinner={size}
       data-overlay={overlay || undefined}
     >
-      <span className={styles.ring} aria-hidden="true" />
+      <UiSpinner size={size} aria-hidden="true" />
       <span className={hideLabel ? styles.visuallyHidden : undefined}>{label}</span>
     </span>
   );

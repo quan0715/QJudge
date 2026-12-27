@@ -1,16 +1,16 @@
 /** Presentation helpers for backend-projected event metadata. */
 import {
-  CheckmarkFilled,
+  AlertCircle,
   Chat,
+  CheckmarkFilled,
+  InformationFilled,
   Locked,
-  View,
-  WarningFilled,
-  Policy,
-  Information,
+  ScanSearch,
+  ShieldAlert,
   Time,
-  WarningAlt,
-  ImageSearch,
-} from "@carbon/icons-react";
+  View,
+  WarningAltFilled,
+} from "@popcornt/ui";
 
 const humanizeEventType = (eventType: string): string =>
   eventType.replaceAll("_", " ");
@@ -34,21 +34,21 @@ export const getExamLockReason = (t: TranslateFn, reason?: string | null): strin
 };
 
 export const getPriorityIcon = (priority: number) => {
-  if (priority === 0) return WarningFilled;
-  if (priority === 1) return Policy;
-  if (priority === 2) return Information;
+  if (priority === 0) return WarningAltFilled;
+  if (priority === 1) return ShieldAlert;
+  if (priority === 2) return InformationFilled;
   return Time;
 };
 
 export const getEventTypeIcon = (eventType: string, priority: number) => {
   if (eventType.includes("screen_share")) return View;
-  if (eventType.includes("webcam")) return ImageSearch;
-  if (eventType.includes("mouse_leave")) return WarningAlt;
+  if (eventType.includes("webcam")) return ScanSearch;
+  if (eventType.includes("mouse_leave")) return AlertCircle;
   if (eventType.includes("multi_display") || eventType.includes("multiple_displays"))
     return View;
-  if (eventType.includes("lock")) return Locked;
   if (eventType.includes("restored") || eventType.includes("unlock"))
     return CheckmarkFilled;
+  if (eventType.includes("lock")) return Locked;
   if (eventType.includes("ask_question") || eventType.includes("reply_question"))
     return Chat;
   return getPriorityIcon(priority);

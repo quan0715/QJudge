@@ -1,6 +1,7 @@
 import { render, renderHook, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
-import { QuestionType, useQuestionTypeLabel } from "./QuestionType";
+import { QuestionType } from "./QuestionType";
+import { useQuestionTypeLabel } from "./questionKinds";
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string, fallback?: string) => (key === "questionType.label.single_choice" ? "單選題" : fallback ?? key) }),

@@ -26,10 +26,8 @@ import {
   qJudgeCopilotModelCatalog,
   qJudgeCopilotTransport,
 } from "@/infrastructure/copilot/qJudgeCopilotDependencies";
-import {
-  WorkspaceProvider,
-  useWorkspace,
-} from "@/features/app/contexts/WorkspaceContext";
+import { useWorkspace } from "@/features/app/contexts/WorkspaceContext";
+import { WorkspaceProvider } from "@/features/app/contexts/WorkspaceProvider";
 
 const authState = vi.hoisted(() => ({
   user: null as { role: "student" | "teacher" | "admin" } | null,
@@ -228,14 +226,12 @@ describe("QJudgeCopilotProvider", () => {
     authState.user = { role: "teacher" };
     const listSessions = vi.spyOn(qJudgeCopilotTransport, "listSessions");
     const Wrapper = createQJudgeProviderWrapper();
-    const probe: { listStatus: string | null } = { listStatus: null };
     function Requester() {
       useRequestCopilot();
       return null;
     }
     function Probe() {
-      probe.listStatus = useCopilotSessions().listStatus;
-      return null;
+      return <output data-testid="list-status">{useCopilotSessions().listStatus}</output>;
     }
 
     const view = render(
@@ -251,7 +247,7 @@ describe("QJudgeCopilotProvider", () => {
         <Probe />
       </Wrapper>,
     );
-    await waitFor(() => expect(probe.listStatus).toBe("idle"));
+    await waitFor(() => expect(screen.getByTestId("list-status").textContent).toBe("idle"));
   });
 
   it("keeps monitoring a running session with the panel closed and releases it on completion", async () => {

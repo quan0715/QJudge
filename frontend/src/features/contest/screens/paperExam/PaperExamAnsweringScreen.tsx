@@ -32,7 +32,7 @@ import {
 import { clearExamCaptureSessionId } from "@/shared/state/examCaptureSessionStore";
 import { stopCaptureForContest } from "@/features/contest/anticheat/captureLifecycle";
 import { flushUploadsForSubmit } from "@/features/contest/anticheat/integrity/flushUploadsForSubmit";
-import { useIntegrityUploadOwner } from "@/features/contest/contexts/IntegrityUploadProvider";
+import { useIntegrityUploadOwner } from "@/features/contest/contexts/IntegrityUploadContext";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
 
 const PaperExamAnsweringScreen = () => {

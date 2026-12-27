@@ -1,33 +1,8 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
-import { usePageContextSegments } from "@/shared/contexts/PageContextProvider";
+import { usePageContextSegments } from "@/shared/contexts/PageContext";
 import { buildPageContext } from "../utils/pageContext";
-
-interface PageContextAttachmentValue {
-  /** Chip text; null when nothing is attached to the next message. */
-  label: string | null;
-  dismiss(): void;
-  /** Run metadata for the message being sent; re-arms attachment afterwards. */
-  takeRunMetadata(): Record<string, unknown>;
-}
-
-const NO_ATTACHMENT: PageContextAttachmentValue = {
-  label: null,
-  dismiss: () => undefined,
-  takeRunMetadata: () => ({}),
-};
-
-const PageContextAttachmentContext =
-  createContext<PageContextAttachmentValue>(NO_ATTACHMENT);
+import { PageContextAttachmentContext } from "./PageContextAttachmentContext";
 
 export function PageContextAttachmentProvider({ children }: { children: ReactNode }) {
   const segments = usePageContextSegments();
@@ -74,8 +49,4 @@ export function PageContextAttachmentProvider({ children }: { children: ReactNod
       {children}
     </PageContextAttachmentContext.Provider>
   );
-}
-
-export function usePageContextAttachment(): PageContextAttachmentValue {
-  return useContext(PageContextAttachmentContext);
 }

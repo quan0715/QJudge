@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SetStateAction } from "react";
 import {
   applyPreflightFailureToEnvChecks,
-  createEligibilityChecks,
+  eligibilityChecks,
   createEnvironmentChecks,
   groupEligibilityChecks,
   groupEnvironmentChecks,
@@ -31,8 +31,22 @@ const mockWebglRenderer = (renderer: string, exposeRenderer = true) => {
 };
 
 describe("precheckEnvironment", () => {
+  it("evaluates submission and preview rules on the current exam", () => {
+    const exam = { examStatus: "submitted" as const, allowMultipleJoins: false };
+    expect(eligibilityChecks(t as never, exam, false).map(item => item.status)).toEqual(["pass", "fail"]);
+    expect(eligibilityChecks(t as never, { ...exam, allowMultipleJoins: true }, false)[1].status).toBe("pass");
+    expect(eligibilityChecks(t as never, { ...exam, attendanceCheckEnabled: true }, true)
+      .map(item => item.status)).toEqual(["pass", "pass", "pass"]);
+    expect(eligibilityChecks(t as never, { ...exam, attendanceCheckEnabled: true, attendancePatrol: true }, true))
+      .toHaveLength(2);
+  });
+
+
   it("adds attendance eligibility check when QR attendance is required", () => {
-    const checks = createEligibilityChecks(t as never, { requireAttendance: true });
+    const checks = eligibilityChecks(t as never, {
+      allowMultipleJoins: false, attendanceStatus: { attendanceRequired: true, checkInStatus: "teacher_assisted" },
+    }, false);
+    expect(checks.at(-1)?.status).toBe("pass");
 
     expect(checks.map((check) => check.id)).toEqual([
       "participation",
@@ -42,7 +56,7 @@ describe("precheckEnvironment", () => {
   });
 
   it("omits attendance eligibility check when QR attendance is not required", () => {
-    const checks = createEligibilityChecks(t as never);
+    const checks = eligibilityChecks(t as never, { allowMultipleJoins: false }, false);
 
     expect(checks.map((check) => check.id)).toEqual([
       "participation",
@@ -90,7 +104,6 @@ describe("runStartPreflightValidation observation", () => {
     requireScreenShare: false,
     requireSingleMonitor: false,
     requireWebcam: false,
-    enableWebcam: false,
   };
 
   const enterFullscreen = () =>
@@ -165,7 +178,6 @@ describe("graphics environment admission", () => {
     requireScreenShare: false,
     requireSingleMonitor: false,
     requireWebcam: false,
-    enableWebcam: false,
   };
 
   // Admission runs after the fullscreen gate, so the accepted cases need it.
@@ -233,7 +245,7 @@ describe("graphics environment admission", () => {
   it("stops the environment check before requesting screen or webcam access", async () => {
     vi.useFakeTimers();
     mockWebglRenderer("llvmpipe (LLVM 15.0.7, 256 bits)");
-    let checks: CheckItem[] = createEnvironmentChecks(t as never);
+    let checks: CheckItem[] = createEnvironmentChecks(t as never, { requireSingleMonitor: true, requireScreenShare: true, requireWebcam: true });
     let running = false;
     const setChecks = (update: SetStateAction<CheckItem[]>) => {
       checks = typeof update === "function" ? update(checks) : update;
@@ -247,14 +259,12 @@ describe("graphics environment admission", () => {
     const check = runEnvChecks({
       ...options,
       requireScreenShare: true,
-      enableWebcam: true,
+      requireWebcam: true,
       t: t as never,
       checkId: "graphics",
-      envTestRunning: false,
       requestMonitorScreenShare,
       requestWebcamCapture,
       lastInteractionAt: Date.now(),
-      setStartGuardError: () => {},
       setEnvChecks: setChecks,
       setEnvTestRunning: (update) => { running = typeof update === "function" ? update(running) : update; },
     });
@@ -270,7 +280,7 @@ describe("graphics environment admission", () => {
 
   it("invalidates previously passed checks when the renderer changes before entry", async () => {
     mockWebglRenderer("llvmpipe (LLVM 15.0.7, 256 bits)");
-    let checks = createEnvironmentChecks(t as never).map((item) => ({ ...item, status: "pass" as const })) as CheckItem[];
+    let checks = createEnvironmentChecks(t as never, { requireSingleMonitor: true, requireScreenShare: true, requireWebcam: true }).map((item) => ({ ...item, status: "pass" as const })) as CheckItem[];
     const { failure } = await runStartPreflightValidation(t as never, options);
     expect(failure).not.toBeNull();
     if (!failure) return;
@@ -285,7 +295,7 @@ describe("graphics environment admission", () => {
 });
 
 describe("grouping checks for display", () => {
-  const filter = { requireScreenShare: true, requireSingleMonitor: true, enableWebcam: false };
+  const filter = { requireScreenShare: true, requireSingleMonitor: true, requireWebcam: false };
   const row = (id: string, status: CheckItem["status"], detail?: string): CheckItem => ({
     id,
     label: id,
@@ -332,12 +342,9 @@ describe("grouping checks for display", () => {
         ...filter,
         t: ((key: string) => key) as never,
         checkId: "shareScreen",
-        envTestRunning: false,
-        requireWebcam: false,
         requestMonitorScreenShare: async () => ({ granted: true, displaySurface: "monitor", detail: "" }),
         requestWebcamCapture: vi.fn(),
         lastInteractionAt: Date.now(),
-        setStartGuardError: () => {},
         setEnvChecks: update => { checks = typeof update === "function" ? update(checks) : update; },
         setEnvTestRunning: () => {},
       });
@@ -354,8 +361,32 @@ describe("grouping checks for display", () => {
     }
   });
 
+  it("blocks fullscreen when the required camera grant fails", async () => {
+    vi.useFakeTimers();
+    try {
+      const requirements = { ...filter, requireWebcam: true };
+      let checks = createEnvironmentChecks(t as never, requirements);
+      const pending = runEnvChecks({
+        ...requirements,
+        t: t as never,
+        checkId: "webcam",
+        requestMonitorScreenShare: vi.fn(),
+        requestWebcamCapture: async () => ({ granted: false, detail: "denied" }),
+        lastInteractionAt: Date.now(),
+        setEnvChecks: update => { checks = typeof update === "function" ? update(checks) : update; },
+        setEnvTestRunning: () => {},
+      });
+      await vi.runAllTimersAsync();
+      await pending;
+      expect(checks.find(item => item.id === "webcam")).toMatchObject({ status: "fail", detail: "denied" });
+      expect(checks.find(item => item.id === "fullscreen")?.status).toBe("blocked");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("skips only checks the monitoring plan does not require", () => {
-    const checks = createEnvironmentChecks(t as never, { ...filter, requireSingleMonitor: false, enableWebcam: true });
+    const checks = createEnvironmentChecks(t as never, { ...filter, requireSingleMonitor: false, requireWebcam: true });
     const rows = groupEnvironmentChecks(checks.map(item => row(item.id, "pass")), t as never);
     expect(rows.map(item => item.id)).toEqual(["device", "shareScreen", "webcam", "fullscreen"]);
     expect(rows[0].status).toBe("pass");

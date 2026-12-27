@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
-import { Download, Information } from "@carbon/icons-react";
+import { Download, InformationFilled } from "@popcornt/ui";
 import type { ContestDetail } from "@/core/entities/contest.entity";
 import { Button } from "@/shared/ui/kit";
 import { canOpenStudentReport } from "../../../domain/studentExamStatus";
@@ -48,24 +48,17 @@ export function StudentExamReport({
       contest={contest}
       meta={
         <Button kind="ghost" size="sm" className={styles.metaAction} onClick={() => navigate(base)}>
-          <Information size={16} aria-hidden="true" />
+          <InformationFilled size={16} aria-hidden="true" />
           {t("studentWorkspace.page.examNotes", "考試說明")}
         </Button>
       }
       actions={
         // Wrapped so the phone's floating-button style does not squeeze the block.
         <span className={styles.downloadSlot}>
-          <button
-            type="button"
-            className={styles.download}
-            aria-label={t("studentWorkspace.overview.downloadReport", "下載成績報告")}
-            onClick={() => setDownloadOpen(true)}
-          >
-            <Download size={24} aria-hidden="true" />
-            <span className={styles.downloadText} aria-hidden="true">
-              {t("studentWorkspace.overview.downloadReport", "下載成績報告")}
-            </span>
-          </button>
+          <Button kind="secondary" size="xl" icon={<Download size={20} />} justify="between"
+            className={styles.download} onClick={() => setDownloadOpen(true)}>
+            {t("studentWorkspace.overview.downloadReport", "下載成績報告")}
+          </Button>
         </span>
       }
     >

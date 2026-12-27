@@ -1,25 +1,24 @@
 @use "../../../../styles/arrange";
-@use "@carbon/layout";
-@use "@carbon/type";
 
 .root {
   position: relative;
-  @include arrange.stack(layout.$spacing-03);
+  @include arrange.stack(var(--qj-space-2));
 }
 
 .toolbar {
-  @include arrange.wrap(layout.$spacing-02);
+  @include arrange.wrap(var(--qj-space-1));
   align-items: center;
 }
 
 .sheet {
-  @include type.type-style("body-01");
+  font-size: var(--pt-text-body);
+  line-height: 1.5;
 
   min-height: 12rem;
-  padding: layout.$spacing-05;
-  border: 1px solid var(--cds-border-subtle-01);
-  background: var(--cds-background);
-  color: var(--cds-text-primary);
+  padding: var(--qj-space-4);
+  border: 1px solid var(--qj-border);
+  background: var(--qj-surface);
+  color: var(--qj-text);
   line-height: 1.75;
   cursor: text;
 }
@@ -29,24 +28,24 @@
   outline: 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  padding: layout.$spacing-03 layout.$spacing-02 layout.$spacing-07;
-  caret-color: var(--cds-text-primary);
+  padding: var(--qj-space-2) var(--qj-space-1) var(--qj-space-6);
+  caret-color: var(--qj-text);
 }
 
 .editorSurface p {
   margin: 0;
   min-height: 2rem;
-  padding-block: layout.$spacing-02;
+  padding-block: var(--qj-space-1);
   letter-spacing: 0.02em;
 }
 
 .editorSurface p + p {
-  margin-top: layout.$spacing-03;
+  margin-top: var(--qj-space-2);
 }
 
 .editorSurface p:global(.is-editor-empty):first-child::before {
   content: attr(data-placeholder);
-  color: var(--cds-text-placeholder);
+  color: var(--qj-text-muted);
   pointer-events: none;
   float: left;
   height: 0;
@@ -55,8 +54,8 @@
 .mathToken {
   display: inline-flex;
   align-items: center;
-  margin: 0 layout.$spacing-01;
-  padding: 0 layout.$spacing-01;
+  margin: 0 calc(var(--qj-space-1) / 2);
+  padding: 0 calc(var(--qj-space-1) / 2);
   border-radius: 4px;
   vertical-align: baseline;
   cursor: pointer;
@@ -64,7 +63,7 @@
 }
 
 .mathToken:hover {
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--cds-focus) 35%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--qj-focus) 35%, transparent);
 }
 
 .mathRender {
@@ -75,10 +74,10 @@
 }
 
 .mathToken[data-empty="true"] .mathRender {
-  padding: 0 layout.$spacing-02;
-  border: 1px dashed var(--cds-border-subtle-01);
+  padding: 0 var(--qj-space-1);
+  border: 1px dashed var(--qj-border);
   border-radius: 4px;
-  color: var(--cds-text-secondary);
+  color: var(--qj-text-secondary);
   font-style: italic;
 }
 
@@ -95,7 +94,7 @@
     padding: 0;
     background: transparent;
   }
-  .toolbar { position: sticky; top: -1.5rem; z-index: 2; min-height: 2.5rem; margin: -1.5rem -1.5rem layout.$spacing-04; padding: 0 layout.$spacing-05; background: var(--cds-background); border-bottom: 1px solid var(--cds-border-subtle-01); }
+  .toolbar { position: sticky; top: -1.5rem; z-index: 2; min-height: 2.5rem; margin: -1.5rem -1.5rem var(--qj-space-3); padding: 0 var(--qj-space-4); background: var(--qj-surface); border-bottom: 1px solid var(--qj-border); }
   .editorSurface { padding-inline: 0; }
   .sheet:first-child .editorSurface {
     padding-top: 0;
@@ -164,12 +163,12 @@
   code { font: 14px/1.6 "IBM Plex Mono", monospace; white-space: inherit; }
 }
 .mathInline, .mathBlock { position: relative; }
-.mathInline { display: inline-block; vertical-align: baseline; max-width: 100%; margin-inline: layout.$spacing-02; }
-.mathBlock { display: block; margin: layout.$spacing-05 0; padding-right: layout.$spacing-07; }
-.renderedBlock { margin: layout.$spacing-05 0; }
+.mathInline { display: inline-block; vertical-align: baseline; max-width: 100%; margin-inline: var(--qj-space-1); }
+.mathBlock { display: block; margin: var(--qj-space-4) 0; padding-right: var(--qj-space-6); }
+.renderedBlock { margin: var(--qj-space-4) 0; }
 
-.formulaPreview { display: inline-block; padding: layout.$spacing-02; cursor: pointer; border-radius: 2px; &:hover { background: var(--cds-layer-hover-01); } &:focus-visible { outline: 2px solid var(--cds-focus); outline-offset: 2px; } }
-.formulaSelected { background: color-mix(in srgb, var(--cds-focus) 12%, transparent); }
+.formulaPreview { display: inline-block; padding: var(--qj-space-1); cursor: pointer; border-radius: 2px; &:hover { background: var(--qj-surface-hover); } &:focus-visible { outline: 2px solid var(--qj-focus); outline-offset: 2px; } }
+.formulaSelected { background: color-mix(in srgb, var(--qj-focus) 12%, transparent); }
 
 .formulaPreview :global(.katex-display) { margin: 0; text-align: left; }
 

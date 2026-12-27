@@ -23,8 +23,10 @@ export {
 } from "./components/RouteGuards";
 
 // Context
-export { AuthProvider, useAuth } from "./contexts/AuthContext";
-export { SettingsDialogProvider, useSettingsDialog } from "./contexts/SettingsDialogContext";
+export { useAuth } from "./contexts/AuthContext";
+export { AuthProvider } from "./contexts/AuthProvider";
+export { SettingsDialogProvider } from "./contexts/SettingsDialogProvider";
+export { useSettingsDialog } from "./contexts/SettingsDialogContext";
 
 // Settings Dialog
 export { SettingsDialog } from "./components/SettingsDialog";

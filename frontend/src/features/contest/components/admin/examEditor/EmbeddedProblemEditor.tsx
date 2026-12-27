@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { FormProvider, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import type { ContestProblemSummary } from "@/core/entities/contest.entity";
-import { ProblemEditProvider } from "@/features/problems/contexts/ProblemEditContext";
+import { ProblemEditProvider } from "@/features/problems/contexts/ProblemEditProvider";
 import { problemDetailToFormSchema } from "@/features/problems/forms/problemFormAdapters";
 import {
   DEFAULT_PROBLEM_FORM_VALUES,
@@ -52,8 +52,7 @@ const EmbeddedProblemEditor: React.FC<EmbeddedProblemEditorProps> = ({
 
   const methods = useForm<ProblemFormSchema>({
     defaultValues: DEFAULT_PROBLEM_FORM_VALUES,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    resolver: zodResolver(problemFormSchema) as any,
+    resolver: zodResolver(problemFormSchema),
     mode: "onBlur",
   });
 

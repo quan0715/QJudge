@@ -8,7 +8,6 @@ import {
   selectBatchQuestions,
   selectRevertableAnswers,
   type BatchQuestion,
-  type BatchQuestionState,
 } from "./batchGradingModel";
 
 const row = (overrides: Partial<GradingAnswerRow>): GradingAnswerRow =>

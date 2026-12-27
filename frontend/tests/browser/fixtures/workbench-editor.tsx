@@ -4,19 +4,23 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { I18nextProvider } from "react-i18next";
 import i18n from "@/i18n";
 import "@/styles/globals.scss";
+import "@popcornt/ui/tokens.css";
+import "@popcornt/ui/themes/edu.css";
+import "@popcornt/ui/styles.css";
+import "@/shared/ui/kit/tokens.scss";
 import { ContentLanguageProvider, ToastProvider } from "@/shared/contexts";
-import { ThemeProvider } from "@/shared/ui/theme/ThemeContext";
+import { ThemeProvider } from "@/shared/ui/theme/ThemeProvider";
 import ContestContext, { type ContestContextType } from "@/features/contest/contexts/ContestValueContext";
-import { ContestAdminProvider } from "@/features/contest/contexts/ContestAdminContext";
+import { ContestAdminProvider } from "@/features/contest/contexts/ContestAdminProvider";
 import type { ContestDetail } from "@/core/entities/contest.entity";
-import { SettingsDialogProvider } from "@/features/auth/contexts/SettingsDialogContext";
+import { SettingsDialogProvider } from "@/features/auth/contexts/SettingsDialogProvider";
 import { QJudgeCopilotProvider } from "@/features/chatbot/contexts/QJudgeCopilotProvider";
 import ExamWorkspaceScreen from "@/features/contest/screens/exam/ExamWorkspaceScreen";
 import { AppShell } from "@/shared/ui/kit";
 import { ExamMobileNav, ExamTopBar } from "@/features/contest/screens/exam/ExamTopBar";
 import ContestWorkbenchScreen from "@/features/contest/screens/settings/ContestWorkbenchScreen";
-import { AuthProvider } from "@/features/auth/contexts/AuthContext";
-import { WorkspaceProvider } from "@/features/app/contexts/WorkspaceContext";
+import { AuthProvider } from "@/features/auth/contexts/AuthProvider";
+import { WorkspaceProvider } from "@/features/app/contexts/WorkspaceProvider";
 
 const params = new URLSearchParams(location.search);
 if (params.has("workspace")) {

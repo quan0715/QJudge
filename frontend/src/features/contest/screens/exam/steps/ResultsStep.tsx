@@ -1,8 +1,7 @@
 import { useInterval } from "@/shared/hooks/useInterval";
-import { ChartRadar } from "@popcornt/ui";
 import { lazy, Suspense, useMemo, useState } from "react";
 import { DomainResults } from "./results/DomainResults";
-import { ChartColumn, UserMultiple } from "@carbon/icons-react";
+import { ChartColumn, ChartRadar, UserMultiple } from "@popcornt/ui";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 import { updateContest } from "@/infrastructure/api/repositories";
@@ -12,7 +11,7 @@ import { useContestResultDashboard } from "../../../components/admin/statistics/
 import { useContest, useContestAdmin } from "../../../contexts";
 import { useGradeAppeals } from "../../../hooks/useGradeAppeals";
 import { isOpenAppeal } from "../../../domain/gradeAppeals";
-import type { AdminPanelProps } from "../../../modules/types";
+import type { ExamStepProps } from "../../../modules/types";
 import { formatExamTime } from "../../../utils/examWorkspaceFormat";
 import { ExamHeaderActions, useExamNow, useOpenStudent } from "../ExamWorkspaceSlots";
 import {
@@ -127,7 +126,7 @@ function useHero(view: ResultsPerspective, data: ResultsData, maxTotal: number, 
 }
 
 /** Results hold every score: the overview and table, and the grading workbench (paper) or submission list (coding). */
-export default function ResultsStep(props: AdminPanelProps) {
+export default function ResultsStep(props: ExamStepProps) {
   const [searchParams] = useSearchParams();
   if (!props.contest) return null;
   const page = resultsPage(searchParams, props.contest.contestType);
@@ -140,7 +139,7 @@ export default function ResultsStep(props: AdminPanelProps) {
   return <ResultsBoard {...props} />;
 }
 
-function ResultsBoard({ contest, contestId }: AdminPanelProps) {
+function ResultsBoard({ contest, contestId }: ExamStepProps) {
   const { t } = useTranslation("contest");
   const { t: tc } = useTranslation("common");
   const { refreshContest } = useContest();
@@ -265,7 +264,7 @@ function ResultsBoard({ contest, contestId }: AdminPanelProps) {
       {view === "students" ? <StudentList {...studentProps} filter={column === null ? undefined : (
         <div role="status" aria-label={t("examWorkspace.results.columnFilter")} className={styles.columnFilter}>
           <span>{columnNote(column, listed.students.length)}</span>
-          <button type="button" onClick={() => setColumn(null)}>{tc("button.clear")}</button>
+          <KitButton kind="ghost" size="sm" onClick={() => setColumn(null)}>{tc("button.clear")}</KitButton>
         </div>
       )} /> : <QuestionTiles {...questionProps} onGrade={pending > 0 ? openQuestionGrading : undefined} />}
     </div>;

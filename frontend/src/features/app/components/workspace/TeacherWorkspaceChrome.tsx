@@ -12,7 +12,7 @@ import { sortClassroomsByRole } from "@/features/classroom/domain/classroomLandi
 import { createClassroom, getClassrooms } from "@/infrastructure/api/repositories/classroom.repository";
 import { requestAiJson } from "@/infrastructure/api/aiRequest";
 import { httpClient } from "@/infrastructure/api/http.client";
-import { usePageContextSegments, usePublishPageContext } from "@/shared/contexts/PageContextProvider";
+import { usePageContextSegments, usePublishPageContext } from "@/shared/contexts/PageContext";
 import { EntityMark } from "@/shared/ui/avatar";
 import { AppShellMenuButton, AppShellSidePanel, FlushToolbar, Switcher, ToolbarBrand, ToolbarDivider, ToolbarSegment, ToolbarSpacer } from "@/shared/ui/kit";
 import { useWorkspace } from "@/features/app/contexts/WorkspaceContext";

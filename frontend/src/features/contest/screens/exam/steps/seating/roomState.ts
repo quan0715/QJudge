@@ -1,4 +1,4 @@
-import { Hourglass, Login, Time } from "@carbon/icons-react";
+import { Hourglass, Login, Time } from "@popcornt/ui";
 import type { ContestParticipant } from "@/core/entities/contest.entity";
 import { EXAM_STATUS } from "@/features/contest/constants/statusTones";
 import type { StatusSpec } from "@/shared/ui/kit";

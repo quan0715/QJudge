@@ -16,7 +16,7 @@ import {
 import { useIntegritySignalEmitter } from "@/features/contest/anticheat/integrity/IntegrityRuntimeContext";
 import { emitIntegritySignalBestEffort } from "@/features/contest/anticheat/integrity/emitIntegritySignalBestEffort";
 import { flushUploadsForSubmit } from "@/features/contest/anticheat/integrity/flushUploadsForSubmit";
-import { useIntegrityUploadOwner } from "@/features/contest/contexts/IntegrityUploadProvider";
+import { useIntegrityUploadOwner } from "@/features/contest/contexts/IntegrityUploadContext";
 import { clearExamPrecheckPassed } from "@/features/contest/anticheat/examPrecheckGate";
 import {
   clearExamCaptureSessionId,
@@ -110,7 +110,7 @@ export const useContestExamActions = ({
       onError(messages.startError);
       return;
     }
-    const answeringEntryPath = module.student.getAnsweringEntryPath(contest.id, { ...contest, boundClassroomId: classroomId });
+    const answeringEntryPath = module.getAnsweringEntryPath(contest.id, { ...contest, boundClassroomId: classroomId });
     const precheckPath = getClassroomContestPrecheckPath(classroomId, contest.id);
 
     const welcomePath = getExamWelcomePath(classroomId, contestId);

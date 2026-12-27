@@ -1,10 +1,7 @@
 """
 Custom JWT Authentication with HttpOnly Cookie support and CSRF protection.
 
-This module provides a custom authentication class that reads JWT tokens
-from HttpOnly cookies first, then falls back to Authorization header.
-This approach provides better security against XSS attacks while maintaining
-API compatibility.
+Check the Authorization header first, then the HttpOnly access cookie.
 
 CSRF Protection Strategy:
 - Authorization header auth: No CSRF needed (header is not sent automatically)

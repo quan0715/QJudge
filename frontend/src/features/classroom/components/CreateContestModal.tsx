@@ -215,8 +215,10 @@ export default function CreateContestModal({ open, onClose, onCreated, classroom
                 aria-pressed={type === format}
                 onClick={() => { setType(format); setReplay((n) => n + 1); }}
               >
-                <ExamFormatIcon type={format} size={24} />
-                {optionCopy(index)}
+                <span className={styles.optionContent}>
+                  <ExamFormatIcon type={format} size={24} />
+                  {optionCopy(index)}
+                </span>
               </Button>
             ))}
             {type && (
@@ -241,8 +243,10 @@ export default function CreateContestModal({ open, onClose, onCreated, classroom
                   aria-pressed={mode === key}
                   onClick={() => { setCodingMode(key); setReplay((n) => n + 1); }}
                 >
-                  {key === "sync" ? <CalendarIcon size={24} className={styles.icon} /> : <Time size={24} className={styles.icon} />}
-                  {optionCopy(index)}
+                  <span className={styles.optionContent}>
+                    {key === "sync" ? <CalendarIcon size={24} className={styles.icon} /> : <Time size={24} className={styles.icon} />}
+                    {optionCopy(index)}
+                  </span>
                 </Button>
               ))}
               {mode && (

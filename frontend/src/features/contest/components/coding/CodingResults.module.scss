@@ -11,9 +11,9 @@
   }
   &[data-tone="green"] { --tone: var(--qj-success); }
   &[data-tone="red"] { --tone: var(--qj-danger); }
-  [data-state="passed"] { --case-color: var(--qj-success); }
-  [data-state="failed"] { --case-color: var(--qj-danger); }
-  [data-state="info"], [data-state="pending"] { --case-color: var(--qj-text-secondary); }
+  [data-case-state="passed"] { --case-color: var(--qj-success); }
+  [data-case-state="failed"] { --case-color: var(--qj-danger); }
+  [data-case-state="info"], [data-case-state="pending"] { --case-color: var(--qj-text-secondary); }
 }
 
 .empty {
@@ -74,7 +74,7 @@
     flex: 1;
     background: var(--case-color);
   }
-  [data-state="pending"] { background: transparent; }
+  [data-case-state="pending"] { background: transparent; }
 }
 
 .summary:has(.cases > :nth-child(41)) {

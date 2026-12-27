@@ -111,7 +111,7 @@ test("teachers insert an aisle, exchange seats and locate a flagged candidate", 
   await page.getByRole("button", { name: /^警示/ }).click();
   const locked = seat("2-2 · 考生8 · 已鎖定 · 警示");
   await expect(locked).toHaveCSS("opacity", "1");
-  const lockColor = await locked.getByRole("img", { name: "已鎖定" }).locator("svg").evaluate(icon => getComputedStyle(icon).fill);
+  const lockColor = await locked.getByRole("img", { name: "已鎖定" }).locator("svg").evaluate(icon => getComputedStyle(icon).stroke);
   await expect(locked.locator("[data-seat-tile]")).toHaveCSS("border-top-color", lockColor);
   await expect(seat("1-1 · 考生2 · 作答中")).toHaveAttribute("data-muted", "true");
   await page.getByRole("button", { name: /^警示/ }).click();
@@ -676,7 +676,7 @@ test("projection preferences change the display and keep hints above the toolbar
       await button.hover();
       const label = await button.getAttribute("aria-label");
       await expect(page.getByRole("tooltip")).toHaveText(label === "QR Code" ? "簽到／簽退" : label!);
-      await expect(page.locator('[data-side="top"] [role="tooltip"]')).toBeAttached();
+      await expect(page.getByRole("tooltip")).toHaveAttribute("data-side", "top");
     }
   }
   await theme.click();

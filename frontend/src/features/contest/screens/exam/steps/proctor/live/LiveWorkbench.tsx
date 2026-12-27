@@ -1,7 +1,7 @@
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { Renew, Screen } from "@carbon/icons-react";
+import { Renew, Screen } from "@popcornt/ui";
 import { formatDateTime } from "@/i18n/dateUtils";
 import { Switcher, ToolbarDivider, ToolbarSearch, ToolbarSegment } from "@/shared/ui/kit";
 import type { ContestDetail, ContestParticipant } from "@/core/entities/contest.entity";

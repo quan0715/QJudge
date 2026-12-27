@@ -138,3 +138,29 @@ def test_database_overload_keeps_retry_headers():
     assert response['X-QJudge-Retryable'] == 'true'
     assert response.data['errors'][0]['code'] == 'db_overloaded'
 
+
+
+@pytest.mark.parametrize("mode", ["plain", "action", "contract"])
+def test_overload_keeps_retry_headers_and_endpoint_error_shape(mode):
+    from types import SimpleNamespace
+    from django.db import OperationalError
+    from apps.core.exceptions import custom_exception_handler
+
+    request = SimpleNamespace(request_id="request-7")
+    view = SimpleNamespace(api_contract_enabled=mode == "contract", action="list",
+                           envelope_error_actions={"list"} if mode == "action" else set())
+    context = {"request": request, "view": view}
+    assert custom_exception_handler(OperationalError("connection lost"), context) is None
+    response = custom_exception_handler(OperationalError("too many clients already"), context)
+    assert response.status_code == 503
+    assert response["Retry-After"] == "2"
+    assert response["X-QJudge-Retryable"] == "true"
+    data = render(response)
+    if mode == "plain":
+        assert data["success"] is False
+        assert data["error"]["code"] == "DB_OVERLOADED"
+        meta = data["error"]
+    else:
+        assert data["errors"][0]["code"] == "db_overloaded"
+        meta = data["meta"]
+    assert meta["request_id"] == "request-7" and meta["timestamp"]

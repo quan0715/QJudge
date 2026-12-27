@@ -37,10 +37,11 @@ to the existing history volume. The ingress skips that entrypoint on restart.
 Before a release confirm no students are active, check the public login page,
 health, exam activity, monitoring and capacity. The CLI also checks recent
 work, upcoming starts and monitoring before migrations and again around
-handoff. The three-minute traffic check ignores successful runtime-state GETs
-at least 45 seconds apart only on database-confirmed long-running untimed
-labs without monitoring or recent unfinished starts. Other exam endpoints,
-including problem reads, still block. Checks cannot lock out new starts. Keep schemas, clients, messages,
+handoff. Submissions and page views in a practice contest do not block: a
+published coding contest open for more than seven days, with no time limit, no
+monitoring and nobody who started in the last eight hours without submitting.
+Submissions still being judged always block, and the judge worker gets 60
+seconds to finish before it is replaced. Checks cannot lock out new starts. Keep schemas, clients, messages,
 background jobs and internal APIs compatible across both revisions. Changes
 to shared infrastructure, tunnel, ingress binary, host bindings, secrets or
 service environment require a separately planned maintenance window. Do not

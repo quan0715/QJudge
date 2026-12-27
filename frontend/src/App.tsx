@@ -16,7 +16,7 @@ import {
   oauthAuthorizeRoute,
 } from "@/features/auth/routes";
 import AuthLayout from "@/features/auth/components/layout/AuthLayout";
-import { AuthProvider } from "@/features/auth/contexts/AuthContext";
+import { AuthProvider } from "@/features/auth/contexts/AuthProvider";
 import {
   RequireAuth,
   RequireGuest,
@@ -26,7 +26,7 @@ import {
   RequirePendingOnboarding,
   RequireCompletedOnboarding,
 } from "@/features/auth/components/RouteGuards";
-import { SettingsDialogProvider } from "@/features/auth/contexts/SettingsDialogContext";
+import { SettingsDialogProvider } from "@/features/auth/contexts/SettingsDialogProvider";
 import SettingsDialogHost from "@/features/auth/components/SettingsDialogHost";
 import UserPreferencesHydrator from "@/features/auth/components/UserPreferencesHydrator";
 import {
@@ -39,7 +39,6 @@ import {
   classroomExamWelcomeRoute,
   classroomExamReceiptRoute,
 } from "@/features/contest/routes";
-import ContestWorkspaceLayout from "@/features/contest/components/layout/ContestWorkspaceLayout";
 import { docsRoutes } from "@/features/docs/routes";
 import { errorRoutes, fallbackRoute } from "@/features/app/routes";
 import { adminRoutes } from "@/features/admin/routes";
@@ -48,16 +47,16 @@ import AppEntryScreen from "@/features/app/screens/AppEntryScreen";
 import { classroomDetailRoute, classroomLandingRoute } from "@/features/classroom/routes";
 import { questionBankDetailRoute, questionBankListRoute } from "@/features/question-banks/routes";
 
+const ContestWorkspaceLayout = lazy(() => import("@/features/contest/components/layout/ContestWorkspaceLayout"));
 const ChatStandalonePage = lazy(() => import("@/features/chatbot/components/ChatStandalonePage"));
 
 // Context providers
 import { ApiErrorProvider, ToastProvider, ContentLanguageProvider } from "@/shared/contexts";
-import { PageHeaderActionsProvider } from "@/features/app/contexts/PageHeaderActionsContext";
 import { QJudgeCopilotProvider } from "@/features/chatbot/contexts/QJudgeCopilotProvider";
-import { WorkspaceProvider } from "@/features/app/contexts/WorkspaceContext";
-import { ThemeProvider } from "@/shared/ui/theme/ThemeContext";
+import { WorkspaceProvider } from "@/features/app/contexts/WorkspaceProvider";
+import { ThemeProvider } from "@/shared/ui/theme/ThemeProvider";
 import { RouteLoadingBoundary } from "@/shared/ui/RouteLoadingBoundary";
-import { MarkdownImageUploadProvider } from "@/shared/ui/markdown/MarkdownImageUploadContext";
+import { MarkdownImageUploadProvider } from "@/shared/ui/markdown/MarkdownImageUploadProvider";
 import { uploadMarkdownImage } from "@/infrastructure/api/repositories/markdown.repository";
 
 
@@ -112,7 +111,6 @@ function App() {
                       <AgentRouteSwitch>
                       <WorkspaceProvider>
                       <QJudgeCopilotProvider>
-                      <PageHeaderActionsProvider>
                       <ApiErrorProvider>
                       <Routes>
                         {/* Auth Routes - shared AuthLayout for login/register/callback */}
@@ -146,7 +144,7 @@ function App() {
                             {/* Classroom Contest - ContestProvider wraps MainLayout/WorkspaceShell */}
                             <Route
                               path="/classrooms/:classroomId/contest/:contestId"
-                              element={<ContestWorkspaceLayout />}
+                              element={<RouteLoadingBoundary><ContestWorkspaceLayout /></RouteLoadingBoundary>}
                             >
                               <Route element={<MainLayout />}>
                                 {classroomContestRouteChildren}
@@ -199,7 +197,6 @@ function App() {
                         {fallbackRoute}
                       </Routes>
                       </ApiErrorProvider>
-                      </PageHeaderActionsProvider>
                       </QJudgeCopilotProvider>
                       </WorkspaceProvider>
                       </AgentRouteSwitch>

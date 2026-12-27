@@ -1,27 +1,17 @@
-import { useMemo } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
+import { lazy, type ComponentType } from "react";
+import { useParams } from "react-router-dom";
+import type { ContestType } from "@/core/entities/contest.entity";
 import { useContest } from "@/features/contest/contexts/ContestContext";
-import { getContestTypeModule } from "@/features/contest/modules/registry";
+import { RouteLoadingBoundary } from "@/shared/ui/RouteLoadingBoundary";
 
-const ContestSolveScreen = () => {
-  const params = useParams();
-  const [query] = useSearchParams();
-  const { contest } = useContest();
-  const contestId = params.contestId;
-
-  const contestModule = useMemo(
-    () => getContestTypeModule(contest?.contestType),
-    [contest?.contestType],
-  );
-
-  if (!contestId) return null;
-
-  return contestModule.student.getSolveRenderer()({
-    contestId,
-    contest,
-    params,
-    query,
-  });
+const screens: Record<ContestType, ComponentType> = {
+  coding: lazy(() => import("./ContestProblemScreen")),
+  paper_exam: lazy(() => import("./paperExam/PaperExamAnsweringScreen")),
 };
 
-export default ContestSolveScreen;
+export default function ContestSolveScreen() {
+  const { contestId } = useParams();
+  const { contest } = useContest();
+  const SolveScreen = screens[contest?.contestType ?? "coding"];
+  return contestId ? <RouteLoadingBoundary><SolveScreen /></RouteLoadingBoundary> : null;
+}

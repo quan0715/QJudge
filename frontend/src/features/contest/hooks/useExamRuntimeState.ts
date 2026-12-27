@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useContestPolling } from "./useContestPolling";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ContestDetail, ExamRuntimeState, ExamStatusType } from "@/core/entities/contest.entity";
 import { getRuntimeState, EXAM_STARTED_EVENT, EXAM_SUBMITTED_EVENT } from "@/infrastructure/api/repositories/exam.repository";
 
@@ -17,21 +18,23 @@ export const mergeExamRuntimeState = (contest: ContestDetail | null, state: Exam
 /** One owner at the contest route. Abort plus generation protects same-revision
  * status/grant changes; revision separately prevents server snapshot rollback. */
 export function useExamRuntimeState(contestId?: string) {
-  const [{ state, confirmedStatus }, setSnapshot] = useState<{
+  const owner = useMemo(() => ({ contestId }), [contestId]);
+  const [snapshot, setSnapshot] = useState<{
+    owner: typeof owner;
     state: ExamRuntimeState | null; confirmedStatus: ExamStatusType | null;
-  }>({ state: null, confirmedStatus: null });
+  }>({ owner, state: null, confirmedStatus: null });
   // Clearing a previous attempt's grants must not lower the schedule watermark.
+  const activeOwner = useRef<typeof owner | null>(null);
   const acceptedRevision = useRef(-1);
   const generation = useRef(0);
   const request = useRef<AbortController | null>(null);
-  const refresh = useCallback(async () => {
-    if (!contestId) return;
+  const refresh = useCallback((): Promise<void> => {
+    if (!contestId || activeOwner.current !== owner) return Promise.resolve();
     const current = ++generation.current;
     request.current?.abort();
     const controller = new AbortController();
     request.current = controller;
-    try {
-      const next = await getRuntimeState(contestId, controller.signal);
+    return getRuntimeState(contestId, controller.signal).then((next) => {
       if (current !== generation.current || controller.signal.aborted) return;
       const serverNow = Date.parse(next.server_now);
       if (!Number.isFinite(serverNow) || !Number.isSafeInteger(next.schedule_revision) ||
@@ -39,17 +42,14 @@ export function useExamRuntimeState(contestId?: string) {
       const receivedAt = Date.now();
       if (next.schedule_revision < acceptedRevision.current) return;
       acceptedRevision.current = next.schedule_revision;
-      setSnapshot({ state: { ...next, serverOffsetMs: serverNow - receivedAt }, confirmedStatus: null });
-    } catch { /* Monitoring/schedule connectivity never changes answer permissions. */ }
-  }, [contestId]);
+      setSnapshot({ owner, state: { ...next, serverOffsetMs: serverNow - receivedAt }, confirmedStatus: null });
+    }).catch(() => { /* Connectivity never changes answer permissions. */ });
+  }, [contestId, owner]);
   useEffect(() => {
-    setSnapshot({ state: null, confirmedStatus: null });
     acceptedRevision.current = -1;
     if (!contestId) return;
+    activeOwner.current = owner;
     void refresh();
-    const timer = setInterval(() => { void refresh(); }, 5000);
-    const online = () => { void refresh(); };
-    const visible = () => { if (document.visibilityState !== "hidden") void refresh(); };
     const confirm = (event: Event, status: ExamStatusType) => {
       if ((event as CustomEvent).detail?.contestId !== contestId) return;
       // Admission/submission already succeeded. Drop pre-transition reads and
@@ -58,26 +58,32 @@ export function useExamRuntimeState(contestId?: string) {
       generation.current += 1;
       request.current?.abort();
       setSnapshot(previous => ({
-        state: status === "in_progress" ? null : previous.state,
+        owner,
+        state: status === "in_progress" || previous.owner !== owner ? null : previous.state,
         confirmedStatus: status,
       }));
       void refresh();
     };
     const started = (event: Event) => confirm(event, "in_progress");
     const submitted = (event: Event) => confirm(event, "submitted");
-    window.addEventListener("online", online);
     window.addEventListener(EXAM_STARTED_EVENT, started);
     window.addEventListener(EXAM_SUBMITTED_EVENT, submitted);
-    document.addEventListener("visibilitychange", visible);
     return () => {
+      activeOwner.current = null;
       generation.current += 1;
       request.current?.abort();
-      clearInterval(timer);
-      window.removeEventListener("online", online);
       window.removeEventListener(EXAM_STARTED_EVENT, started);
       window.removeEventListener(EXAM_SUBMITTED_EVENT, submitted);
-      document.removeEventListener("visibilitychange", visible);
     };
-  }, [contestId, refresh]);
+  }, [contestId, owner, refresh]);
+  useContestPolling(refresh, {
+    intervalMs: contestId ? 5000 : undefined,
+    background: true,
+    refreshOnVisible: true,
+    refreshOnReconnect: true,
+  });
+  const { state, confirmedStatus } = snapshot.owner === owner
+    ? snapshot
+    : { state: null, confirmedStatus: null };
   return { state, confirmedStatus, refresh };
 }

@@ -1,6 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
-import { useWorkspace, WorkspaceProvider } from "./WorkspaceContext";
+import { useWorkspace } from "./WorkspaceContext";
+import { WorkspaceProvider } from "./WorkspaceProvider";
 
 const auth = vi.hoisted(() => ({ user: { role: "teacher" } }));
 vi.mock("@/features/auth/contexts/AuthContext", () => ({ useAuth: () => auth }));

@@ -3,11 +3,7 @@ import { Accordion, AccordionItem } from "@carbon/react";
 import { ChevronDown } from "@carbon/icons-react";
 import { QJudgeChatPresentationContext } from "./qJudgeChatPresentationContext";
 import styles from "./ChainOfThought.module.scss";
-
-/** Whether the steps render as the docked panel's flush rows instead of Carbon accordions. */
-export function useDockedSteps() {
-  return Boolean(useContext(QJudgeChatPresentationContext).docked);
-}
+import { useDockedSteps } from "./useDockedSteps";
 
 /** The list that holds steps: a Carbon accordion, or a flush hairline list in the docked panel. */
 export function StepGroup({ children }: { children: ReactNode }) {

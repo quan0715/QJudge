@@ -1,7 +1,7 @@
 import type { TestCaseItem } from "@/core/entities/testcase.entity";
 import type { ExecutionState, TestCaseResult } from "@/core/types/solver.types";
 import type { SubmissionStatus } from "@/core/entities/submission.entity";
-import { translateVerdict } from "@/core/config/status.config";
+import { isSubmissionInProgress, translateVerdict } from "@/core/config/status.config";
 
 export interface CaseResultDisplay {
   id: string;
@@ -42,7 +42,7 @@ const mapOriginalStatus = (c: TestCaseResult): SubmissionStatus => {
  * Map API status to UI display status
  */
 const mapDisplayStatus = (c: TestCaseResult): "pending" | "passed" | "failed" => {
-  if (c.status === "pending" || c.status === "judging") return "pending";
+  if (isSubmissionInProgress(c.status)) return "pending";
   if (c.status === "AC" || c.passed) return "passed";
   // 'info' status (custom test case with no expected output) is treated as passed for UI
   if (c.status === "info") return "passed";

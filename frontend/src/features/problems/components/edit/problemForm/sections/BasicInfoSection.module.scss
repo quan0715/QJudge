@@ -1,19 +1,33 @@
-@use "../../../../../../styles/arrange";
-@use "@carbon/layout";
-
-// Row layout for side-by-side controls (e.g. tags multi-select + add button)
-.row {
-  display: flex;
-  gap: layout.$spacing-05;
-  flex-wrap: wrap;
+.control {
+  width: 18rem;
 }
 
-// Tags section
+@media (max-width: 671px) {
+  div:has(> .control),
+  .control {
+    width: 100%;
+  }
+}
+
 .tagsContainer {
-  @include arrange.stack(layout.$spacing-03);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--qj-space-2);
 }
 
-.selectedTags {
-  @include arrange.wrap(layout.$spacing-02);
-  margin-top: layout.$spacing-03;
+.tagsContainer .search {
+  max-width: none;
+  flex: 1;
+  min-width: 0;
+}
+
+.fields {
+  display: grid;
+  gap: var(--qj-space-4);
+}
+
+.tagList {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--qj-space-1);
 }

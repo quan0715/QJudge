@@ -1,11 +1,10 @@
-@use "@carbon/layout";
 
 .root {
   display: grid;
   place-items: center;
   inline-size: 100%;
-  min-block-size: layout.rem(192px);
-  background: var(--cds-background);
+  min-block-size: 12rem;
+  background: var(--qj-surface);
 }
 
 .fullScreen {

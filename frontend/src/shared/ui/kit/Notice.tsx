@@ -1,7 +1,6 @@
-import { InformationFilled } from "@popcornt/ui";
+import { Notification } from "@popcornt/ui";
 import type { CSSProperties, ReactNode } from "react";
-import { StatusIndicator, type StatusTone } from "./StatusIndicator";
-import styles from "./Feedback.module.scss";
+import type { StatusTone } from "./StatusIndicator";
 
 export interface NoticeProps {
   tone?: Exclude<StatusTone, "neutral">;
@@ -23,22 +22,10 @@ export function Notice({
   role = tone === "danger" ? "alert" : "status",
 }: NoticeProps) {
   return (
-    <div
-      className={[styles.notice, className].filter(Boolean).join(" ")}
-      data-tone={tone}
-      role={role}
-      style={style}
-    >
-      <StatusIndicator
-        iconOnly
-        tone={tone}
-        icon={tone === "accent" ? InformationFilled : undefined}
-      />
-      <div>
-        <div className={styles.title}>{title}</div>
-        {description && <div className={styles.description}>{description}</div>}
-        {children}
-      </div>
-    </div>
+    <Notification tone={tone === "accent" ? "info" : tone} title={title}
+      className={className} style={style} data-tone={tone} role={role}>
+      {description && <div>{description}</div>}
+      {children}
+    </Notification>
   );
 }

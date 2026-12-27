@@ -6,16 +6,18 @@ import CampusSsoScreen from "./CampusSsoScreen";
 import LoginScreen from "./LoginScreen";
 import RegisterScreen from "./RegisterScreen";
 
-const mockGetAuthOptions = vi.fn();
-const mockGetOAuthUrl = vi.fn();
-const mockLogin = vi.fn();
-const mockRegister = vi.fn();
+const { mockGetAuthOptions, mockGetOAuthUrl, mockLogin, mockRegister } = vi.hoisted(() => ({
+  mockGetAuthOptions: vi.fn(),
+  mockGetOAuthUrl: vi.fn(),
+  mockLogin: vi.fn(),
+  mockRegister: vi.fn(),
+}));
 
 vi.mock("@/infrastructure/api/repositories/auth.repository", () => ({
-  getAuthOptions: (...args: any[]) => mockGetAuthOptions(...args),
-  getOAuthUrl: (...args: any[]) => mockGetOAuthUrl(...args),
-  login: (...args: any[]) => mockLogin(...args),
-  register: (...args: any[]) => mockRegister(...args),
+  getAuthOptions: mockGetAuthOptions,
+  getOAuthUrl: mockGetOAuthUrl,
+  login: mockLogin,
+  register: mockRegister,
 }));
 
 vi.mock("@/shared/ui/theme/ThemeContext", () => ({

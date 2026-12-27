@@ -39,6 +39,6 @@ export function useResultsData(contest: ContestDetail | null | undefined) {
     standings,
     isPaper,
     loading: isPaper ? grading.loading : standings.isLoading,
-    error: isPaper ? null : standings.error instanceof Error ? standings.error.message : null,
+    error: isPaper ? (grading.error ? t("paperExamProblems.loadFailed") : null) : standings.error instanceof Error ? standings.error.message : null,
   };
 }

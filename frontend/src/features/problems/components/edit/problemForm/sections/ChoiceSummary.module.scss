@@ -1,0 +1,15 @@
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--qj-space-4);
+  padding-block: var(--qj-space-2);
+}
+
+.value {
+  color: var(--qj-text-secondary);
+  text-align: end;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

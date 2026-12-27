@@ -1,4 +1,4 @@
-import { requestDownload, saveBlob } from "../utils/download.client";
+import { requestDownload, saveAttachment } from "../utils/download.client";
 import { fetchEnvelope, EnvelopeError } from "@/infrastructure/api/envelope";
 import { httpClient } from "@/infrastructure/api/http.client";
 import type {
@@ -188,25 +188,7 @@ export const getClassroomMyResults = async (classroomId: string): Promise<Classr
   return Array.isArray(data) ? data.map(mapClassroomMyResultDto) : [];
 };
 
-// Non-ASCII names arrive as `filename*=UTF-8''<percent-encoded>`; ASCII ones as `filename="..."`.
-const parseContentDispositionFilename = (header: string | null): string | undefined => {
-  if (!header) return undefined;
-  const encoded = /filename\*=utf-8''([^;]+)/i.exec(header)?.[1];
-  if (encoded) {
-    try {
-      return decodeURIComponent(encoded.trim());
-    } catch {
-      // Malformed escape sequence: fall through to the plain filename.
-    }
-  }
-  return /filename="([^"]+)"/.exec(header)?.[1];
-};
-
 export const exportClassroomGradebook = async (classroomId: string): Promise<void> => {
   const res = await requestDownload(`/api/v1/classrooms/${classroomId}/gradebook/export/`, "csv");
-  const filename =
-    parseContentDispositionFilename(res.headers.get("Content-Disposition")) ??
-    `classroom_${classroomId}_gradebook.csv`;
-
-  saveBlob(await res.blob(), filename);
+  await saveAttachment(res, `classroom_${classroomId}_gradebook.csv`);
 };

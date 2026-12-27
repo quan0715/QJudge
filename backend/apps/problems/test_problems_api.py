@@ -317,7 +317,6 @@ class ProblemTestRunContestAccessTests(TestCase):
         self.assertEqual(resp.status_code, status.HTTP_403_FORBIDDEN, resp.data)
 
     def test_contest_not_started_blocks_student(self):
-        User = get_user_model()
         future_owner = self.teacher
         now = timezone.now()
         future_contest = create_contest_in_classroom(

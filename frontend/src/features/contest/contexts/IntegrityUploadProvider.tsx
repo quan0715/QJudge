@@ -1,52 +1,14 @@
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useEffectEvent, useInsertionEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { ContestIntegrityRun, ExamRuntimeState } from "@/core/entities/contest.entity";
 import type { IntegritySignalEmitter } from "../anticheat/integrity/IntegrityRuntimeContext";
 import { asIntegritySignalDispatch, INTEGRITY_SIGNAL_EVENT } from "../anticheat/integrity/IntegrityRuntimeContext";
-import type { ExamIntegrityStateSnapshot } from "@/core/entities/examIntegrity.entity";
-import type { EvidenceCoordinator } from "../anticheat/integrity/evidenceCoordinator";
-import {
-  INTEGRITY_LOCAL_QUEUE_LIMIT,
-  ResidentIntegritySession,
-  type IntegrityUploadMode,
-} from "../anticheat/integrity/residentIntegritySession";
+import { INTEGRITY_LOCAL_QUEUE_LIMIT, ResidentIntegritySession, type IntegrityUploadMode } from "../anticheat/integrity/residentIntegritySession";
 import { getDeviceId } from "@/infrastructure/api/http.client";
 import { EXAM_SUBMITTED_EVENT } from "@/infrastructure/api/repositories/exam.repository";
 import { Notice } from "@/shared/ui/kit";
 import { useTranslation } from "react-i18next";
+import { type IntegrityCaptureOptions, UploadContext } from "./IntegrityUploadContext";
 
-interface IntegrityCaptureOptions {
-  enabled: boolean;
-  contestId: string;
-  integrityRun?: ContestIntegrityRun;
-  snapshotProvider: () => Omit<ExamIntegrityStateSnapshot, "health">;
-  evidenceSources?: Partial<Record<"screen_share" | "webcam", MediaStream | null>>;
-  onEvidenceControllerChange?: (controller: EvidenceCoordinator | null) => void;
-}
-
-interface UploadOwner {
-  resident: boolean;
-  captureReady: boolean;
-  emitter: IntegritySignalEmitter;
-  configure: (options: IntegrityCaptureOptions | null) => void;
-  flush: () => Promise<void>;
-}
-const UploadContext = createContext<UploadOwner | null>(null);
-export const useIntegrityUploadOwner = () => useContext(UploadContext);
-
-/**
- * For the monitored surface, which cannot fall back to anything: the only
- * relay a missing provider could offer is the window event that provider
- * itself listens for. Fail loudly instead of emitting into nowhere.
- */
-export const useRequiredIntegrityUploadOwner = (): UploadOwner => {
-  const owner = useContext(UploadContext);
-  if (owner === null) {
-    throw new Error(
-      "useRequiredIntegrityUploadOwner must be used within an IntegrityUploadProvider",
-    );
-  }
-  return owner;
-};
 const active = (state: ExamRuntimeState | null) => ["in_progress", "paused", "locked"].includes(state?.exam_status ?? "");
 
 export function IntegrityUploadProvider({ contestId, runtimeState, children }: {
@@ -61,13 +23,12 @@ export function IntegrityUploadProvider({ contestId, runtimeState, children }: {
   const earlySignals = useRef<Array<{ scope: string; signal: Parameters<IntegritySignalEmitter["emit"]>[0] }>>([]);
   const [completedScope, setCompletedScope] = useState<string | null>(null);
   const [submittedAttempt, setSubmittedAttempt] = useState<string | null>(null);
-  const [clock, setClock] = useState(Date.now());
+  const [clock, setClock] = useState(Date.now);
   const resident = !!runtimeState?.integrity_run;
   const identity = runtimeState?.session_identity;
   const scopeKey = JSON.stringify([contestId, runtimeState?.integrity_run?.id,
     runtimeState?.participant_id, identity?.device_id, identity?.attempt_id]);
   const currentScope = useRef(scopeKey);
-  currentScope.current = scopeKey;
   const complete = completedScope === scopeKey;
   const scopeReady = resident && !!run && run.id === runtimeState?.integrity_run?.id &&
     run.participantId === runtimeState.participant_id && !!run.registrySnapshot?.version &&
@@ -79,7 +40,11 @@ export function IntegrityUploadProvider({ contestId, runtimeState, children }: {
     : active(runtimeState) && identity?.active_device_matches && submittedAttempt !== identity.attempt_id ? "capture"
       : grant?.upload_status === "pending" && now < Date.parse(grant.accept_until) ? "drain" : "off";
   const modeRef = useRef(mode);
-  modeRef.current = mode;
+  // Publish the committed scope before children emit entry signals in layout effects.
+  useInsertionEffect(() => {
+    currentScope.current = scopeKey;
+    modeRef.current = mode;
+  }, [scopeKey, mode]);
   const captureReady = scopeReady && mode === "capture";
 
   const configure = useCallback((next: IntegrityCaptureOptions | null) => {
@@ -129,11 +94,15 @@ export function IntegrityUploadProvider({ contestId, runtimeState, children }: {
     window.addEventListener(EXAM_SUBMITTED_EVENT, submitted);
     return () => window.removeEventListener(EXAM_SUBMITTED_EVENT, submitted);
   }, [contestId, attemptId]);
+  // The sequence is a starting point. Subsequent polls must not reopen the outbox.
+  const readSessionStart = useEffectEvent(() => ({ run, nextSequence: identity?.next_sequence }));
   useEffect(() => {
-    if (!scopeReady || !run || !deviceId || !attemptId || !identity?.next_sequence) return;
+    if (!scopeReady || !deviceId || !attemptId) return;
+    const { run, nextSequence } = readSessionStart();
+    if (!run || run.id !== runId || !nextSequence) return;
     const session = new ResidentIntegritySession({ contestId, run,
       scope: { run_id: run.id, participant_id: run.participantId!, device_id: deviceId, attempt_id: attemptId },
-      nextSequence: identity.next_sequence, mode: modeRef.current,
+      nextSequence, mode: modeRef.current,
       snapshotProvider: () => config.current?.snapshotProvider() ?? { pageVisible: document.visibilityState !== "hidden",
         online: navigator.onLine, fullscreen: false, screenCapture: "disabled", webcamCapture: "disabled", activeSourceDescriptors: [] },
       onProgress: (ack) => {
@@ -155,8 +124,6 @@ export function IntegrityUploadProvider({ contestId, runtimeState, children }: {
       ownerScope.current = null;
       void session.close(); // Closes handles after pending work; never deletes local data.
     };
-    // The immutable scope owns resources. Poll objects, schedule and streams do not.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [contestId, scopeReady, runId, attemptId, deviceId, scopeKey]);
 
   useLayoutEffect(() => {
@@ -192,19 +159,4 @@ export function IntegrityUploadProvider({ contestId, runtimeState, children }: {
     />}
     {children}
   </UploadContext.Provider>;
-}
-
-/** Capture registration has no ownership of the outbox or transport. */
-export function useIntegrityCaptureRegistration(options: IntegrityCaptureOptions): UploadOwner | null {
-  const owner = useIntegrityUploadOwner();
-  const latest = useRef(options);
-  useLayoutEffect(() => { latest.current = options; });
-  useLayoutEffect(() => {
-    if (!owner?.resident) return;
-    owner.configure({ ...latest.current, snapshotProvider: () => latest.current.snapshotProvider() });
-    return () => owner.configure(null);
-  }, [owner?.resident, owner?.configure, options.enabled, options.integrityRun?.id,
-    options.integrityRun?.participantId, options.integrityRun?.registrySnapshot.version,
-    options.evidenceSources?.screen_share, options.evidenceSources?.webcam]);
-  return owner;
 }

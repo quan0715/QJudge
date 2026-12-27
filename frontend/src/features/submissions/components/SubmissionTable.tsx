@@ -1,4 +1,5 @@
-import { ChevronRight } from "@carbon/icons-react";
+import { isSubmissionInProgress } from "@/core/config/status.config";
+import { ChevronRight } from "@popcornt/ui";
 import { useTranslation } from "react-i18next";
 import type { Submission } from "@/core/entities/submission.entity";
 import { SubmissionStatus } from "@/shared/ui/submission/SubmissionStatus";
@@ -26,7 +27,7 @@ export function SubmissionTable({ submissions, onViewDetails }: SubmissionTableP
         <span>{history("submitted")}</span>
       </div>
       {submissions.map(row => {
-        const waiting = row.status === "pending" || row.status === "judging";
+        const waiting = isSubmissionInProgress(row.status);
         const timestamp = Date.parse(row.createdAt);
         return (
           <button key={row.id} type="button" className={styles.row} onClick={() => onViewDetails(row.id)}>

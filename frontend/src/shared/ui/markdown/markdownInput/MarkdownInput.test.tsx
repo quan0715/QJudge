@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { MarkdownImageUploadProvider } from "../MarkdownImageUploadContext";
+import { MarkdownImageUploadProvider } from "../MarkdownImageUploadProvider";
 import { MarkdownInput } from "./MarkdownInput";
 
 function Harness({ initial = "", wrap }: { initial?: string; wrap?: (node: ReactNode) => ReactNode }) {

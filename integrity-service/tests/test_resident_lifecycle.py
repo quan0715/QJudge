@@ -279,3 +279,31 @@ def test_connectivity_gap_filter_uses_actual_command_action(action, expected):
     assert connectivity_effect_overlaps_gap(command, 2000, 60000) is expected
     assert not connectivity_effect_overlaps_gap(command, 61000, 62000)
     assert not connectivity_effect_overlaps_gap(command, 0, 1000)
+
+
+def test_overlapping_gaps_preserve_history_and_recover_at_capacity(tmp_path, monkeypatch):
+    from integrity_service.core import timeline
+    from test_connectivity import monitor
+
+    monkeypatch.setattr(timeline, "MAX_SERVICE_GAPS", 2)
+    first = descriptor()
+    gaps = [(80000, 90000), (100, 1000), (100, 1000), (7000, 7000),
+            (90000, 91000), (900, 81000), (100000, 100001)]
+    subject = monitor()
+    subject.observe(participant_id=101, device_id="d", server_ms=1000)
+    command = subject.tick(61000)[-1]
+    with RunRegistry(tmp_path, lambda _: FakeBackend()) as registry:
+        runtime = registry.ensure(first)
+        for i, (start, end) in enumerate(gaps, 1):
+            runtime.record_service_gap(start, end, "platform_unavailable")
+            assert runtime.timeline.service_gap_covers(command) == any(
+                timeline.connectivity_effect_overlaps_gap(command, a, b) for a, b in gaps[:i]
+            )
+        history = runtime.timeline_journal.records
+        assert [(g["started_ms"], g["ended_ms"]) for g in history if g["kind"] == "service_gap"] == gaps
+    with RunRegistry(tmp_path, lambda _: FakeBackend()) as registry:
+        runtime = registry.ensure(first)
+        assert runtime.timeline_journal.records == history
+        assert runtime.health_snapshot().service_gap_count == len(gaps)
+        assert runtime.timeline.service_gap_covers(command)
+        assert runtime.healthy

@@ -1,5 +1,4 @@
 """ContestViewSet — main CRUD + admin operations."""
-import logging
 
 from django.contrib.auth import get_user_model
 from django.utils.dateparse import parse_datetime
@@ -26,13 +25,12 @@ from ..serializers import (
     ContestParticipantSerializer,
 )
 from ..permissions import IsContestOwnerOrAdmin
+from .export_response import export_failure, export_options
 from ..services.export_service import (
-    ExportValidationError,
     build_contest_download_response,
     build_paper_exam_results_csv_response,
     build_student_report_response,
     build_contest_results_csv_response,
-    parse_scale,
 )
 from ..services.participant_state import (
     ACTIVE_EXAM_STATUSES,
@@ -67,7 +65,6 @@ from .assessment_domains import AssessmentDomainsMixin
 from .attendance import AttendanceMixin
 from .seating import SeatingMixin
 
-logger = logging.getLogger(__name__)
 ANTICHEAT_CONFIG_CACHE_TTL_SECONDS = 30
 
 
@@ -647,32 +644,17 @@ class ContestViewSet(AssessmentDomainsMixin, SeatingMixin, AttendanceMixin, view
         Only accessible by contest owners and admins (contains problem content).
         """
         contest = self.get_object()
-        file_format = request.query_params.get('file_format', 'markdown')
-        language = request.query_params.get('language', 'zh-TW')
-        scale = parse_scale(request.query_params.get('scale', '1.0'))
-        layout = request.query_params.get('layout', 'normal')
-
+        params = request.query_params
         try:
             return build_contest_download_response(
                 contest=contest,
-                file_format=file_format,
-                language=language,
-                scale=scale,
-                layout=layout,
-                question_language=request.query_params.get("question_language"),
+                file_format=params.get("file_format", "markdown"),
+                layout=params.get("layout", "normal"),
+                question_language=params.get("question_language"),
+                **export_options(params),
             )
-        except ExportValidationError as exc:
-            logger.warning("Export validation error: %s", exc)
-            return Response(
-                {'error': 'Export validation failed'},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-        except Exception as e:
-            logger.exception("Failed to generate contest export: %s", e)
-            return Response(
-                {'error': 'Failed to generate file'},
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR
-            )
+        except Exception as exc:
+            return export_failure(exc, "file")
 
     @action(detail=True, methods=['get'], permission_classes=[IsContestOwnerOrAdmin],
             url_path=r'participants/(?P<user_id>\d+)/report')
@@ -753,8 +735,7 @@ class ContestViewSet(AssessmentDomainsMixin, SeatingMixin, AttendanceMixin, view
             response = build_student_report_response(
                 contest=contest,
                 user=user,
-                language=request.query_params.get('language', 'zh-TW'),
-                scale=parse_scale(request.query_params.get('scale', '1.0')),
+                **export_options(request.query_params),
                 include_grading=staff_copy or contest.report_includes_grading,
                 staff_copy=staff_copy,
             )
@@ -764,9 +745,5 @@ class ContestViewSet(AssessmentDomainsMixin, SeatingMixin, AttendanceMixin, view
                     f"Downloaded report for participant {user.username}"
                 )
             return response
-        except Exception as e:
-            logger.exception("Failed to generate report: %s", e)
-            return Response(
-                {'error': 'Failed to generate report'},
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR
-            )
+        except Exception as exc:
+            return export_failure(exc, "report")

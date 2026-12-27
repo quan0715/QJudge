@@ -35,9 +35,9 @@ class MarkdownImageApiTests(APITestCase):
             role="teacher",
         )
 
-    @patch("apps.core.views.markdown_images.store_markdown_image")
+    @patch("apps.core.services.image_upload.store_markdown_image")
     @patch(
-        "apps.core.views.markdown_images.build_markdown_image_object_key",
+        "apps.core.services.image_upload.build_markdown_image_object_key",
         return_value="markdown/2026/03/0123456789abcdef0123456789abcdef.png",
     )
     def test_upload_image_success(self, _mock_key, mock_store):
@@ -64,9 +64,9 @@ class MarkdownImageApiTests(APITestCase):
         mock_store.assert_called_once()
 
     @override_settings(MARKDOWN_IMAGE_PUBLIC_BASE_URL="https://q-judge-dev.quan.wtf")
-    @patch("apps.core.views.markdown_images.store_markdown_image")
+    @patch("apps.core.services.image_upload.store_markdown_image")
     @patch(
-        "apps.core.views.markdown_images.build_markdown_image_object_key",
+        "apps.core.services.image_upload.build_markdown_image_object_key",
         return_value="markdown/2026/03/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png",
     )
     def test_upload_image_uses_public_base_url(self, _mock_key, _mock_store):

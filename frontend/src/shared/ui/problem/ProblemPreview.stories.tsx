@@ -139,20 +139,20 @@ export const AllStates: Story = {
   render: () => (
     <div style={{ display: "flex", flexDirection: "column", gap: "2rem", maxWidth: "800px" }}>
       <section>
-        <h4 style={{ marginBottom: "0.5rem", color: "var(--cds-text-secondary)" }}>基本題目</h4>
-        <div style={{ border: "1px solid var(--cds-border-subtle)", padding: "1rem" }}>
+        <h4 style={{ marginBottom: "0.5rem", color: "var(--qj-text-secondary)" }}>基本題目</h4>
+        <div style={{ border: "1px solid var(--qj-border)", padding: "1rem" }}>
           <ProblemPreview problem={mockProblemDetails.basic} />
         </div>
       </section>
       <section>
-        <h4 style={{ marginBottom: "0.5rem", color: "var(--cds-text-secondary)" }}>含關鍵字限制</h4>
-        <div style={{ border: "1px solid var(--cds-border-subtle)", padding: "1rem" }}>
+        <h4 style={{ marginBottom: "0.5rem", color: "var(--qj-text-secondary)" }}>含關鍵字限制</h4>
+        <div style={{ border: "1px solid var(--qj-border)", padding: "1rem" }}>
           <ProblemPreview problem={mockProblemDetails.withKeywords} />
         </div>
       </section>
       <section>
-        <h4 style={{ marginBottom: "0.5rem", color: "var(--cds-text-secondary)" }}>精簡模式 (Compact)</h4>
-        <div style={{ border: "1px solid var(--cds-border-subtle)", padding: "1rem" }}>
+        <h4 style={{ marginBottom: "0.5rem", color: "var(--qj-text-secondary)" }}>精簡模式 (Compact)</h4>
+        <div style={{ border: "1px solid var(--qj-border)", padding: "1rem" }}>
           <ProblemPreview problem={mockProblemDetails.basic} compact />
         </div>
       </section>

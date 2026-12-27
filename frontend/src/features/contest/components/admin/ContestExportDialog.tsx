@@ -13,7 +13,7 @@ import {
 import { exportContestResults } from "@/infrastructure/api/repositories/contestExports.repository";
 import type { ContestDetail } from "@/core/entities/contest.entity";
 import { getContestTypeModule } from "@/features/contest/modules/registry";
-import type { ContestExportTarget } from "@/features/contest/modules/types";
+import type { ContestExportTarget as ExportTarget } from "@/features/contest/modules/types";
 import {
   QUESTION_LANGUAGES,
   QUESTION_LANGUAGE_NAMES,
@@ -25,7 +25,6 @@ import s from "./ContestExportDialog.module.scss";
 /*  Types                                                              */
 /* ------------------------------------------------------------------ */
 
-type ExportTarget = ContestExportTarget;
 
 interface ContestExportDialogProps {
   open: boolean;
@@ -47,8 +46,9 @@ const EXPORT_LABELS: Record<ExportTarget, string> = {
 };
 
 const sanitizeFilename = (name: string): string => {
-  // eslint-disable-next-line no-control-regex
-  const s = name.replace(/[<>:"/\\|?*\x00-\x1f]/g, "_").trim().replace(/^[\s.]+|[\s.]+$/g, "");
+  const s = Array.from(name, char =>
+    char.charCodeAt(0) < 32 || '<>:"/\\|?*'.includes(char) ? "_" : char
+  ).join("").trim().replace(/^[\s.]+|[\s.]+$/g, "");
   return (s.length > 200 ? s.substring(0, 200) : s) || "contest";
 };
 
@@ -106,8 +106,7 @@ export default function ContestExportDialog({
   contestId,
 }: ContestExportDialogProps) {
   const { t } = useTranslation("contest");
-  const contestModule = getContestTypeModule(contest.contestType);
-  const availableTargets = contestModule.admin.getExportTargets(contest);
+  const { exportTargets: availableTargets } = getContestTypeModule(contest.contestType);
 
   // --- Shared state ---
   const [target, setTarget] = useState<ExportTarget | null>(null);

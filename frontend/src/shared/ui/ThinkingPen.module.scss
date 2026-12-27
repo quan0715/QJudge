@@ -1,10 +1,9 @@
-@use "@carbon/layout";
 
 .orb {
   position: relative;
   display: inline-block;
   flex-shrink: 0;
-  color: var(--cds-link-primary);
+  color: var(--qj-brand);
 }
 
 .scene {
@@ -22,7 +21,7 @@
 
 .halo {
   position: absolute;
-  inset: layout.$spacing-01;
+  inset: calc(var(--qj-space-1) / 2);
   border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
   border-radius: 50%;
 }

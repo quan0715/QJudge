@@ -435,11 +435,6 @@ class ContestProblemViewSet(viewsets.ModelViewSet):
         from apps.problems.services import ProblemService
         problem = ProblemService.clone_problem(source, contest, user)
 
-        if not problem.question_asset_id:
-            from apps.question_bank.question_assets import ensure_problem_question_asset
-            ensure_problem_question_asset(problem=problem, actor=user)
-            problem.refresh_from_db(fields=["question_asset"])
-
         last_order = ContestQuestionBinding.objects.filter(
             contest=contest, binding_type=QuestionAsset.AssetType.CODING,
         ).aggregate(max_order=Max("order"))["max_order"]
