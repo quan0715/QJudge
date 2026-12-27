@@ -1,6 +1,7 @@
 import { createContext, useContext } from "react";
 import type {
   CopilotActiveSessionState,
+  CopilotApprovalSubmission,
   CopilotCreateSessionInput,
   CopilotError,
   CopilotModel,
@@ -49,7 +50,7 @@ export interface CopilotSessionCommandsContextValue {
 export interface CopilotRunCommandsContextValue {
   send(input: CopilotSendInput): Promise<CopilotSendResult>;
   stop(): Promise<void>;
-  submitApproval(decision: "approve" | "reject"): Promise<void>;
+  submitApproval(submission: CopilotApprovalSubmission): Promise<void>;
   submitAnswer(answer: string): Promise<void>;
   retry(): Promise<void>;
   clearError(): void;

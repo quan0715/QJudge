@@ -1,4 +1,5 @@
 import type {
+  CopilotApprovalSubmission,
   CopilotAttachmentPart,
   CopilotCreateSessionInput,
   CopilotError,
@@ -52,7 +53,7 @@ export interface CopilotTransport {
   cancelRun?(runId: string): Promise<CopilotRun>;
   submitApproval?(
     runId: string,
-    decision: "approve" | "reject",
+    submission: CopilotApprovalSubmission,
   ): Promise<CopilotRun>;
   submitAnswer?(runId: string, answer: string): Promise<CopilotRun>;
 

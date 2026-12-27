@@ -13,6 +13,7 @@ import zhTWProblem from "./locales/zh-TW/problem.json";
 import zhTWContest from "./locales/zh-TW/contest.json";
 import zhTWAdmin from "./locales/zh-TW/admin.json";
 import zhTWClassroom from "./locales/zh-TW/classroom.json";
+import zhTWAgent from "./locales/zh-TW/agent.json";
 import zhTWChatbot from "./locales/zh-TW/chatbot.json";
 
 // Keep fallback translations available synchronously, including during offline startup.
@@ -42,6 +43,7 @@ const resources = {
     admin: zhTWAdmin,
     classroom: zhTWClassroom,
     chatbot: zhTWChatbot,
+    agent: zhTWAgent,
   },
 };
 
@@ -51,7 +53,7 @@ i18n.use(languageBackend).use(initReactI18next).init({
   resources,
   lng: "zh-TW",
   fallbackLng: "zh-TW",
-  ns: ["common", "problem", "contest", "admin", "classroom", "chatbot"],
+  ns: ["common", "problem", "contest", "admin", "classroom", "chatbot", "agent"],
   defaultNS: "common",
   interpolation: {
     escapeValue: false,

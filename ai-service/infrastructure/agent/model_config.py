@@ -33,7 +33,7 @@ ProfileLookup = Callable[[str, str], int | None]
 
 _TOP_KEYS = frozenset({"default", "models", "endpoints"})
 _MODEL_KEYS = frozenset(
-    {"id", "provider", "model", "display_name", "description", "reasoning_effort", "max_input_tokens"}
+    {"id", "provider", "model", "display_name", "description", "reasoning_effort", "max_input_tokens", "agent_only"}
 )
 _ENDPOINT_KEYS = frozenset({"base_url"})
 _MODEL_ID = re.compile(r"[a-z0-9][a-z0-9.-]{0,49}")
@@ -151,6 +151,9 @@ def _parse_models(
             continue
         problems.extend(f"{where}.{key}: unknown field" for key in item if key not in _MODEL_KEYS)
         model = _optional_str(item, "model", where, problems) or model_id
+        agent_only = item.get("agent_only", False)
+        if not isinstance(agent_only, bool):
+            problems.append(f"{where}.agent_only: must be a boolean")
         effort = item.get("reasoning_effort")
         if effort is not None and endpoint.kind == OPENAI_COMPATIBLE:
             problems.append(f"{where}.reasoning_effort: not supported by self-hosted endpoints")
@@ -178,6 +181,7 @@ def _parse_models(
                 description=_optional_str(item, "description", where, problems) or "",
                 reasoning_effort=effort,
                 max_input_tokens=max_input,
+                agent_only=agent_only,
             )
         )
     problems.extend(f"{name}: not set in deploy/ai/keys.env" for name in sorted(missing_keys))

@@ -2,12 +2,21 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
+from types import SimpleNamespace
+from typing import Any
 from unittest.mock import MagicMock
+from uuid import uuid4
 
+import pytest
 from deepagents.backends.composite import CompositeBackend
+from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
+from langchain_core.tools import StructuredTool
 
+from domain.models import SessionKind
 from infrastructure.agent import deepagent_adapter as runner_mod
+from infrastructure.agent.deepagent_adapter import AgentCommand, AgentOperation
 
 
 def _build_adapter(**kwargs):
@@ -112,22 +121,121 @@ def test_build_agent_passes_default_skill_and_memory_paths(monkeypatch):
     assert permissions[0].mode == "deny"
 
 
-def test_build_agent_default_system_prompt_key_phrases(monkeypatch):
+def test_build_agent_lets_teachers_edit_proposed_writes(monkeypatch):
     capture = _patch_builder_dependencies(monkeypatch)
-    runner = _build_adapter()
 
-    runner._runner._build_agent(
-        model="model:deepseek-flash",
-        system_prompt=None,
-        tools=[],
-        event_queue=None,
+    _build_adapter()._runner._build_agent(
+        model="model:deepseek-flash", system_prompt=None, tools=[], event_queue=None
     )
 
+    approval = _approval(capture.kwargs)
+    assert set(approval.allowed_decisions) == {"approve", "edit", "reject"}
+
+
+def _approval(config):
+    (approval,) = (
+        middleware for middleware in config["middleware"]
+        if isinstance(middleware, runner_mod.ActionAwareHITLMiddleware)
+    )
+    return approval
+
+
+@pytest.fixture
+def guides(tmp_path, monkeypatch):
+    workspace = tmp_path / "WORKSPACE.md"
+    markers = SimpleNamespace(workspace=str(uuid4()), orchestrator=str(uuid4()))
+    workspace.write_text(markers.workspace, encoding="utf-8")
+    workspace.with_name("ORCHESTRATOR.md").write_text(markers.orchestrator, encoding="utf-8")
+    monkeypatch.setattr(runner_mod, "_WORKSPACE_GUIDE_PATH", workspace)
+    return markers
+
+
+@pytest.mark.parametrize("name", ["WORKSPACE.md", "ORCHESTRATOR.md"])
+def test_deployed_guides_are_readable_and_nonempty(name):
+    assert runner_mod._WORKSPACE_GUIDE_PATH.with_name(name).read_text(encoding="utf-8").strip()
+
+
+def test_exam_tool_describes_drafts_only_in_workspace(monkeypatch):
+    capture = _CaptureCreateDeepAgent()
+    monkeypatch.setattr(runner_mod, "create_deep_agent", capture)
+    runner = _build_adapter()._runner
+    exam = StructuredTool.from_function(
+        lambda action: action, name="qjudge_exam", description="Manage paper questions."
+    )
+    other = runner_mod.build_show_in_workspace_tool()
+
+    original = exam.description
+    runner._build_agent(None, None, [exam, other], session_kind=SessionKind.AGENT)
+    tools = {tool.name: tool for tool in capture.kwargs["tools"]}
+    draft = tools[exam.name]
+    assert tools[other.name] is other
+    assert draft.description != exam.description
+    assert draft.description.strip()
+    assert draft.name == exam.name
+    assert draft.args_schema is exam.args_schema
+    assert draft.func is exam.func
+
+    runner._build_agent(None, None, [exam])
+    assert capture.kwargs["tools"] == [exam]
+    assert exam.description == original
+
+
+def test_only_the_main_agent_has_delegation_tools(monkeypatch, guides):
+    capture = _CaptureCreateDeepAgent()
+    monkeypatch.setattr(runner_mod, "create_deep_agent", capture)
+    runner = _build_adapter()._runner
+    delegation = {"delegate_work", "list_agent_tasks"}
+    student_data = {"qjudge_grading", "qjudge_results", "qjudge_appeals"}
+
+    def exam_action(action: str, contest_id: str, question_id: str, expected_revision: str | None = None):
+        return action
+
+    exam = StructuredTool.from_function(exam_action, name="qjudge_exam", description=exam_action.__name__)
+    tools = [
+        exam,
+        *(StructuredTool.from_function(lambda action: action, name=name, description=name)
+          for name in delegation | student_data),
+    ]
+    for kind in (SessionKind.AGENT, SessionKind.TASK):
+        runner._build_agent(None, None, tools, session_kind=kind)
+        config = capture.kwargs
+        parent = {tool.name: tool for tool in config["tools"]}
+        main = kind is SessionKind.AGENT
+        assert set(parent) == {exam.name} | (delegation if main else student_data)
+        assert len(parent) == len(config["tools"])
+        assert _approval(config).guard_question_versions is (kind is SessionKind.TASK)
+
+        schema = parent[exam.name].args_schema
+        if main:
+            assert set(schema["properties"]["action"]["enum"]) == {"get"}
+            assert set(schema["required"]) == {"action", "contest_id", "question_id"}
+            assert set(schema["properties"]) == set(schema["required"])
+            assert schema["additionalProperties"] is False
+        else:
+            assert schema is exam.args_schema
+            assert "expected_revision" in schema.model_fields
+
+        selected, excluded = (
+            (guides.orchestrator, guides.workspace) if main else (guides.workspace, guides.orchestrator)
+        )
+        assert selected in config["system_prompt"]
+        assert excluded not in config["system_prompt"]
+        assert config["subagents"]
+        for child in config["subagents"]:
+            assert {tool.name for tool in child["tools"]} == set(parent) - delegation
+            assert guides.workspace not in child["system_prompt"]
+            assert guides.orchestrator not in child["system_prompt"]
+            assert any(isinstance(m, runner_mod.SubagentWriteGuardMiddleware) for m in child["middleware"])
+
+
+def test_default_prompt_is_used_without_workspace_instructions(monkeypatch, guides):
+    capture = _patch_builder_dependencies(monkeypatch)
+    fallback = str(uuid4())
+    monkeypatch.setattr(runner_mod, "_DEFAULT_SYSTEM_PROMPT", fallback)
+    _build_adapter()._runner._build_agent(model=None, system_prompt=None, tools=[])
     prompt = capture.kwargs["system_prompt"]
-    assert "寫入前先一句話說明預計變更" not in prompt
-    assert "無關" in prompt
-    assert "AGENTS.md" in prompt
-    assert "qjudge-ta-protocol" in prompt
+    assert fallback in prompt
+    assert guides.workspace not in prompt and guides.orchestrator not in prompt
 
 
 def test_build_agent_respects_custom_skill_and_memory_paths(monkeypatch):
@@ -169,6 +277,177 @@ def test_build_agent_warns_when_skill_or_memory_path_missing(monkeypatch, caplog
         )
 
     assert capture.kwargs is not None
-    warning_text = "\n".join(caplog.messages)
-    assert f"DeepAgents path not found: {missing_skill}" in warning_text
-    assert f"DeepAgents path not found: {missing_memory}" in warning_text
+    for path in (missing_skill, missing_memory):
+        assert any(record.levelno >= logging.WARNING and path in record.getMessage() for record in caplog.records)
+
+
+_ARTIFACT_TOOLS = [
+    tool.name
+    for tool in runner_mod.build_artifact_tools(
+        session_id=uuid4(), run_id=uuid4(), artifact_service=MagicMock()
+    )
+]
+_CHAT_TOOLS = [*_ARTIFACT_TOOLS, "ask_user", "suggest_next_actions"]
+_CHAT_COMPACTION = (("fraction", 0.85), ("fraction", 0.10))
+
+
+class _RunRecorder:
+    """Execute runs through the real agent builder and keep what each one was given."""
+
+    def __init__(self, monkeypatch, *, profile: dict[str, Any] | None) -> None:
+        self.runs: dict[str, dict[str, Any]] = {}
+        self._adapter = _build_adapter_with_ids()
+        real_create = runner_mod.create_deep_agent
+        real_init = runner_mod._SafeSummarizationMiddleware.__init__
+        built: list[Any] = []
+
+        def record_init(middleware, *args, **kwargs):
+            real_init(middleware, *args, **kwargs)
+            built.append(middleware)
+
+        def record_create(**kwargs):
+            built.clear()
+            agent = real_create(**kwargs)
+            return SimpleNamespace(
+                agent=agent,
+                tools=[tool.name for tool in kwargs["tools"]],
+                prompt=kwargs["system_prompt"],
+                subagent_prompts=[child["system_prompt"] for child in kwargs["subagents"]],
+                # Every compaction in the run: the conversation and its subagents.
+                compaction={(m._lc_helper.trigger, m._lc_helper.keep) for m in built},
+                writers=[m._lc_helper._summary_chat_model for m in built],
+            )
+
+        async def record_stream(agent, agent_input, config, run_id, *args, **kwargs):
+            self.runs[run_id] = agent
+            await asyncio.sleep(0)
+            yield {"type": "run_completed", "run_id": run_id}
+
+        monkeypatch.setattr(runner_mod._SafeSummarizationMiddleware, "__init__", record_init)
+        monkeypatch.setattr(runner_mod, "create_deep_agent", record_create)
+        monkeypatch.setattr(self._adapter._runner, "_stream_events", record_stream)
+        monkeypatch.setattr(runner_mod.agent_policy, "model_for", lambda role: "model")
+        monkeypatch.setattr(
+            runner_mod.ModelFactory, "create_model",
+            staticmethod(lambda model_id=None: GenericFakeChatModel(messages=iter([]), profile=profile)),
+        )
+
+    async def execute(self, operation=AgentOperation.START, **kind) -> Any:
+        command = AgentCommand(
+            run_id=uuid4(), session_id=uuid4(), operation=operation,
+            prompt="hello" if operation is AgentOperation.START else None,
+            model_id="model", mcp_token="token",
+            approval={"decision": "approve"} if operation is AgentOperation.APPROVE else None,
+            answer="yes" if operation is AgentOperation.ANSWER else None,
+            tool_policy={"allow_remote_tools": False},
+            **kind,
+        )
+        async for _event in self._adapter.execute(command):
+            pass
+        return self.runs[str(command.run_id)]
+
+
+def _build_adapter_with_ids():
+    return runner_mod.DeepAgentAdapter(
+        mcp_provider=MagicMock(),
+        artifact_service=MagicMock(),
+        checkpoint_store=SimpleNamespace(configurable=lambda session_id: {"thread_id": str(session_id)}),
+    )
+
+
+async def test_workspace_uses_separate_summary_writer_without_leaking_into_chat(monkeypatch):
+    recorder = _RunRecorder(monkeypatch, profile={"max_input_tokens": 100_000})
+    factory = runner_mod.ModelFactory.create_model
+    writer = factory()
+    monkeypatch.setattr(runner_mod.agent_policy, "model_for", lambda role: role)
+    monkeypatch.setattr(
+        runner_mod.ModelFactory, "create_model",
+        staticmethod(lambda model_id: writer if model_id == "summarize" else factory()),
+    )
+    workspace, chat = await asyncio.gather(
+        recorder.execute(session_kind=SessionKind.TASK), recorder.execute()
+    )
+    assert workspace.writers and all(model is writer for model in workspace.writers)
+    assert chat.writers and all(model is not writer for model in chat.writers)
+
+
+@pytest.mark.parametrize("kind", [{}, {"session_kind": SessionKind.CHAT}], ids=["default", "chat"])
+@pytest.mark.parametrize(("profile", "compaction"), [
+    ({"max_input_tokens": 1_000_000}, _CHAT_COMPACTION),
+    (None, (("tokens", 170_000), ("messages", 6))),
+])
+async def test_chat_session_keeps_its_tools_prompt_and_compaction(monkeypatch, kind, profile, compaction):
+    run = await _RunRecorder(monkeypatch, profile=profile).execute(**kind)
+
+    assert set(run.tools) == set(_CHAT_TOOLS)
+    assert run.prompt == runner_mod._DEFAULT_SYSTEM_PROMPT
+    assert run.compaction == {compaction}
+
+
+@pytest.mark.parametrize("operation", [AgentOperation.START, AgentOperation.APPROVE, AgentOperation.ANSWER])
+@pytest.mark.parametrize("kind", [SessionKind.AGENT, SessionKind.TASK])
+async def test_agent_session_adds_the_workspace_tool_guide_and_earlier_compaction(monkeypatch, operation, kind, guides):
+    recorder = _RunRecorder(monkeypatch, profile={"max_input_tokens": 1_000_000})
+
+    run = await recorder.execute(operation, session_kind=kind)
+
+    assert set(run.tools) == {*_CHAT_TOOLS, "show_in_workspace"}
+    assert runner_mod._DEFAULT_SYSTEM_PROMPT in run.prompt
+    assert guides.workspace in run.prompt
+    assert guides.orchestrator not in run.prompt
+    assert run.subagent_prompts
+    assert all(guides.workspace not in text for text in run.subagent_prompts)
+    assert {trigger for trigger, _keep in run.compaction} == {("tokens", 80_000)}
+
+
+@pytest.mark.parametrize(("profile", "trigger"), [
+    ({"max_input_tokens": 64_000}, 44_800),
+    (None, 80_000),
+])
+async def test_agent_session_compacts_by_the_model_limit(monkeypatch, profile, trigger):
+    run = await _RunRecorder(monkeypatch, profile=profile).execute(session_kind=SessionKind.AGENT)
+
+    assert {trigger for trigger, _keep in run.compaction} == {("tokens", trigger)}
+
+
+async def test_agent_run_leaves_later_and_parallel_chat_runs_unchanged(monkeypatch):
+    recorder = _RunRecorder(monkeypatch, profile={"max_input_tokens": 1_000_000})
+    kinds = [SessionKind.AGENT, SessionKind.CHAT]
+
+    in_turn = [
+        await asyncio.create_task(recorder.execute(session_kind=kind)) for kind in kinds
+    ]
+    together = await asyncio.gather(
+        *(recorder.execute(session_kind=kind) for kind in kinds)
+    )
+
+    for agent, chat in (in_turn, together):
+        assert {trigger for trigger, _keep in agent.compaction} == {("tokens", 80_000)}
+        assert chat.compaction == {_CHAT_COMPACTION}
+        assert set(chat.tools) == set(_CHAT_TOOLS)
+        assert chat.prompt == runner_mod._DEFAULT_SYSTEM_PROMPT
+
+
+async def test_failed_agent_build_leaves_the_next_chat_run_unchanged(monkeypatch):
+    recorder = _RunRecorder(monkeypatch, profile={"max_input_tokens": 1_000_000})
+    with monkeypatch.context() as patch:
+        failure = RuntimeError()
+        patch.setattr(runner_mod, "create_deep_agent", MagicMock(side_effect=failure))
+        with pytest.raises(RuntimeError) as raised:
+            await recorder.execute(session_kind=SessionKind.AGENT)
+        assert raised.value is failure
+
+    assert (await recorder.execute()).compaction == {_CHAT_COMPACTION}
+
+
+@pytest.mark.parametrize("content", [None, "  \n"])
+async def test_agent_session_needs_its_workspace_guide(monkeypatch, tmp_path, content):
+    guide = tmp_path / "WORKSPACE.md"
+    if content is not None:
+        guide.write_text(content, encoding="utf-8")
+    monkeypatch.setattr(runner_mod, "_WORKSPACE_GUIDE_PATH", guide)
+    recorder = _RunRecorder(monkeypatch, profile=None)
+
+    with pytest.raises(RuntimeError):
+        await recorder.execute(session_kind=SessionKind.AGENT)
+    assert set((await recorder.execute()).tools) == set(_CHAT_TOOLS)

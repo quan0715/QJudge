@@ -99,6 +99,9 @@ export function mapChatMessageToCopilot(message: ChatMessage): CopilotMessage {
   if (message.nextTurnOptions) {
     parts.push({ type: "data-next-turn-options", data: message.nextTurnOptions });
   }
+  if (message.approvalHistory) {
+    parts.push({ type: "data-approval-history", data: message.approvalHistory });
+  }
 
   return {
     id: message.id,
@@ -129,6 +132,7 @@ export function mapChatSessionToCopilotSummary(
 
 export function mapChatApprovalToCopilot(
   request: ApprovalRequest,
+  pauseSequence?: number,
 ): CopilotApprovalRequest | null {
   const actions = request.actionRequests
     .map((action) => ({
@@ -149,6 +153,7 @@ export function mapChatApprovalToCopilot(
       request.reviewConfigs === undefined
         ? ["approve", "reject"]
         : [...new Set(allowedDecisions)],
+    pauseSequence,
   };
 }
 
@@ -161,7 +166,7 @@ export function mapChatRunToCopilot(run: ChatRun): CopilotRun {
           actionName: config.action_name,
           allowedDecisions: config.allowed_decisions,
         })),
-      })
+      }, run.pauseSequence)
     : undefined;
   const approvalRequest = mappedApproval ?? undefined;
   return {

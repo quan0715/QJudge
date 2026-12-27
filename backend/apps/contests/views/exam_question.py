@@ -221,6 +221,15 @@ class ContestExamQuestionViewSet(viewsets.ModelViewSet):
         # Validate partial payloads against the same snapshot that is saved.
         contest = get_object_or_404(Contest.objects.select_for_update(), pk=self.kwargs['contest_pk'])
         self._ensure_admin_permission(contest)
+        if "expected_revision" in request.data:
+            # Compare the exact wire value returned by GET under the same
+            # contest lock as ordinary edits, including teacher edits in the UI.
+            current = self.get_serializer(self.get_object()).data["updated_at"]
+            if not current or current != request.data["expected_revision"]:
+                return Response(
+                    {"code": "QUESTION_CHANGED", "detail": "題目已變更，請重新讀取最新版並送審。"},
+                    status=status.HTTP_409_CONFLICT,
+                )
         return super().update(request, *args, **kwargs)
 
     def perform_update(self, serializer):
@@ -239,6 +248,11 @@ class ContestExamQuestionViewSet(viewsets.ModelViewSet):
             exam_question=serializer.instance,
             actor=self.request.user,
         )
+        # Serializer context was built before save. Return the same effective
+        # scores as a fresh GET, including redistribution after a score edit.
+        if "score" in serializer.validated_data or "score_policy" in serializer.validated_data:
+            from ..services.exam_scoring import ExamScoringService
+            serializer.context["effective_max_scores"] = ExamScoringService(contest).get_effective_max_scores()
 
         log_contest_activity(
             contest,

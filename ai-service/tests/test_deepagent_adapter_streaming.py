@@ -6,9 +6,11 @@ import types
 from types import SimpleNamespace
 from uuid import UUID
 
+import httpx2
 import pytest
 from langgraph.errors import GraphRecursionError
 from langgraph.types import Command
+from openai import APIStatusError
 
 _deepseek_stub = types.ModuleType("langchain_deepseek")
 _openai_stub = types.ModuleType("langchain_openai")
@@ -64,12 +66,12 @@ class _FakeRecursionHandler:
         return "recursion summary"
 
 
-async def _collect_events(runner: DeepAgentAdapter, agent: _FakeAgent):
+async def _collect_events(runner: DeepAgentAdapter, agent: _FakeAgent, *, workspace=False):
     events = []
     async for item in runner._runner._stream_events(
         agent=agent,
         agent_input={"messages": []},
-        config={"configurable": {"thread_id": "thread-1"}},
+        config={"configurable": {"thread_id": "thread-1"}, "metadata": {"workspace_agent": workspace}},
         run_id="run-1",
         thread_id="thread-1",
         model_id="deepseek-flash",
@@ -91,6 +93,35 @@ def _build_runner() -> DeepAgentAdapter:
 
 def _event_types(events: list[dict]) -> list[str]:
     return [event["type"] for event in events]
+
+
+@pytest.mark.parametrize(
+    ("workspace", "fail", "totals"),
+    [
+        (True, True, [(2, 3), (7, 10)]),
+        (True, False, [(2, 3), (7, 10)]),
+        (False, True, []),
+        (False, False, [(7, 10)]),
+    ],
+)
+def test_workspace_checkpoints_completed_calls_before_later_failures(workspace, fail, totals):
+    class MultiCallAgent(_FakeAgent):
+        async def astream_events(self, *args, **kwargs):
+            for n, m in [(2, 3), (0, 0), (5, 7)]:
+                yield {
+                    "event": "on_chat_model_end",
+                    "data": {"output": _UsageOutput({"input_tokens": n, "output_tokens": m})},
+                }
+            if fail:
+                raise RuntimeError("later model failed")
+
+    agent = MultiCallAgent([], SimpleNamespace(interrupts=()))
+    events = asyncio.run(_collect_events(_build_runner(), agent, workspace=workspace))
+    assert events[-1]["type"] == ("run_failed" if fail else "run_completed")
+    assert [
+        (event["input_tokens"], event["output_tokens"])
+        for event in events if event["type"] == "usage_report"
+    ] == totals
 
 
 def test_stream_events_orders_usage_before_run_completed_on_normal_path():
@@ -161,25 +192,33 @@ def test_stream_events_fail_closed_when_interrupt_payload_has_no_actions():
     assert events[-1]["error_code"] == "INTERRUPT_PAYLOAD_INVALID"
 
 
-def test_stream_events_exposes_model_quota_exhaustion_as_actionable_failure():
-    runner = _build_runner()
-    agent = _FakeAgent(
-        events=[],
-        state=SimpleNamespace(interrupts=()),
-        fail_with=RuntimeError("insufficient_quota"),
-    )
+@pytest.mark.parametrize(("status", "body", "expected"), [
+    (429, {"code": "insufficient_quota"}, "MODEL_QUOTA_EXHAUSTED"),
+    (429, {"error": {"type": "insufficient_quota"}}, "MODEL_QUOTA_EXHAUSTED"),
+    (429, {"error": {"code": "insufficient_balance"}}, "MODEL_QUOTA_EXHAUSTED"),
+    (402, {"code": "invalid_request_error"}, "MODEL_QUOTA_EXHAUSTED"),
+    (429, {"code": "rate_limit_exceeded", "message": "insufficient_quota"}, "AGENT_ERROR"),
+    (400, {"metadata": {"code": "insufficient_quota"}}, "AGENT_ERROR"),
+    (400, "insufficient balance", "AGENT_ERROR"),
+])
+def test_provider_quota_uses_status_or_structured_error_codes(status, body, expected):
+    response = httpx2.Response(status, request=httpx2.Request("POST", "https://model.test/v1/responses"))
+    failure = APIStatusError("upstream request failed", response=response, body=body)
+    agent = _FakeAgent([], SimpleNamespace(interrupts=()), fail_with=failure)
 
-    events = asyncio.run(_collect_events(runner, agent))
+    events = asyncio.run(_collect_events(_build_runner(), agent))
 
-    assert events[-1] == {
-        "type": "run_failed",
-        "run_id": "run-1",
-        "error_code": "MODEL_QUOTA_EXHAUSTED",
-        "message": (
-            "The selected AI model has no remaining provider quota. "
-            "Select another model or contact an administrator."
-        ),
-    }
+    assert events[-1]["type"] == "run_failed"
+    assert events[-1]["error_code"] == expected
+    assert events[-1]["message"]
+
+
+@pytest.mark.parametrize("message", ["insufficient_quota", "insufficient balance"])
+def test_non_provider_exception_text_cannot_report_a_quota_failure(message):
+    agent = _FakeAgent([], SimpleNamespace(interrupts=()), fail_with=RuntimeError(message))
+    events = asyncio.run(_collect_events(_build_runner(), agent))
+    assert events[-1]["type"] == "run_failed"
+    assert events[-1]["error_code"] == "AGENT_ERROR"
 
 
 def test_stream_events_recursion_path_emits_summary_then_usage_then_completed():
@@ -262,7 +301,9 @@ def test_runner_execute_uses_caller_configurable_ids(monkeypatch):
     assert events == [{"type": "run_completed", "run_id": str(command.run_id)}]
     assert built["model"] == "model:deepseek-flash"
     assert captured == {
-        "agent_input": {"messages": [{"role": "user", "content": "hello"}]},
+        "agent_input": {"messages": [{
+            "role": "user", "id": str(command.run_id), "content": command.prompt,
+        }]},
         "config": {
             "configurable": {
                 "thread_id": str(command.session_id),

@@ -8,6 +8,7 @@ independent of a running LangGraph instance.
 
 from __future__ import annotations
 
+import json
 import os
 from unittest.mock import Mock, patch
 
@@ -30,7 +31,7 @@ def _make_state(*tool_calls: dict) -> dict:
 def _make_middleware() -> ActionAwareHITLMiddleware:
     return ActionAwareHITLMiddleware(
         write_actions=WRITE_ACTIONS,
-        allowed_decisions=["approve", "reject"],
+        allowed_decisions=["approve", "edit", "reject"],
     )
 
 
@@ -38,7 +39,72 @@ def _tool_call(name: str, args: dict, call_id: str = "call_1") -> dict:
     return {"type": "tool_call", "name": name, "args": args, "id": call_id}
 
 
+@pytest.mark.parametrize("different_turn", [True, False])
+def test_task_review_binds_server_read_and_never_trusts_model_version(different_turn):
+    target = {"contest_id": "c", "question_id": "q"}
+    get = _tool_call("qjudge_exam", {"action": "get", **target}, "get")
+    edit = _tool_call("qjudge_exam", {
+        "action": "update", **target, "expected_revision": "guessed", "prompt": "Edit",
+    })
+    state = _make_state(get)
+    state["messages"].append(ToolMessage(
+        content='{"result":{"id":"q","contest":"c","updated_at":"server"}}',
+        name="qjudge_exam", tool_call_id="get",
+    ))
+    if different_turn:
+        state["messages"].append(HumanMessage(content="new turn"))
+    state["messages"].append(AIMessage(content="", tool_calls=[edit]))
+    middleware = ActionAwareHITLMiddleware(write_actions=WRITE_ACTIONS, guard_question_versions=True)
+    with patch("infrastructure.agent.hitl_middleware.interrupt",
+               return_value={"decisions": [{"type": "approve"}]}) as pause:
+        result = middleware.after_model(state, Mock())
+    if different_turn:
+        pause.assert_not_called()
+        assert result["messages"][0].status == "error"
+    else:
+        assert pause.call_args.args[0]["action_requests"][0]["args"]["expected_revision"] == "server"
+        assert result["messages"][0].tool_calls[0]["args"]["expected_revision"] == "server"
+
+
+@pytest.mark.parametrize("feedback", [None, 'User rejected the tool call for "qjudge_exam"', '{"id":"q1"}'])
+def test_task_review_keeps_teacher_feedback_separate_from_a_tool_result(feedback):
+    middleware = ActionAwareHITLMiddleware(write_actions=WRITE_ACTIONS, guard_question_versions=True)
+    call = _tool_call("qjudge_exam", {"action": "create"})
+    decision = {"type": "reject", "message": feedback}
+    with patch("infrastructure.agent.hitl_middleware.interrupt", return_value={"decisions": [decision]}):
+        result = middleware.after_model(_make_state(call), Mock())
+    [reply] = [msg for msg in result["messages"] if isinstance(msg, ToolMessage)]
+    assert reply.status == "error"
+    assert reply.tool_call_id == call["id"]
+    assert json.loads(reply.content)["teacher_review"] == {"decision": "reject", "feedback": feedback}
+
+
 class TestWriteActionFiltering:
+    @pytest.mark.parametrize("count", [1, 3])
+    def test_exam_drafts_pause_for_review_before_creation(self, count):
+        items = [
+            {"question_type": "short_answer", "prompt": f"Question {i}", "score": 5}
+            for i in range(count)
+        ]
+        action = (
+            {"action": "create", **items[0]}
+            if count == 1
+            else {"action": "batch_create", "mode": "append", "items": items}
+        )
+        args = {"contest_id": "exam-1", **action}
+        state = _make_state(_tool_call("qjudge_exam", args))
+        with patch(
+            "infrastructure.agent.hitl_middleware.interrupt",
+            return_value={"decisions": [{"type": "reject"}]},
+        ) as pause:
+            result = _make_middleware().after_model(state, Mock())
+
+        pause.assert_called_once()
+        (request,) = pause.call_args.args[0]["action_requests"]
+        assert request["name"] == "qjudge_exam"
+        assert request["args"] == args
+        assert result["messages"][-1].status == "error"
+
     def test_grade_action_triggers_interrupt(self):
         mw = _make_middleware()
         state = _make_state(
@@ -58,7 +124,7 @@ class TestWriteActionFiltering:
         assert payload["action_requests"][0]["name"] == "qjudge_grading"
         assert payload["action_requests"][0]["args"]["action"] == "grade"
         assert payload["review_configs"][0]["action_name"] == "qjudge_grading"
-        assert payload["review_configs"][0]["allowed_decisions"] == ["approve", "reject"]
+        assert payload["review_configs"][0]["allowed_decisions"] == ["approve", "edit", "reject"]
 
     def test_read_only_action_does_not_trigger(self):
         mw = _make_middleware()
@@ -157,10 +223,43 @@ class TestDecisionProcessing:
         assert len(tool_messages) == 1
         assert tool_messages[0].status == "error"
         assert tool_messages[0].tool_call_id == "call_b"
-        assert "rejected" in tool_messages[0].content.lower()
+        assert tool_messages[0].content.strip()
 
 
 class TestMixedToolCalls:
+    def test_mixed_decisions_in_one_turn(self):
+        mw = _make_middleware()
+        original = {"action": "update", "contest_id": "c1", "question_id": "q1", "score": 10}
+        edited = {**original, "score": 6}
+        state = _make_state(
+            _tool_call("qjudge_exam", original, "approved"),
+            _tool_call("qjudge_exam", original, "edited"),
+            _tool_call("qjudge_exam", original, "rejected"),
+        )
+
+        with patch(
+            "infrastructure.agent.hitl_middleware.interrupt",
+            return_value={
+                "decisions": [
+                    {"type": "approve"},
+                    {"type": "edit", "edited_action": {"name": "qjudge_exam", "args": edited}},
+                    {"type": "reject", "message": "Harder options"},
+                ]
+            },
+        ):
+            result = mw.after_model(state, Mock())
+
+        ai_msg, *tool_messages = result["messages"]
+        calls = {call["id"]: call for call in ai_msg.tool_calls}
+        assert calls["approved"]["args"] == original
+        assert calls["edited"]["name"] == "qjudge_exam"
+        assert calls["edited"]["args"] == edited
+        # Only the rejected call is answered here, so the other two still run.
+        [rejection] = tool_messages
+        assert rejection.tool_call_id == "rejected"
+        assert rejection.content == "Harder options"
+        assert rejection.status == "error"
+
     def test_only_write_calls_are_interrupted(self):
         mw = _make_middleware()
         write_call = _tool_call(

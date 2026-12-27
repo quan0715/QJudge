@@ -60,6 +60,8 @@ services:
       - ../backend:/app:ro
 
   ai-service:
+    environment:
+      AI_AGENT_TEACHERS: "${AI_AGENT_TEACHERS-*}"
     command: ["sh", "-c", "python -m alembic upgrade head && python -m infrastructure.checkpoints.langgraph_store setup && exec uvicorn main:app --host 0.0.0.0 --port 8001"]
     volumes:
       - ../ai-service:/app
@@ -69,11 +71,15 @@ services:
       pgbouncer:
         condition: service_healthy
   ai-worker:
+    environment:
+      AI_AGENT_TEACHERS: "${AI_AGENT_TEACHERS-*}"
     volumes:
       - ../ai-service:/app
     depends_on: *after_ai_service
 
   qjudge-mcp:
+    volumes:
+      - ../mcp-server:/app:ro
     ports:
       - "127.0.0.1:${DEV_MCP_PORT:-9002}:9000"
 

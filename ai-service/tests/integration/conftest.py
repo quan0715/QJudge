@@ -14,7 +14,7 @@ from alembic.config import Config
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
-_AI_TABLES = ("run_events", "messages", "artifacts", "runs", "sessions")
+_AI_TABLES = ("run_events", "messages", "artifacts", "runs", "sessions", "agent_preferences")
 
 
 @pytest.hookimpl(trylast=True)

@@ -1,4 +1,5 @@
 import type {
+  ApprovalHistoryEntry,
   ChatMessage,
   ChatRun,
   ChatSession,
@@ -207,6 +208,26 @@ export function extractTodoCommands(text: string): {
   return { displayText, todoItems };
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function convertApprovalHistory(raw: unknown): ApprovalHistoryEntry[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const entries = raw.filter(isRecord).flatMap((entry): ApprovalHistoryEntry[] => {
+    if (typeof entry.content_offset !== "number" || !Array.isArray(entry.decisions)) return [];
+    const decisions = entry.decisions
+      .filter(isRecord)
+      .flatMap(({ type, message }): ApprovalHistoryEntry["decisions"] =>
+        type === "approve" || type === "edit" || type === "reject"
+          ? [{ type, ...(typeof message === "string" ? { message } : {}) }]
+          : [],
+      );
+    return [{ contentOffset: entry.content_offset, decisions }];
+  });
+  return entries.length > 0 ? entries : undefined;
+}
+
 export function convertBackendMessage(
   backendMsg: BackendMessage,
   sessionId: string,
@@ -286,6 +307,7 @@ export function convertBackendMessage(
     toolExecutions: tools,
     todoItems,
     nextTurnOptions: nextTurnOptions?.length ? nextTurnOptions : undefined,
+    approvalHistory: convertApprovalHistory(metadata.approval_history),
     runId,
     runStatus: runStatus as ChatMessage["runStatus"],
     runError:
@@ -303,6 +325,7 @@ export function convertBackendRun(run: BackendRun): ChatRun {
     kind: run.kind,
     modelId: run.model_id,
     lastEventSeq: run.last_sequence,
+    pauseSequence: run.status === "awaiting_approval" ? run.last_sequence : undefined,
     approvalPayload: run.status === "awaiting_approval" ? run.pause_payload : undefined,
     questionPayload: run.status === "awaiting_user_answer" ? run.pause_payload : undefined,
     error: run.error_message,

@@ -122,6 +122,12 @@ class SessionRepository(Protocol):
 
     async def delete(self, principal: Principal, session_id: UUID) -> None: ...
 
+    async def get_agent(self, principal: Principal) -> Session | None: ...
+
+    async def get_or_create_agent(self, principal: Principal) -> Session: ...
+
+    async def archive_agent(self, principal: Principal, session_id: UUID) -> None: ...
+
 
 class RunRepository(Protocol):
     async def create(self, run: Run) -> Run: ...
@@ -154,6 +160,8 @@ class RunRepository(Protocol):
 
     async def oldest_queued_after_terminal(self, run_id: UUID) -> Run | None: ...
 
+    async def active_for_session(self, session_id: UUID) -> Run | None: ...
+
     async def update(self, run: Run) -> Run: ...
 
     async def append_event(self, run_id: UUID, event: dict[str, Any]) -> StreamEvent: ...
@@ -170,6 +178,10 @@ class MessageRepository(Protocol):
 
     async def list_for_session(self, session_id: UUID) -> list[Message]: ...
 
+    async def list_page(
+        self, session_id: UUID, *, before: int | None, limit: int
+    ) -> list[Message]: ...
+
     async def append_pair(
         self,
         session: Session,
@@ -177,6 +189,10 @@ class MessageRepository(Protocol):
         prompt: str,
         metadata: dict[str, Any] | None = None,
     ) -> tuple[Message, Message]: ...
+
+    async def record_decisions(
+        self, run_id: UUID, decisions: list[dict[str, Any]]
+    ) -> None: ...
 
 
 class RunDispatcher(Protocol):
@@ -203,6 +219,9 @@ class UsageReader(Protocol):
 
 
 class UnitOfWork(Protocol):
+    # Opaque handle for transactional admission checks. The concrete database
+    # session is owned by the infrastructure layer for the duration of the UoW.
+    session: Any
     sessions: SessionRepository
     runs: RunRepository
     messages: MessageRepository

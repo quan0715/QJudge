@@ -144,7 +144,24 @@ export interface CopilotApprovalRequest {
     arguments?: Record<string, unknown>;
   }>;
   allowedDecisions: Array<"approve" | "reject">;
+  /** Identifies the pause this request belongs to; sent back with its decisions. */
+  pauseSequence?: number;
 }
+
+export type CopilotApprovalDecision =
+  | { type: "approve" }
+  | { type: "edit"; args: Record<string, unknown> }
+  | { type: "reject"; message?: string };
+
+/**
+ * One answer for every action, or one decision per action in request order.
+ * `pauseSequence` comes from the reviewed request, never from the current run:
+ * the run may have moved on to actions nobody has seen yet.
+ */
+export type CopilotApprovalSubmission =
+  | "approve"
+  | "reject"
+  | { decisions: CopilotApprovalDecision[]; pauseSequence: number };
 
 export interface CopilotQuestionRequest {
   question: string;

@@ -64,6 +64,13 @@ export interface ModelInfo {
   is_default: boolean;
 }
 
+/** One round of decisions, at the point of the reply where the run had paused. */
+export interface ApprovalHistoryEntry {
+  /** Counted in Unicode characters, not UTF-16 units. */
+  contentOffset: number;
+  decisions: { type: "approve" | "edit" | "reject"; message?: string }[];
+}
+
 // ===== Chat Message & Session =====
 export interface ChatMessage {
   id: string;
@@ -84,6 +91,7 @@ export interface ChatMessage {
   runErrorCode?: string;
   lastEventSeq?: number;
   nextTurnOptions?: NextTurnOption[];
+  approvalHistory?: ApprovalHistoryEntry[];
 }
 
 export type ChatRunStatus =
@@ -102,6 +110,8 @@ export interface ChatRun {
   kind: "chat" | "resume";
   modelId: string;
   lastEventSeq: number;
+  /** Set while awaiting approval; unlike lastEventSeq it is never a replay cursor. */
+  pauseSequence?: number;
   approvalPayload?: {
     action_requests?: ApprovalActionRequest[];
     review_configs?: Array<{ action_name: string; allowed_decisions: string[] }>;
@@ -203,6 +213,7 @@ export interface StreamCallbacks {
     options: NextTurnOption[],
     resumeSequence?: number,
   ) => void;
+  onQuestionDraft?: (draft: { number: number; editing: boolean }, resumeSequence?: number) => void;
   onSessionNotice?: (notice: string | null, resumeSequence?: number) => void;
   onTodoItemsUpdate?: (
     items: RunTodoItem[] | null,

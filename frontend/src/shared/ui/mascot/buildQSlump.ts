@@ -1,8 +1,15 @@
 import * as THREE from "three";
+import type { MascotMood } from "./types";
 import { applyVertexAO } from "./bakeAo";
 import { createQSlumpMaterials, type QSlumpMaterials } from "./materials";
 
 export interface QSlumpRig {
+  eyeHeight: number;
+  pose?: (mood: MascotMood, time: number, dt: number) => void;
+  torsoMesh: THREE.Mesh;
+  legs: THREE.Mesh[];
+  collarGroup: THREE.Group;
+  mouthAnchor: THREE.Group;
   root: THREE.Group;
   squashGroup: THREE.Group;
   bodyGroup: THREE.Group;
@@ -480,6 +487,7 @@ export function buildQSlump(): QSlumpRig {
     "#C8BBAE",
     0.34,
   );
+  const legs: THREE.Mesh[] = [];
   for (const side of [-1, 1] as const) {
     const leg = new THREE.Mesh(legGeo, materials.porcelain);
     leg.name = side < 0 ? "Leg_Left" : "Leg_Right";
@@ -489,6 +497,7 @@ export function buildQSlump(): QSlumpRig {
     leg.castShadow = true;
     leg.receiveShadow = true;
     bodyGroup.add(leg);
+    legs.push(leg);
   }
 
   const leftArmPivot = new THREE.Group();
@@ -694,6 +703,11 @@ export function buildQSlump(): QSlumpRig {
   faceGroup.add(mouthAnchor);
 
   return {
+    eyeHeight: 0.35,
+    torsoMesh,
+    legs,
+    collarGroup,
+    mouthAnchor,
     root,
     squashGroup,
     bodyGroup,

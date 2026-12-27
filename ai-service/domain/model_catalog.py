@@ -27,6 +27,7 @@ class ModelSpec:
     description: str
     reasoning_effort: str | None
     max_input_tokens: int | None
+    agent_only: bool = False
 
 
 @dataclass(frozen=True)

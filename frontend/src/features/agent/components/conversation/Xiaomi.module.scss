@@ -1,0 +1,10 @@
+.mascot {
+  display: block;
+  width: var(--mascot-size, 94px);
+  height: var(--mascot-size, 94px);
+
+  .portrait {
+    width: 100%;
+    height: 100%;
+  }
+}

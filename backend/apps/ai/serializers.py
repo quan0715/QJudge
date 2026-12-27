@@ -37,7 +37,25 @@ class StartRunSerializer(serializers.Serializer):
 
 
 class RunApprovalSerializer(serializers.Serializer):
-    decision = serializers.ChoiceField(choices=["approve", "reject"])
+    decision = serializers.ChoiceField(choices=["approve", "reject"], required=False)
+    # The AI service owns what each per-call decision may contain.
+    decisions = serializers.ListField(
+        child=serializers.DictField(), required=False, allow_empty=False
+    )
+    pause_sequence = serializers.IntegerField(min_value=1, required=False)
+
+    def validate(self, attrs):
+        if ("decision" in attrs) == ("decisions" in attrs):
+            raise serializers.ValidationError("send either decision or decisions")
+        if ("decisions" in attrs) != ("pause_sequence" in attrs):
+            raise serializers.ValidationError(
+                "pause_sequence is required with decisions only"
+            )
+        return attrs
+
+
+class AgentSessionMessagesSerializer(serializers.Serializer):
+    before = serializers.IntegerField(min_value=1, max_value=2_147_483_647)
 
 
 class RunAnswerSerializer(serializers.Serializer):

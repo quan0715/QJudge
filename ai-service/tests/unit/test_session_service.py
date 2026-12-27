@@ -9,7 +9,7 @@ from uuid import UUID, uuid4
 import pytest
 
 from application.session_service import SessionNotFound, SessionService
-from domain.models import Principal, Session
+from domain.models import Principal, Session, SessionDetail, SessionKind
 
 
 class FakeSessionRepository:
@@ -31,6 +31,12 @@ class FakeSessionRepository:
         return session if session is not None and session.owner == principal else None
 
     get_for_update = get_for_owner
+
+    async def get_detail_for_owner(
+        self, principal: Principal, session_id: UUID
+    ) -> SessionDetail | None:
+        session = await self.get_for_owner(principal, session_id)
+        return SessionDetail(session=session) if session is not None else None
 
     async def update(
         self, principal: Principal, session: Session
@@ -174,3 +180,30 @@ async def test_delete_session_deletes_checkpoint_after_owned_mutation() -> None:
 
     assert existing.id not in repository.sessions
     assert checkpoints.deleted_session_ids == [existing.id]
+
+
+async def test_old_session_api_cannot_reach_the_agent_session() -> None:
+    principal = Principal(issuer="issuer", subject="subject")
+    repository = FakeSessionRepository()
+    agent = Session(
+        id=uuid4(),
+        owner=principal,
+        title="Agent",
+        context={},
+        kind=SessionKind.AGENT,
+    )
+    repository.sessions[agent.id] = agent
+    checkpoints = FakeCheckpointLifecycle()
+    service = SessionService(lambda: FakeUnitOfWork(repository), checkpoints)
+
+    with pytest.raises(SessionNotFound):
+        await service.get_session(principal, agent.id)
+    with pytest.raises(SessionNotFound):
+        await service.get_session_detail(principal, agent.id)
+    with pytest.raises(SessionNotFound):
+        await service.update_session(principal, agent.id, title="Renamed")
+    with pytest.raises(SessionNotFound):
+        await service.delete_session(principal, agent.id)
+
+    assert repository.sessions == {agent.id: agent}
+    assert checkpoints.deleted_session_ids == []

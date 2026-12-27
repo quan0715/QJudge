@@ -24,6 +24,12 @@ class RunKind(StrEnum):
     RESUME = "resume"
 
 
+class SessionKind(StrEnum):
+    CHAT = "chat"
+    AGENT = "agent"
+    TASK = "task"
+
+
 @dataclass(frozen=True, slots=True)
 class Principal:
     issuer: str
@@ -49,6 +55,8 @@ class Session:
     created_at: datetime | None = None
     updated_at: datetime | None = None
     message_count: int = 0
+    kind: SessionKind = SessionKind.CHAT
+    archived_at: datetime | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -101,6 +109,13 @@ class SessionDetail:
     messages: tuple[Message, ...] = ()
     created_at: datetime | None = None
     updated_at: datetime | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class AgentSessionDetail:
+    session: Session
+    messages: list[Message]
+    active_run: Run | None
 
 
 @dataclass(frozen=True, slots=True)

@@ -11,7 +11,7 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from config import get_settings
-from infrastructure.database import models  # noqa: F401
+from infrastructure.database import agent_preferences, models  # noqa: F401
 from infrastructure.database.base import Base, normalize_async_database_url
 
 config = context.config

@@ -1,4 +1,5 @@
 import type {
+  CopilotApprovalSubmission,
   CopilotAttachmentPart,
   CopilotCreateSessionInput,
   CopilotError,
@@ -202,7 +203,7 @@ export class MemoryCopilotTransport implements CopilotTransport {
 
   async submitApproval(
     runId: string,
-    _decision: "approve" | "reject",
+    _submission: CopilotApprovalSubmission,
   ): Promise<CopilotRun> {
     return this.updateRun(runId, "running", "submit-approval");
   }

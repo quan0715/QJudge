@@ -5,13 +5,13 @@ E2E and API integration tests run in CI against a QJudge instance built from scr
 | Workflow | When | What |
 | --- | --- | --- |
 | Integration Tests in `ci.yml` | Every CI run | `npm run test:api` and the MCP Server integration tests |
-| `e2e.yml` | Every pull request targeting `main`, or manual dispatch | All groups (auth, exam, contest, coding); manual runs can pick one group and a grep |
+| `e2e.yml` | Every `main` PR, `dev` PRs changing `.github/workflows/e2e*.yml`, `.github/actions/` or `ci/`, and manual dispatch | All groups (auth, exam, contest, coding, agent); manual runs can pick one group and a grep |
 
 Every job starts with `ci/e2e-stack.sh`:
 
 1. `deploy/qjudge init --non-interactive` with origin `http://localhost:8080`, bundled storage and public storage URL `http://minio:9000` (the runner maps `minio` to `127.0.0.1` in `/etc/hosts`).
 2. `deploy/qjudge addon storage up` and `init`, then `deploy/qjudge upgrade` installs the current commit.
-3. Restart with `ci/compose.e2e.yml` layered on top: Django uses `config.settings.test`, Celery runs asynchronously, and the AI services talk to fake adapters.
+3. Restart with `ci/compose.e2e.yml` layered on top: Django uses `config.settings.test`, Celery runs asynchronously, and the AI services talk to fake adapters. The agent group uses `ci/compose.agent.yml` instead, where only the model is fake.
 4. `seed_e2e_data` creates the `admin`, `teacher`, `student` and `student2` accounts plus sample problems and contests; the test credentials are in `frontend/tests/helpers/data.helper.ts`.
 
 The script stores the compose command for the stack in `$QJ_DC`; CI uses it to collect service logs and upload them as artifacts.
