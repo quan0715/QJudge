@@ -2,9 +2,7 @@
 @use "../../../styles/arrange";
 
 .sidebar {
-  // AppShell supplies the first 12px of the 24px inset. Text starts 32px after the icon slot.
   --inset: var(--qj-space-3);
-  --slot: 20px;
 
   display: flex;
   flex: 1 0 auto;
@@ -16,13 +14,13 @@
 
   &[data-drawer] {
     --inset: var(--qj-space-5);
-    padding-block: var(--qj-space-2) var(--qj-space-4);
+    padding-block-end: var(--qj-space-4);
   }
 }
 
 .courseTitle {
-  min-width: 0;
-  margin: 0;
+  @include nav.context-heading;
+  --inset: 0px;
 }
 
 @include nav.sidebar-arrow;
@@ -37,13 +35,14 @@
   border: 0;
 }
 
-.sidebar:not([data-collapsed]) {
+.sidebar:not([data-collapsed]),
+.courseTitle {
   .row,
   .toolRow,
   button.switchTrigger,
   button.account {
     display: grid;
-    grid-template-columns: var(--slot) minmax(0, 1fr) var(--slot);
+    grid-template-columns: 20px minmax(0, 1fr) 20px;
     align-items: center;
     gap: var(--qj-space-3);
     position: relative;
@@ -76,9 +75,8 @@
     }
   }
 
-  .row::after,
-  .tools:not(:empty)::before,
-  button.account::after {
+  .nav::before,
+  .tools:not(:empty)::before {
     content: "";
     position: absolute;
     inset-inline: var(--inset);
@@ -105,8 +103,14 @@
   }
 
   button.switchTrigger {
+    height: var(--qj-bar);
+    padding-inline-end: var(--qj-space-2);
     font-size: 16px;
     font-weight: 600;
+
+    &::before {
+      inset-inline: calc(-1 * var(--qj-space-2)) 0;
+    }
 
     > span:first-child {
       display: inline-flex;
@@ -119,6 +123,7 @@
 }
 
 .nav {
+  position: relative;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -134,6 +139,8 @@
   flex-direction: column;
   gap: var(--qj-space-2);
   margin: var(--qj-space-4) var(--inset) 0;
+  border-top: 1px solid var(--qj-border);
+  padding-block-start: var(--qj-space-3);
   min-width: 0;
 }
 
@@ -166,12 +173,7 @@
   flex-direction: column;
   margin: 0;
   padding: 0;
-  border-top: 1px solid var(--qj-border);
   list-style: none;
-}
-
-.announcementItem {
-  border-bottom: 1px solid var(--qj-border);
 }
 
 .announcementBtn {

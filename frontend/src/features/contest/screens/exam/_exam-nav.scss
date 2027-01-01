@@ -4,8 +4,7 @@
 @mixin cover-links($mobile: false) {
   .cover {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) fit-content(48%);
-    align-items: center;
+    grid-template-columns: minmax(0, 1fr);
     flex: none;
     gap: var(--qj-space-2);
     min-width: 0;
@@ -13,49 +12,41 @@
     @if $mobile {
       margin-inline: var(--qj-space-5);
     }
-
-    > [data-kind] {
-      grid-area: 1 / 2;
-      overflow-wrap: anywhere;
-    }
   }
 
-  .backLink,
   .quickAction {
-    display: grid;
-    grid-template-columns: 20px minmax(0, 1fr);
-    gap: var(--qj-space-3);
-    align-items: center;
-    min-width: 0;
-    min-height: var(--qj-bar);
-    color: var(--qj-text-secondary);
-    font-size: 12px;
-    font-weight: 500;
-    text-decoration: none;
+    @include cover-link;
+  }
+}
 
-    > svg {
-      grid-area: 1 / 1;
-      justify-self: center;
-    }
+@mixin cover-link {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: var(--qj-space-3);
+  align-items: center;
+  min-width: 0;
+  min-height: var(--qj-bar);
+  color: var(--qj-text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: none;
 
-    > span {
-      grid-area: 1 / 2;
-      @include arrange.truncate;
-    }
-
-    &:hover > span {
-      text-decoration: underline;
-      text-underline-offset: var(--qj-space-1);
-    }
-
-    @include focus.ring(-2px);
+  > svg {
+    grid-area: 1 / 1;
+    justify-self: center;
   }
 
-  .titleBlock,
-  .quickAction {
-    grid-column: 1 / -1;
-    min-width: 0;
+  > span {
+    grid-area: 1 / 2;
+    @include arrange.truncate;
   }
+
+  &:hover > span {
+    text-decoration: underline;
+    text-underline-offset: var(--qj-space-1);
+  }
+
+  @include focus.ring(-2px);
 }
 
 @mixin quick-action {

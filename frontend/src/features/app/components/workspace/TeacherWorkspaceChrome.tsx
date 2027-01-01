@@ -70,10 +70,10 @@ export function TeacherWorkspaceFrame({ children }: { children: ReactNode }) {
   );
 }
 
-/** The QJudge @Edu logo at the start of every teacher bar, linking back to the classrooms. */
-export function TeacherBrand({ placement }: { placement?: "sidebar" | "drawer" }) {
+/** Product link for standalone pages outside the classroom and exam sidebars. */
+export function TeacherBrand() {
   // Both variants are rendered and the page theme picks one, so the mark always matches the bar.
-  return <ToolbarBrand to="/classrooms" label="QJudge @Edu" className={placement && styles[placement]}>
+  return <ToolbarBrand to="/classrooms" label="QJudge @Edu">
     <img className={styles.logo} data-variant="light" src="/brand/qjudge-edu-logo-light.svg" alt="" />
     <img className={styles.logo} data-variant="dark" src="/brand/qjudge-edu-logo-dark.svg" alt="" />
   </ToolbarBrand>;

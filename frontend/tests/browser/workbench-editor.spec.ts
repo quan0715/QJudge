@@ -1,5 +1,5 @@
 import { checkFieldSpacing, fieldSpacingIssues } from "./field-spacing";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 // Real editor components; every API request stays inside this synthetic browser test.
 test.beforeEach(async ({ page }) => {
@@ -216,6 +216,7 @@ test("classroom navigation keeps long titles and actions on the grid", async ({ 
   await page.goto("/tests/browser/fixtures/workbench-editor.html?classroom");
   const create = page.getByTestId("classroom-create-contest-btn");
   await expect(create).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("link", { name: "QJudge @Edu" })).toHaveCount(0);
   if (isMobile) await page.getByRole("button", { name: "開啟選單" }).click();
   const trigger = page.getByTestId("classroom-switcher-trigger");
   await expect(trigger).toHaveAccessibleName("資料結構與演算法設計實習課程（跨系合班授課）");
@@ -230,7 +231,14 @@ test("classroom navigation keeps long titles and actions on the grid", async ({ 
     if (!nav) throw new Error("Missing classroom navigation");
     return node.getBoundingClientRect().left - nav.getBoundingClientRect().left;
   });
-  expect(await inset(sidebar.locator("img:visible").first())).toBeCloseTo(24, 0);
+  await expect(page.getByRole("link", { name: "QJudge @Edu", includeHidden: true })).toHaveCount(0);
+  const toggle = sidebar.getByRole("button", { name: isMobile ? "關閉選單" : "收合側欄" });
+  const centerY = (element: typeof sidebar) => element.evaluate(node => {
+    const box = node.getBoundingClientRect();
+    return box.y + box.height / 2;
+  });
+  expect(await centerY(trigger)).toBeCloseTo(await centerY(toggle), 0);
+  expect(await inset(trigger.locator("span").first())).toBeCloseTo(24, 0);
   expect(await inset(trigger.getByText(/資料結構/))).toBeCloseTo(56, 0);
   expect(await inset(exam.getByText("考試"))).toBeCloseTo(56, 0);
   expect(await sidebar.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
@@ -240,6 +248,68 @@ test("classroom navigation keeps long titles and actions on the grid", async ({ 
   await expect(page.getByLabel("合成操作")).toHaveText("建立考試");
 });
 
+async function openExamWorkspace(page: Page) {
+  await page.route("**/contests/fixtures/", route => route.fulfill({ json: {
+    id: "fixtures", name: "合成考卷", status: "draft", contest_type: "paper_exam",
+    permissions: { can_edit_contest: true }, current_user_role: "owner", problems: [],
+  } }));
+  await page.goto("/tests/browser/fixtures/workbench-editor.html?workspace");
+}
+
+test("exam navigation aligns subpages with the parent label in the sidebar and drawer", async ({ page, isMobile }) => {
+  await page.addInitScript(() => localStorage.setItem("edu_sidebar_collapsed", "false"));
+  if (isMobile) await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openExamWorkspace(page);
+  if (isMobile) {
+    await page.getByRole("button", { name: "開啟選單" }).click();
+    await page.getByRole("tab", { name: "考試步驟" }).click();
+  } else {
+    // The question list registers as a secondary panel and folds the main sidebar.
+    await expect(page.getByRole("complementary", { name: "題目" })).toBeVisible();
+    await page.getByRole("button", { name: "展開側欄" }).click();
+  }
+  const parent = page.getByRole("link", { name: /^準備/ });
+  const child = page.getByRole("link", { name: "題目編輯", exact: true });
+  await expect(child).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("link", { name: "QJudge @Edu", includeHidden: true })).toHaveCount(0);
+  const sidebar = page.getByRole("navigation").filter({ has: parent });
+  const labelInset = (link: typeof child) => link.locator("span").last().evaluate(label =>
+    label.getBoundingClientRect().left - label.closest("nav")!.getBoundingClientRect().left);
+  expect(await labelInset(parent)).toBeCloseTo(56, 0);
+  expect(await labelInset(child)).toBeCloseTo(56, 0);
+  const before = page.url();
+  await sidebar.getByRole("button", { name: "展開成績子項目" }).click();
+  const grades = sidebar.getByRole("link", { name: "成績表", exact: true });
+  await expect(grades).toBeVisible();
+  await expect(child).toBeHidden();
+  expect(await labelInset(grades)).toBeCloseTo(56, 0);
+  const guide = await grades.evaluate(link => {
+    const list = link.closest("ul")!;
+    const marker = list.closest("li")!.querySelector("a svg")!.getBoundingClientRect();
+    const rule = getComputedStyle(list, "::before");
+    const x = list.getBoundingClientRect().left + parseFloat(rule.left);
+    return {
+      distance: Math.abs(x - (marker.left + marker.width / 2)),
+      height: parseFloat(rule.height),
+      width: parseFloat(rule.width),
+    };
+  });
+  expect(guide.distance).toBeLessThanOrEqual(1);
+  expect(guide.height).toBeGreaterThan(0);
+  expect(guide.width).toBe(1);
+  expect(page.url()).toBe(before);
+  expect(await sidebar.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
+  if (isMobile) {
+    await sidebar.getByRole("button", { name: "關閉選單" }).click();
+    await expect(page.getByRole("button", { name: "開啟選單" })).toHaveAttribute("aria-expanded", "false");
+  } else {
+    await sidebar.getByRole("button", { name: "收合側欄" }).click();
+    await expect(sidebar.getByRole("button", { name: "展開側欄" })).toBeVisible();
+    await expect(sidebar.getByRole("link", { name: "返回教室" })).toHaveAttribute("href", "/classrooms/class");
+  }
+});
+
 test("exports from the toolbar and opens the student flow from the exam sidebar", async ({ page }, testInfo) => {
   await page.goto("/tests/browser/fixtures/workbench-editor.html?edit_item=q1");
   await expect(page.getByRole("main", { name: "題目編輯" })).toBeVisible();
@@ -247,11 +317,7 @@ test("exports from the toolbar and opens the student flow from the exam sidebar"
   await expect(page.getByLabel("合成操作")).toHaveText("匯出");
   await page.screenshot({ path: testInfo.outputPath("workbench-editor-light.png") });
 
-  await page.route("**/contests/fixtures/", route => route.fulfill({ json: {
-    id: "fixtures", name: "合成考卷", status: "draft", contest_type: "paper_exam",
-    permissions: { can_edit_contest: true }, current_user_role: "owner", problems: [],
-  } }));
-  await page.goto("/tests/browser/fixtures/workbench-editor.html?workspace");
+  await openExamWorkspace(page);
   const preview = page.getByRole("link", { name: "體驗考試流程" });
   await expect(preview).toHaveAttribute("href", "/classrooms/class/contest/fixtures/exam-preview");
   await page.context().route("**/classrooms/class/contest/fixtures/exam-preview", route => route.fulfill({ body: "preview" }));

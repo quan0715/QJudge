@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ClassroomDetail } from "@/core/entities/classroom.entity";
 import { AppShellSidebarContext } from "@popcornt/ui";
 import { CreationContext } from "@/features/app/components/workspace/useClassroomCreation";
-import { ClassroomSidebar } from "./ClassroomSidebar";
+import { ClassroomSidebar, ClassroomSidebarTitle } from "./ClassroomSidebar";
 
 const mocks = vi.hoisted(() => ({
   role: "teacher" as "teacher" | "admin" | "student",
@@ -107,6 +107,14 @@ function renderSidebar({
       <QueryClientProvider client={new QueryClient()}>
         <CreationContext.Provider value={mocks.startCreation}>
           <AppShellSidebarContext.Provider value={{ hasSidebar: true, collapsed, toggle: vi.fn() }}>
+            {(!collapsed || closeDrawer) && (
+              <ClassroomSidebarTitle
+                classroom={{ ...classroom, currentUserRole: role }}
+                active={active}
+                isPrivileged={isPrivileged}
+                closeDrawer={closeDrawer}
+              />
+            )}
             <ClassroomSidebar
               classroom={{ ...classroom, currentUserRole: role }}
               active={active}

@@ -3,14 +3,14 @@ import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import type { ClassroomDetail } from "@/core/entities/classroom.entity";
-import { TeacherBrand, TeacherWorkspaceFrame } from "@/features/app/components/workspace/TeacherWorkspaceChrome";
+import { TeacherWorkspaceFrame } from "@/features/app/components/workspace/TeacherWorkspaceChrome";
 import { examStepPath } from "@/features/contest/domain/examLifecycle";
 import { EntityMark } from "@/shared/ui/avatar";
 import { Add, AppShell, Button, PageHeader, useAppShellDrawer, useAppShellSidebar } from "@/shared/ui/kit";
 import { AddMembersModal } from "../components/AddMembersModal";
 import { ClassroomSettingsMembersPanel } from "../components/ClassroomSettingsMembersPanel";
 import { ClassroomContent } from "../components/ClassroomContent";
-import { ClassroomSidebar } from "../components/ClassroomSidebar";
+import { ClassroomSidebar, ClassroomSidebarTitle } from "../components/ClassroomSidebar";
 import { ClassroomMobileNav, ClassroomTopBar } from "../components/ClassroomTopBar";
 import { TeacherExamList } from "../components/TeacherExamList";
 import type { ClassroomAdminPanelId } from "../domain/classroomPanels";
@@ -119,7 +119,7 @@ export function TeacherClassroomScreen(props: Props) {
       <AppShell
         sidebar={<ClassroomSidebar classroom={classroom} active={activePanel} />}
         sidebarLabel={t("classroomPage.navigation", "教室導覽")}
-        sidebarBrand={<TeacherBrand placement="sidebar" />}
+        sidebarBrand={<ClassroomSidebarTitle classroom={classroom} active={activePanel} />}
         topBar={<ClassroomTopBar />}
         mobileDrawer={<ClassroomMobileNav classroom={classroom} active={activePanel} />}
       >

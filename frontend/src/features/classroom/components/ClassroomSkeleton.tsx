@@ -1,5 +1,5 @@
 import { TeacherWorkspaceFrame } from "@/features/app/components/workspace/TeacherWorkspaceChrome";
-import { WorkspaceSidebarSkeleton } from "@/features/app/components/workspace/WorkspaceSidebarSkeleton";
+import { WorkspaceSidebarSkeleton, WorkspaceHeadingSkeleton } from "@/features/app/components/workspace/WorkspaceSidebarSkeleton";
 import { AppShell, SkeletonBlock, SkeletonLine } from "@/shared/ui/kit";
 import { ClassroomContent } from "./ClassroomContent";
 import styles from "./ClassroomSkeleton.module.scss";
@@ -7,9 +7,6 @@ import styles from "./ClassroomSkeleton.module.scss";
 function ClassroomTopBarSkeleton() {
   return (
     <div className={styles.topBar} aria-hidden="true">
-      <div className={styles.barLeft}>
-        <SkeletonLine size="sm" width={92} />
-      </div>
       <div className={styles.barRight}>
         <SkeletonBlock width={24} height={24} />
         <SkeletonBlock width={26} height={26} shape="circle" />
@@ -38,7 +35,7 @@ export const ClassroomSkeleton = () => (
   <TeacherWorkspaceFrame>
     <AppShell
       sidebar={<WorkspaceSidebarSkeleton variant="classroom" />}
-      sidebarBrand={<SkeletonLine size="sm" width={92} />}
+      sidebarBrand={<WorkspaceHeadingSkeleton />}
       topBar={<ClassroomTopBarSkeleton />}
     >
       <ClassroomContent>

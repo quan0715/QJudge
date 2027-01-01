@@ -13,6 +13,20 @@
   font-size: 14px;
 }
 
+.context {
+  @include nav.context-heading;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) fit-content(50%);
+  align-items: center;
+  gap: var(--qj-space-2);
+  padding-inline-end: var(--qj-space-2);
+  overflow-wrap: anywhere;
+}
+
+.backLink {
+  @include exam-nav.cover-link;
+}
+
 @include exam-nav.cover-links;
 
 .title {

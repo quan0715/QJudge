@@ -31,6 +31,38 @@ type Props = {
 
 const STUDENT_ANNOUNCEMENT_LIMIT = 3;
 
+/** AppShell places this beside the toggle when expanded and in the rail when compact. */
+export function ClassroomSidebarTitle({
+  classroom, active, isPrivileged = true, closeDrawer, compact = false,
+}: Pick<Props, "classroom" | "active" | "isPrivileged" | "closeDrawer"> & { compact?: boolean }) {
+  const { t } = useTranslation("classroom");
+  const navigate = useNavigate();
+  const switchLabel = t("switcher.switch", "切換教室");
+  const TitleTag = compact || closeDrawer ? "div" : active === "settings" ? "h2" : "h1";
+  return (
+    <TitleTag
+      className={compact ? undefined : styles.courseTitle}
+      data-drawer={Boolean(closeDrawer) || undefined}
+      aria-label={compact || closeDrawer ? undefined : classroom.name}
+      title={switchLabel + " · " + classroom.name}
+    >
+      <TeacherClassroomSwitcher
+        classroomId={classroom.id}
+        classroom={classroom}
+        teacher={isPrivileged}
+        compact={compact}
+        side={compact ? "right" : "bottom"}
+        onCreateStart={closeDrawer}
+        goTo={closeDrawer && ((path) => {
+          closeDrawer();
+          navigate(path);
+        })}
+        className={compact ? styles.iconSwitch : styles.switchTrigger}
+      />
+    </TitleTag>
+  );
+}
+
 /** The drawer shares the same destinations, but account and assistant controls live in its top bar. */
 export function ClassroomSidebar({
   classroom,
@@ -42,7 +74,6 @@ export function ClassroomSidebar({
   const { t, i18n } = useTranslation("classroom");
   const { collapsed: sidebarCollapsed } = useAppShellSidebar();
   const collapsed = !closeDrawer && sidebarCollapsed;
-  const navigate = useNavigate();
   const { user } = useAuth();
   const root = "/classrooms/" + classroom.id;
 
@@ -65,8 +96,6 @@ export function ClassroomSidebar({
 
   const canManageBanks = isPrivileged && (user?.role === "teacher" || user?.role === "admin");
   const banksLabel = t("switcher.questionBanks", "題庫");
-  const switchLabel = t("switcher.switch", "切換教室");
-  const TitleTag = collapsed || closeDrawer ? "div" : active === "settings" ? "h2" : "h1";
   const toolRow = {
     className: styles.toolRow,
     compact: collapsed,
@@ -75,25 +104,7 @@ export function ClassroomSidebar({
 
   return (
     <div className={styles.sidebar} data-collapsed={collapsed || undefined} data-drawer={Boolean(closeDrawer) || undefined}>
-      <TitleTag
-        className={styles.courseTitle}
-        aria-label={collapsed || closeDrawer ? undefined : classroom.name}
-        title={switchLabel + " · " + classroom.name}
-      >
-        <TeacherClassroomSwitcher
-          classroomId={classroom.id}
-          classroom={classroom}
-          teacher={isPrivileged}
-          compact={collapsed}
-          side={collapsed ? "right" : "bottom"}
-          onCreateStart={closeDrawer}
-          goTo={closeDrawer && ((path) => {
-            closeDrawer();
-            navigate(path);
-          })}
-          className={collapsed ? styles.iconSwitch : styles.switchTrigger}
-        />
-      </TitleTag>
+      {collapsed && <ClassroomSidebarTitle classroom={classroom} active={active} isPrivileged={isPrivileged} compact />}
 
       <ul className={styles.nav}>
         {navItems.map((id) => {
@@ -135,7 +146,7 @@ export function ClassroomSidebar({
           </div>
           <ul className={styles.announcementList}>
             {recentAnnouncements.map((item) => (
-              <li key={item.id} className={styles.announcementItem}>
+              <li key={item.id}>
                 <button
                   type="button"
                   className={styles.announcementBtn}

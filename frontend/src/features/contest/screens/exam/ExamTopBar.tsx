@@ -1,14 +1,10 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
 import { ArrowUpRight, Close, Search } from "@popcornt/ui";
-import { ArrowLeft, Download, Education } from "@/shared/ui/kit/TeacherIcons";
+import { Download, Education } from "@/shared/ui/kit/TeacherIcons";
 import type { ContestDetail } from "@/core/entities/contest.entity";
-import {
-  TeacherBrand,
-  TeacherWorkspaceActions,
-} from "@/features/app/components/workspace/TeacherWorkspaceChrome";
+import { TeacherWorkspaceActions } from "@/features/app/components/workspace/TeacherWorkspaceChrome";
 import { AgentWorkspaceLink } from "@/features/app/components/workspace/AgentWorkspaceLink";
 import { getClassroom } from "@/infrastructure/api/repositories/classroom.repository";
 import { usePublishPageContext } from "@/shared/contexts/PageContext";
@@ -24,7 +20,7 @@ import { getExamPreviewPath } from "../../domain/contestRoutePolicy";
 import type { ExamStep } from "../../domain/examLifecycle";
 import { useExamGradingProgressQuery } from "../../hooks/useExamGradingProgress";
 import { useContestAdmin } from "../../contexts";
-import { ExamClock } from "./clock/ExamClock";
+import { ExamSidebarHeader } from "./ExamSidebar";
 import {
   buildSidebarQuickAction,
   buildUrgentSignals,
@@ -102,8 +98,6 @@ export function ExamMobileNav({
     t,
   });
 
-  const classroomPath = classroomId ? `/classrooms/${classroomId}` : "/classrooms";
-  const backLabel = classroom?.name ?? t("examWorkspace.sidebar.backToClassroom", "返回教室");
   const previewPath = getExamPreviewPath(classroomId, contest.id);
   const exportLabel = t("adminLayout.header.exportFiles", "匯出檔案");
   const mockLabel = t("rehearsal.title", "體驗考試流程");
@@ -113,14 +107,7 @@ export function ExamMobileNav({
   const navigation = (
     <>
       <div className={mobileStyles.cover}>
-        <Link to={classroomPath} className={mobileStyles.backLink} onClick={close}>
-          <ArrowLeft size={14} aria-hidden="true" />
-          <span>{backLabel}</span>
-        </Link>
-        <div className={mobileStyles.titleBlock}>
-          <div className={mobileStyles.examTitle}>{contest.name}</div>
-        </div>
-        <ExamClock contest={contest} variant="line" />
+        <div className={mobileStyles.examTitle}>{contest.name}</div>
         <button type="button" className={mobileStyles.quickAction} onClick={quickAction.onClick}>
           <span>{quickAction.label}</span>
           <QuickIcon size={16} aria-hidden="true" />
@@ -188,7 +175,7 @@ export function ExamMobileNav({
   return (
     <nav className={mobileStyles.drawerNav} aria-label={t("examWorkspace.navigation")}>
       <div className={mobileStyles.drawerHead}>
-        <TeacherBrand placement="drawer" />
+        <ExamSidebarHeader classroomId={classroomId} contest={contest} classroomName={classroom?.name} closeDrawer={close} />
         <button type="button" className={mobileStyles.closeBtn} aria-label="關閉選單" onClick={close}>
           <Close size={16} aria-hidden="true" />
         </button>

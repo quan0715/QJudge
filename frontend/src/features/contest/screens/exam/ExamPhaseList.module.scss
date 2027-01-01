@@ -15,14 +15,11 @@
   flex: none;
   min-width: 0;
   margin-inline: var(--edge);
+  box-shadow: inset 0 1px var(--qj-border);
 
   &[data-drawer] {
     --edge: var(--qj-space-5);
   }
-}
-
-.phase {
-  box-shadow: inset 0 1px var(--qj-border);
 }
 
 .line {
@@ -117,20 +114,29 @@
 }
 
 .views {
+  position: relative;
   min-height: 0;
   overflow: hidden;
 }
 
 .view {
-  padding-inline: calc(var(--slot) + var(--gap) + var(--qj-space-4)) 2px;
+  padding-inline: calc(var(--slot) + var(--gap)) 2px;
+}
+
+// The guide shares the parent icon axis and ends at the last child's center.
+.phases:not([data-collapsed]) .views::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: calc(var(--slot) / 2);
+  inset-block: 0 calc(var(--qj-bar) / 2);
+  width: 1px;
+  background: var(--qj-border);
+  pointer-events: none;
 }
 
 .phases[data-collapsed] {
   margin-inline: 0;
-
-  .phase {
-    box-shadow: none;
-  }
+  box-shadow: none;
 
   .row,
   .view {

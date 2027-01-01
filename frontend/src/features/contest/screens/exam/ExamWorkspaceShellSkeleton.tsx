@@ -1,5 +1,5 @@
 import { TeacherWorkspaceFrame } from "@/features/app/components/workspace/TeacherWorkspaceChrome";
-import { WorkspaceSidebarSkeleton } from "@/features/app/components/workspace/WorkspaceSidebarSkeleton";
+import { WorkspaceSidebarSkeleton, WorkspaceHeadingSkeleton } from "@/features/app/components/workspace/WorkspaceSidebarSkeleton";
 import { AppShell, SkeletonBlock, SkeletonLine } from "@/shared/ui/kit";
 import { ExamStepSkeleton } from "./ExamSkeletons";
 import styles from "./ExamSkeletons.module.scss";
@@ -22,7 +22,7 @@ export function ExamWorkspaceShellSkeleton({ step }: { step?: string | null }) {
     <TeacherWorkspaceFrame>
       <AppShell
         sidebar={<WorkspaceSidebarSkeleton variant="exam" />}
-        sidebarBrand={<SkeletonLine size="sm" width={92} />}
+        sidebarBrand={<WorkspaceHeadingSkeleton />}
         topBar={topBar}
       >
         <div className={styles.shellContent}>

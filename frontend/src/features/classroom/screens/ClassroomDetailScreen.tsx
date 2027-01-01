@@ -19,7 +19,7 @@ import {
   deleteClassroom,
   deleteAnnouncement,
 } from "@/infrastructure/api/repositories/classroom.repository";
-import { TeacherBrand, TeacherWorkspaceFrame } from "@/features/app/components/workspace/TeacherWorkspaceChrome";
+import { TeacherWorkspaceFrame } from "@/features/app/components/workspace/TeacherWorkspaceChrome";
 import { EntityMark } from "@/shared/ui/avatar";
 import { AppShell, Button, PageHeader, useAppShellDrawer, useAppShellSidebar } from "@/shared/ui/kit";
 import { AnnouncementModal } from "../components/AnnouncementModal";
@@ -30,7 +30,7 @@ import {
   type ClassroomAdminPanelId,
 } from "@/features/classroom/domain/classroomPanels";
 import { ClassroomContent } from "../components/ClassroomContent";
-import { ClassroomSidebar } from "../components/ClassroomSidebar";
+import { ClassroomSidebar, ClassroomSidebarTitle } from "../components/ClassroomSidebar";
 import { ClassroomTopBar, ClassroomMobileNav } from "../components/ClassroomTopBar";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
 import {
@@ -397,7 +397,7 @@ const ClassroomDetailView = ({ classroomId }: { classroomId?: string }) => {
               />
             }
             sidebarLabel={t("classroomPage.navigation", "教室導覽")}
-            sidebarBrand={<TeacherBrand placement="sidebar" />}
+            sidebarBrand={<ClassroomSidebarTitle classroom={classroom} active={activePanel} isPrivileged={false} />}
             topBar={<ClassroomTopBar />}
             mobileDrawer={<ClassroomMobileNav classroom={classroom} active={activePanel} isPrivileged={false} />}
           >

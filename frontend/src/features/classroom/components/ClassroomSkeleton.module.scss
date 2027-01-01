@@ -1,14 +1,13 @@
 .topBar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   flex: none;
   height: var(--qj-bar);
   padding-inline: 12px;
   background: var(--qj-canvas);
 }
 
-.barLeft,
 .barRight {
   display: flex;
   align-items: center;

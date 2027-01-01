@@ -1,7 +1,23 @@
 @use "./focus";
 @use "./arrange";
 
-@mixin drawer-close {
+// The expanded AppShell header contributes 6px of the workspace inset. Drawers start flush.
+@mixin context-heading {
+  min-width: 0;
+  margin: 0;
+
+  &:not([data-drawer]) {
+    flex: 1;
+    padding-inline-start: calc(var(--qj-space-5) - 6px);
+  }
+
+  &[data-drawer] {
+    flex: 1;
+    padding-inline-start: var(--qj-space-5);
+  }
+}
+
+@mixin drawer-close($divider: true) {
   .closeBtn {
     @include arrange.inline-row($justify: center);
     flex: none;
@@ -9,7 +25,9 @@
     height: var(--qj-bar);
     padding: 0;
     border: 0;
-    border-left: 1px solid var(--qj-border);
+    @if $divider {
+      border-inline-start: 1px solid var(--qj-border);
+    }
     background: transparent;
     color: var(--qj-text-secondary);
     cursor: pointer;
@@ -34,14 +52,12 @@
 
   .drawerHead {
     display: flex;
-    align-items: stretch;
-    justify-content: space-between;
+    align-items: center;
     flex: none;
-    height: var(--qj-bar);
-    border-bottom: 1px solid var(--qj-border);
+    min-height: var(--qj-space-7);
   }
 
-  @include drawer-close;
+  @include drawer-close($divider: false);
 }
 
 @mixin primary-row($inline-padding, $radius: null) {

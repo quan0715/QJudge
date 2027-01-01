@@ -39,6 +39,23 @@ type Props = {
 
 const SHORTCUT = /Mac|iPhone|iPad/.test(navigator.userAgent) ? "⌘K" : "Ctrl K";
 
+export function ExamSidebarHeader({
+  classroomId, contest, classroomName, closeDrawer,
+}: Pick<Props, "classroomId" | "contest"> & { classroomName?: string; closeDrawer?: () => void }) {
+  const { t } = useTranslation("contest");
+  const label = classroomName ?? t("examWorkspace.sidebar.backToClassroom", "返回教室");
+  return (
+    <div className={styles.context} data-drawer={Boolean(closeDrawer) || undefined}>
+      <Link to={classroomId ? "/classrooms/" + classroomId : "/classrooms"} className={styles.backLink}
+        title={label} onClick={closeDrawer}>
+        <ArrowLeft size={14} aria-hidden="true" />
+        <span>{label}</span>
+      </Link>
+      <ExamClock contest={contest} variant="line" />
+    </div>
+  );
+}
+
 export function ExamSidebar({ classroomId, contest, step, appeals, now, previewPath, onRehearse, project, requestStep, view, goTo, onExport, onSearch }: Props) {
   const { t } = useTranslation("contest");
   const { collapsed } = useAppShellSidebar();
@@ -66,7 +83,6 @@ export function ExamSidebar({ classroomId, contest, step, appeals, now, previewP
   });
 
   const classroomPath = classroomId ? `/classrooms/${classroomId}` : "/classrooms";
-  // The exam's own name heads the sidebar, so the way back just says where it goes.
   const backLabel = t("examWorkspace.sidebar.backToClassroom", "返回教室");
   const exportLabel = t("adminLayout.header.exportFiles", "匯出檔案");
   const searchLabel = t("examWorkspace.spotlight.open");
@@ -84,14 +100,7 @@ export function ExamSidebar({ classroomId, contest, step, appeals, now, previewP
         </div>
       ) : (
         <div className={styles.cover}>
-          <Link to={classroomPath} className={styles.backLink} aria-label={backLabel} title={backLabel}>
-            <ArrowLeft size={14} aria-hidden="true" />
-            <span>{backLabel}</span>
-          </Link>
-          <div className={styles.titleBlock}>
-            <h2 className={styles.title}>{contest.name}</h2>
-          </div>
-          <ExamClock contest={contest} variant="line" />
+          <h2 className={styles.title}>{contest.name}</h2>
           <button
             type="button"
             className={styles.quickAction}
