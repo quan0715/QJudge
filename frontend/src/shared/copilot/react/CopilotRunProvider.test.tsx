@@ -626,8 +626,9 @@ describe("CopilotProvider run lifecycle", () => {
     ).toBeUndefined();
   });
 
-  it("re-subscribes to a run after submitting an answer", async () => {
+  it("submits the displayed question version before re-subscribing to the run", async () => {
     const transport = new MemoryCopilotTransport();
+    const submit = vi.spyOn(transport, "submitAnswer");
     const subscribeRun = vi.spyOn(transport, "subscribeRun");
     const { result } = renderHook(
       () => ({ composer: useCopilotComposer(), run: useCopilotRun() }),
@@ -644,6 +645,7 @@ describe("CopilotProvider run lifecycle", () => {
         sequence: 25,
         resumeSequence: 7,
         request: {
+          pauseSequence: 7,
           question: "Which rubric should I use?",
           input: "text",
         },
@@ -652,6 +654,7 @@ describe("CopilotProvider run lifecycle", () => {
     expect(result.current.run.state.status).toBe("awaiting-answer");
 
     await act(() => result.current.run.submitAnswer("Use the existing rubric"));
+    expect(submit).toHaveBeenCalledExactlyOnceWith(sent.runId, "Use the existing rubric", 7);
 
     expect(subscribeRun).toHaveBeenCalledTimes(2);
     expect(subscribeRun).toHaveBeenLastCalledWith(

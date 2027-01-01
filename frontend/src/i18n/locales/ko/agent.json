@@ -233,7 +233,10 @@
     }
   },
   "tasks": {
-    "details": "자세히 보기",
+    "activity": "활동",
+    "attention": "확인 필요",
+    "ongoing": "진행 중",
+    "finished": "완료",
     "readMore": "전체 답변 보기",
     "answer": "이 질문에 답하기",
     "tasks": "샤오미의 작업",
@@ -254,10 +257,6 @@
     "waiting": "확인 대기 {{number}}개",
     "working": "작업 중 {{number}}개",
     "close": "닫기",
-    "react": "샤오미에게 반응하기",
-    "emoji0": "좋아요",
-    "emoji1": "하트",
-    "emoji2": "웃음",
     "kinds": {
       "generate": "문제 출제",
       "revise": "문제 수정",

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useCopilot, useCopilotSessions, type CopilotMessage, type CopilotSuggestion } from "@copilot";
 import { ExamApproval } from "./ExamApproval";
@@ -83,12 +83,6 @@ export function ConversationPane({
 }: ConversationPaneProps) {
   const { t } = useTranslation("agent");
   const activity = useAgentActivity();
-  const [reaction, reactTo] = useState<string>();
-  useEffect(() => {
-    if (!reaction) return;
-    const timer = window.setTimeout(() => reactTo(undefined), 1800);
-    return () => window.clearTimeout(timer);
-  }, [reaction]);
   const { activeSession } = useCopilot();
   const { error: listError } = useCopilotSessions();
   const { reopen } = useAgentSession();
@@ -249,12 +243,11 @@ export function ConversationPane({
   const adjusting = selected?.proposal.kind === "create" && navigation.items.every(
     ({ proposal }) => proposal.kind === "create" && !review.drafts[proposal.key].verdict,
   ) ? selected.name : undefined;
-  return (
+  return <>
     <div className={styles.pane} data-welcome={welcome || undefined}>
       <ConversationHeader
         mood={mood}
         switchingDisabled={switchingDisabled}
-        reaction={reaction}
         aside={aside}
         steps={working ? progress : []}
         welcome={welcome}
@@ -272,13 +265,6 @@ export function ConversationPane({
             : null
         }
       />
-      {activity?.panel && (
-        <ActivityDialog
-          workspace={workspace}
-          switchingDisabled={switchingDisabled || !!question?.interactionPending}
-          sessionId={activeSession.id}
-        />
-      )}
       <div className={styles.body}>
         {(loading || history.loadingOlder) && (
           <Spinner className={styles.loading} label={t(loading ? "loading" : "loadingOlder")} hideLabel />
@@ -302,7 +288,7 @@ export function ConversationPane({
                   />
                   {activity && replies.get(index)?.map(({ task, text }) => (
                     <TaskResponse
-                      key={task.session_id}
+                      key={task.run_id}
                       task={task}
                       text={text}
                       disabled={switchingDisabled}
@@ -310,15 +296,6 @@ export function ConversationPane({
                       refresh={activity.refresh}
                     />
                   ))}
-                  {activity && message === last && message.role === "assistant" && !working &&
-                    messageText(message).trim() && (
-                    <div className={styles.reactions} role="group" aria-label={t("tasks.react")}>
-                      {["👍", "❤️", "😄"].map((emoji, i) => (
-                        <Button kind="ghost" key={emoji} aria-label={t("tasks.emoji" + i)}
-                          onClick={() => reactTo(emoji)}>{emoji}</Button>
-                      ))}
-                    </div>
-                  )}
                   {message === lastRequest && last?.role === "assistant" && run.status !== "error"
                     && (working ? (run.run.lastSequence ?? 0) > 0 : true) && (
                     <span className={styles.receipt}>{t("readReceipt")}</span>
@@ -428,5 +405,14 @@ export function ConversationPane({
         </div>
       </div>
     </div>
-  );
+    {activity?.panel && (
+      <ActivityDialog
+        workspace={workspace}
+        switchingDisabled={switchingDisabled || !!question?.interactionPending}
+        sessionId={activeSession.id}
+        canDock={!isSingle && (!bench?.route || !!folded)}
+        steps={working ? progress : []}
+      />
+    )}
+  </>;
 }

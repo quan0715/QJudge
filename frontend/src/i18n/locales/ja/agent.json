@@ -233,7 +233,10 @@
     }
   },
   "tasks": {
-    "details": "詳細を見る",
+    "activity": "アクティビティ",
+    "attention": "要確認",
+    "ongoing": "進行中",
+    "finished": "完了",
     "readMore": "回答の全文を見る",
     "answer": "この質問に答える",
     "tasks": "小米のタスク",
@@ -254,10 +257,6 @@
     "waiting": "確認待ち {{number}}件",
     "working": "作業中 {{number}}件",
     "close": "閉じる",
-    "react": "小米にリアクション",
-    "emoji0": "いいね",
-    "emoji1": "ハート",
-    "emoji2": "笑顔",
     "kinds": {
       "generate": "問題作成",
       "revise": "問題修正",

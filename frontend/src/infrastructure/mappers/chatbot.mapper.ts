@@ -325,7 +325,8 @@ export function convertBackendRun(run: BackendRun): ChatRun {
     kind: run.kind,
     modelId: run.model_id,
     lastEventSeq: run.last_sequence,
-    pauseSequence: run.status === "awaiting_approval" ? run.last_sequence : undefined,
+    pauseSequence: run.status === "awaiting_approval" || run.status === "awaiting_user_answer"
+      ? run.last_sequence : undefined,
     approvalPayload: run.status === "awaiting_approval" ? run.pause_payload : undefined,
     questionPayload: run.status === "awaiting_user_answer" ? run.pause_payload : undefined,
     error: run.error_message,

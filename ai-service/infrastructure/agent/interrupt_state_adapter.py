@@ -57,3 +57,33 @@ def extract_question_payload(state: Any) -> tuple[str, list[str], str]:
         options if isinstance(options, list) else [],
         input_type if isinstance(input_type, str) else "text",
     )
+
+
+def resume_target(
+    state: Any, pause: dict[str, Any] | None, *, answering: bool,
+) -> str | None:
+    """Resolve the one pending interrupt that was actually presented.
+
+    A checkpoint written before interrupt IDs were saved can be matched by
+    its structured pause. Ambiguous legacy pauses must be presented again.
+    """
+    pause = pause or {}
+    pending = state.interrupts
+    expected = pause.get("interrupt_id")
+    matches = []
+    for item in pending:
+        if expected is not None and item.id != expected:
+            continue
+        value = item.value
+        if not isinstance(value, dict) or (value.get("type") == "ask_user") != answering:
+            continue
+        if answering:
+            fields = {"question": "", "input_type": "text", "options": []}
+        else:
+            if not value.get("action_requests"):
+                continue
+            fields = {"action_requests": [], "review_configs": []}
+        if pause and any(pause.get(k, default) != value.get(k, default) for k, default in fields.items()):
+            continue
+        matches.append(item.id)
+    return matches[0] if len(matches) == 1 else None

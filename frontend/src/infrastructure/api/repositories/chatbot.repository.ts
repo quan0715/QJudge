@@ -252,9 +252,10 @@ const chatbotRepository: ChatbotRepository = {
     return convertBackendRun(data);
   },
 
-  async submitRunAnswer(runId: string, answer: string): Promise<ChatRun> {
+  async submitRunAnswer(runId: string, answer: string, pauseSequence?: number): Promise<ChatRun> {
+    const body = pauseSequence === undefined ? { answer } : { answer, pause_sequence: pauseSequence };
     const data = await requestJson<BackendRun>(
-      httpClient.post(`${AI_BASE}/runs/${runId}/answer/`, { answer }),
+      httpClient.post(`${AI_BASE}/runs/${runId}/answer/`, body),
       "無法提交回答"
     );
     return convertBackendRun(data);

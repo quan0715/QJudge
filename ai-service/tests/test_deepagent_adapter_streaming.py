@@ -324,7 +324,7 @@ def test_runner_execute_uses_caller_configurable_ids(monkeypatch):
     )
 
     async def fake_stream_events(
-        agent, agent_input, config, run_id, thread_id, model_id, event_queue=None, summary_model=None
+        agent, agent_input, config, run_id, thread_id, model_id, event_queue=None, summary_model=None, command=None
     ):
         captured.update(
             agent_input=agent_input,
@@ -425,7 +425,7 @@ def test_runner_resume_operations_keep_caller_ids(
     )
 
     async def fake_stream_events(
-        agent, agent_input, config, run_id, thread_id, model_id, event_queue=None, summary_model=None
+        agent, agent_input, config, run_id, thread_id, model_id, event_queue=None, summary_model=None, command=None
     ):
         captured.update(
             agent_input=agent_input,

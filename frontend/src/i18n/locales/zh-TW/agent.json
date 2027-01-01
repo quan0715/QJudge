@@ -233,7 +233,10 @@
     }
   },
   "tasks": {
-    "details": "查看內容",
+    "activity": "活動",
+    "attention": "需要你確認",
+    "ongoing": "處理中",
+    "finished": "已完成",
     "readMore": "看完整回覆",
     "answer": "回覆這個問題",
     "tasks": "小米的任務",
@@ -252,12 +255,8 @@
     "save": "儲存偏好",
     "saved": "記住了",
     "waiting": "{{number}} 件等你確認",
-    "working": "正在幫你做 {{number}} 件事",
+    "working": "在處理 {{number}} 件事",
     "close": "關閉",
-    "react": "給小米一個表情",
-    "emoji0": "讚",
-    "emoji1": "愛心",
-    "emoji2": "開心",
     "kinds": {
       "generate": "出題",
       "revise": "改題",

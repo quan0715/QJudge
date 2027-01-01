@@ -22,7 +22,6 @@ import styles from "./Conversation.module.scss";
 interface ConversationHeaderProps {
   mood: XiaomiMood;
   aside?: string;
-  reaction?: string;
   switchingDisabled?: boolean;
   steps?: readonly ProgressItem[];
   welcome: boolean;
@@ -34,7 +33,7 @@ interface ConversationHeaderProps {
   exam: { expanded?: boolean; name: string; show(): void; isCalling: boolean } | null;
 }
 
-export function ConversationHeader({ mood, aside, reaction, switchingDisabled, steps = [], welcome, hasPaper, onLeave, isSingle, exam }: ConversationHeaderProps) {
+export function ConversationHeader({ mood, aside, switchingDisabled, steps = [], welcome, hasPaper, onLeave, isSingle, exam }: ConversationHeaderProps) {
   const { t } = useTranslation("agent");
   const bench = useWorkbench();
   const activity = useAgentActivity();
@@ -42,10 +41,9 @@ export function ConversationHeader({ mood, aside, reaction, switchingDisabled, s
   const activeTasks = activity?.tasks.filter(isRunning).length ?? 0;
   const pausedTasks = activity?.tasks.filter(needsTeacher).length ?? 0;
   const returnToMain = () => onLeave(() => activity?.visit(null));
-  const action = activity?.currentId ? t("tasks.back")
+  const background = activity?.currentId ? null
     : pausedTasks ? t("tasks.waiting", { number: pausedTasks })
     : activeTasks ? t("tasks.working", { number: activeTasks })
-    : activity?.tasks.length ? t("tasks.tasks")
     : null;
   const navigate = useNavigate();
   const [draft] = useAgentDraft();
@@ -54,7 +52,8 @@ export function ConversationHeader({ mood, aside, reaction, switchingDisabled, s
   const [expanded, setExpanded] = useState(false);
   const pointer = useRef<[number, number] | null>(null);
   const hasSteps = steps.length > 0;
-  if (!hasSteps && expanded) setExpanded(false);
+  const opensTasks = !!activity && (isSingle || !hasSteps);
+  if ((!hasSteps || opensTasks) && expanded) setExpanded(false);
   useEffect(() => {
     if (!poked) return;
     const timer = window.setTimeout(() => setPoked(false), 1800);
@@ -62,7 +61,10 @@ export function ConversationHeader({ mood, aside, reaction, switchingDisabled, s
   }, [poked]);
   const notice = activity?.notice;
   const taskUpdate = notice ? t("tasks.kinds." + notice.kind) + " · " + t("tasks.status." + notice.status) : null;
-  const bubble = aside ?? reaction ?? (poked ? t("here") : taskUpdate);
+  const bubble = aside ?? (poked ? t("here") : taskUpdate ?? background);
+  const helping = !activity?.currentId && activeTasks > 0 && !pausedTasks && !taskUpdate;
+  const pose = poked && !aside ? "happy" : draft && (mood === "daze" || mood === "review")
+    ? "listening" : helping && mood === "daze" ? "thinking" : mood;
 
   return (
     <>
@@ -71,34 +73,33 @@ export function ConversationHeader({ mood, aside, reaction, switchingDisabled, s
           onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setExpanded(false); }}
           onKeyDown={(e) => { if (e.key === "Escape") setExpanded(false); }}>
           <Button kind="ghost" className={styles.poke}
-            aria-label={t(hasSteps ? "progress.label" : "poke")}
-            aria-expanded={hasSteps ? expanded : undefined}
+            aria-label={t(opensTasks ? "tasks.tasks" : hasSteps ? "progress.label" : "poke")}
+            aria-expanded={opensTasks ? activity.panel !== null : hasSteps ? expanded : undefined}
             onPointerDown={(e) => { pointer.current = [e.clientX, e.clientY]; }}
             onClick={(e) => {
               const origin = pointer.current;
               if (e.detail && origin && Math.hypot(e.clientX - origin[0], e.clientY - origin[1]) > 8) return;
-              if (hasSteps) setExpanded((open) => !open);
+              if (opensTasks) {
+                if (!isSingle && !activity.panel) setPoked(true);
+                activity.display(activity.panel ? null : "tasks");
+              } else if (hasSteps) setExpanded((open) => !open);
               else setPoked(true);
             }}>
-            <Xiaomi mood={(poked || reaction) && !aside ? "happy" : draft && (mood === "daze" || mood === "review") ? "listening" : mood} />
+            <Xiaomi mood={pose} />
           </Button>
           {bubble && (
             <div role="status" className={styles.aside}>
               <span>{bubble}</span>
-              {aside && <span className={styles.dots} aria-hidden="true"><i /><i /><i /></span>}
+              {(aside || (helping && !poked)) && <span className={styles.dots} aria-hidden="true"><i /><i /><i /></span>}
             </div>
           )}
           {expanded && hasSteps && <div className={styles.steps}><ProgressList items={steps} /></div>}
         </div>
         <h1>{task ? t("tasks.kinds." + task.kind) : t(welcome ? "welcome" : "name")}</h1>
-        {activity && action && (
-          <Button kind="ghost" size="sm" className={styles.activity} aria-live="polite"
-            disabled={!!activity.currentId && switchingDisabled}
-            onClick={() => activity.currentId ? returnToMain() : activity.display("tasks")}>
-            {!activity.currentId && (pausedTasks > 0 || activeTasks > 0) && (
-              <StatusIndicator iconOnly tone={pausedTasks ? "warning" : "accent"} />
-            )}
-            {action}
+        {activity?.currentId && (
+          <Button kind="ghost" size="sm" className={styles.activity}
+            disabled={switchingDisabled} onClick={returnToMain}>
+            {t("tasks.back")}
             <ChevronRight size={16} aria-hidden />
           </Button>
         )}

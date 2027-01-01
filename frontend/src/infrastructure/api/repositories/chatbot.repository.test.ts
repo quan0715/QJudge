@@ -14,6 +14,19 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe("chatbotRepository answers", () => {
+  it.each([undefined, 7, 31])("forwards only the supplied question version (%s)", async (pauseSequence) => {
+    const resumed = { run_id: RUN_ID, session_id: SESSION_ID, status: "queued", kind: "resume", last_sequence: 31 };
+    const post = vi.spyOn(httpClient, "post").mockResolvedValue(Response.json(resumed, { status: 202 }));
+    const answer = "期中考";
+    await chatbotRepository.submitRunAnswer(RUN_ID, answer, pauseSequence);
+    expect(post).toHaveBeenCalledExactlyOnceWith(
+      "/api/v1/ai/runs/" + RUN_ID + "/answer/",
+      pauseSequence === undefined ? { answer } : { answer, pause_sequence: pauseSequence },
+    );
+  });
+});
+
 describe("chatbotRepository active run request sharing", () => {
   it("shares concurrent reads and fetches fresh state after completion", async () => {
     let resolve!: (response: Response) => void;

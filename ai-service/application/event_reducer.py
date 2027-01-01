@@ -191,29 +191,27 @@ def reduce_run_event(
         }
         projected_assistant = _with_metadata(assistant, metadata)
 
-    elif event_type == "awaiting_approval":
-        pause_payload = {
-            "action_requests": list(event.get("action_requests", [])),
-            "review_configs": list(event.get("review_configs", [])),
-        }
+    elif event_type in _PAUSE_EVENT_STATUSES:
+        if event_type == "awaiting_approval":
+            pause_payload = {
+                "action_requests": list(event.get("action_requests", [])),
+                "review_configs": list(event.get("review_configs", [])),
+            }
+            metadata["approval_payload"] = pause_payload
+        else:
+            pause_payload = {
+                "question": str(event.get("question", "")),
+                "options": list(event.get("options", [])),
+                "input_type": str(event.get("input_type", "text")),
+            }
+            metadata["question_payload"] = pause_payload
+        # Routing belongs to the durable pause, not the teacher's transcript.
+        if event.get("interrupt_id"):
+            pause_payload = {**pause_payload, "interrupt_id": event["interrupt_id"]}
         projected_run = replace(
             transition_run(run, _PAUSE_EVENT_STATUSES[event_type]),
             pause_payload=pause_payload,
         )
-        metadata["approval_payload"] = pause_payload
-        projected_assistant = _with_metadata(assistant, metadata)
-
-    elif event_type == "awaiting_user_answer":
-        pause_payload = {
-            "question": str(event.get("question", "")),
-            "options": list(event.get("options", [])),
-            "input_type": str(event.get("input_type", "text")),
-        }
-        projected_run = replace(
-            transition_run(run, _PAUSE_EVENT_STATUSES[event_type]),
-            pause_payload=pause_payload,
-        )
-        metadata["question_payload"] = pause_payload
         projected_assistant = _with_metadata(assistant, metadata)
 
     elif event_type in _TERMINAL_EVENT_STATUSES:

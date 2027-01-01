@@ -171,7 +171,11 @@ const prompt = (page: Page, number: number) =>
   question(page, number).getByRole("region", { name: "題目", exact: true });
 const teacher = (page: Page) => page.getByRole("article", { name: labels.you, exact: true });
 const replies = (page: Page) => page.getByRole("article", { name: labels.name, exact: true });
-const reactions = (page: Page) => page.getByRole("group", { name: labels.tasks.react, exact: true });
+// With an empty draft the single action changes from Stop back to Send at the end of a turn.
+const readyForNextTurn = async (page: Page) => {
+  await expect(input(page)).toHaveValue("", REPLY);
+  await expect(page.getByRole("button", { name: labels.send, exact: true })).toBeVisible(REPLY);
+};
 
 async function openAgent(page: Page, exam?: Exam) {
   await page.goto(exam ? `/agent?exam=${exam.id}` : "/agent");
@@ -207,7 +211,9 @@ async function waitForTask(exam: Exam, kind: Task["kind"], status: string): Prom
 async function visitTask(page: Page, exam: Exam, task: Task) {
   await page.getByRole("button", { name: labels.menu, exact: true }).click();
   await page.getByRole("menuitem", { name: labels.tasks.tasks, exact: true }).click();
-  const item = page.getByRole("dialog").getByRole("button", { name: task.title, exact: true });
+  const surface = { name: labels.tasks.tasks, exact: true };
+  const panel = page.getByRole("dialog", surface).or(page.getByRole("complementary", surface));
+  const item = panel.getByRole("button", { name: task.title, exact: true });
   await expect(item).toBeVisible(REPLY);
   await item.click();
   await expect(page).toHaveURL((url) =>
@@ -238,14 +244,14 @@ async function sendAndWaitForReply(page: Page, text: string) {
   await say(page, text);
   await expect(teacher(page).last()).toHaveText(text, REPLY);
   await expect(replies(page).nth(count)).toHaveText(/\S/, REPLY);
-  await expect(reactions(page)).toBeVisible(REPLY);
+  await readyForNextTurn(page);
 }
 
 async function finished(page: Page, exam: Exam, task: Task) {
   const done = await waitForTask(exam, task.kind, "completed");
   expect(done.session_id).toBe(task.session_id);
   expect(done.run_id).toBe(task.run_id);
-  await expect(reactions(page)).toBeVisible(REPLY);
+  await readyForNextTurn(page);
   await expect(replies(page).last()).toHaveText(/\S/, REPLY);
 }
 
@@ -331,14 +337,18 @@ test("two tasks can wait for separate reviews while chat stays available", async
   expect(pending.map((task) => task.status)).toEqual(["awaiting_approval", "awaiting_approval"]);
   expect(generate.session_id).not.toBe(edit.session_id);
   expect(await exam.questions()).toMatchObject(QUESTIONS);
-  // The live counter must reflect both outstanding reviews before another send.
-  const counter = labels.tasks.waiting.replace("{{number}}", String(pending.length));
-  await expect(page.getByRole("button", { name: counter })).toBeVisible(REPLY);
+  // Both review actions must be reachable from the main chat without opening a task first.
+  for (const job of pending) {
+    const review = labels.tasks.kinds[job.kind] + " · " + labels.tasks.status.awaiting_approval;
+    await expect(page.getByRole("button", { name: review, exact: true })).toBeVisible(REPLY);
+  }
   await sendAndWaitForReply(page, "謝謝");
 
   const draftEdit = await exam.proposal(edit);
   const draftAddition = await exam.proposal(generate);
-  await visitTask(page, exam, edit);
+  const editReview = labels.tasks.kinds[edit.kind] + " · " + labels.tasks.status.awaiting_approval;
+  await page.getByRole("button", { name: editReview, exact: true }).click();
+  await expect(page).toHaveURL((url) => url.searchParams.get("task") === edit.session_id);
   await expect(score(page, 2)).toHaveValue(String(draftEdit.score), REPLY);
   await decide(page, 2, "不採用");
   await finished(page, exam, edit);
@@ -353,6 +363,35 @@ test("two tasks can wait for separate reviews while chat stays available", async
   await draft.getByRole("button", { name: labels.review.apply, exact: true }).click();
   await finished(page, exam, generate);
   expect(await exam.questions()).toMatchObject([...QUESTIONS, draftAddition]);
+});
+
+test("Xiaomi opens beside chat on desktop and over it on a phone without losing the draft", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openAgent(page);
+  await sendAndWaitForReply(page, "你好");
+  const title = { name: labels.tasks.tasks, exact: true };
+  const avatar = page.getByRole("button", title);
+  const sidebar = page.getByRole("complementary", title);
+  const sheet = page.getByRole("dialog", title);
+  const close = { name: labels.tasks.close, exact: true };
+  const draft = ["請保留原文", "再翻譯第二題"].join("\n");
+  const address = page.url();
+
+  await avatar.click();
+  await expect(sidebar).toBeVisible();
+  await input(page).fill(draft);
+  await sidebar.getByRole("button", close).click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await avatar.click();
+  await expect(sheet).toBeVisible();
+  await expect.poll(() => sheet.evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    return Math.abs(box.bottom - window.innerHeight) <= 1 && box.top > 0;
+  })).toBe(true);
+  await sheet.getByRole("button", close).click();
+  await expect(sheet).toBeHidden();
+  await expect(input(page)).toHaveValue(draft);
+  await expect(page).toHaveURL(address);
 });
 
 test("a check marks the questions with a problem and leads to the field", async ({ page, exam }) => {
@@ -544,7 +583,7 @@ test("a message sent while the agent is answering waits and goes out by itself",
   await expect(teacher(page)).toHaveText([first, second]);
   await expect(replies(page).nth(1)).toHaveText(/\S/, REPLY);
   await expect(takeBack).toBeHidden();
-  await expect(reactions(page)).toBeVisible(REPLY);
+  await readyForNextTurn(page);
 
   const { messages, active_run } = await snapshot();
   expect(active_run).toBeNull();

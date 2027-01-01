@@ -428,6 +428,7 @@ export function createQJudgeCopilotTransport(
         onAwaitingUserAnswer(request, resumeSequence) {
           latestStatus = "awaiting_user_answer";
           const normalized: CopilotQuestionRequest = {
+            pauseSequence: resumeSequence,
             question: request.question,
             input: request.inputType ?? "text",
             options: request.options,
@@ -544,9 +545,9 @@ export function createQJudgeCopilotTransport(
       }
     },
 
-    async submitAnswer(runId, answer): Promise<CopilotRun> {
+    async submitAnswer(...args): Promise<CopilotRun> {
       try {
-        return rememberRun(await repository.submitRunAnswer(runId, answer));
+        return rememberRun(await repository.submitRunAnswer(...args));
       } catch (error) {
         throw mapQJudgeError("submit-answer", error);
       }

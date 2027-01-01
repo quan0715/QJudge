@@ -371,6 +371,16 @@ describe("answering a question after a reload", () => {
     ]);
   });
 
+  it("answers the displayed question even when the replay cursor differs", async () => {
+    const paused = { ...askingRun, pauseSequence: 7 };
+    const { base, transport } = setup({
+      activeRun: paused, base: { submitRunAnswer: submitRunAnswer() },
+    });
+    const loaded = await transport.getActiveRun!(session.id);
+    await transport.submitAnswer!(paused.id, "Midterm", loaded?.questionRequest?.pauseSequence);
+    expect(base.submitRunAnswer).toHaveBeenCalledExactlyOnceWith(paused.id, "Midterm", paused.pauseSequence);
+  });
+
   it("keeps the server code of a refused answer", async () => {
     const refused = Object.assign(new Error("Refused."), {
       status: 409,

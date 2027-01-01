@@ -77,6 +77,8 @@ export function taskReplies(
     if (message.role === "assistant") delivered.set(messageText(message).trim(), index);
   });
   for (const task of [...tasks].sort((a, b) => Date.parse(a.updated_at) - Date.parse(b.updated_at))) {
+    // Background work in progress is signalled by the avatar, not a row in the transcript.
+    if (isRunning(task) || task.status === "cancelled") continue;
     const anchor = anchors.get(task.session_id);
     if (task.parent_session_id ? task.parent_session_id !== sessionId : anchor === undefined) continue;
     if (seen.has(task.session_id)) continue;
