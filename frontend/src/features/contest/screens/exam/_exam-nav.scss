@@ -65,7 +65,9 @@
 @mixin tool-alignment {
   display: grid;
   grid-template-columns: 20px minmax(0, 1fr) auto;
-  padding-inline: 0;
+  margin-inline: calc(-1 * var(--qj-space-3));
+  width: calc(100% + 2 * var(--qj-space-3));
+  padding-inline: var(--qj-space-3);
   border: 0;
   color: var(--qj-text-secondary);
   font-weight: 400;

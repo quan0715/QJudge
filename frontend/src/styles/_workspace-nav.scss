@@ -243,6 +243,35 @@
   }
 }
 
+// Leave canvas around each icon even when the rail is only one control wide.
+@mixin rail-control {
+  position: relative;
+
+  &:hover {
+    background: transparent;
+  }
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: var(--qj-space-1);
+    pointer-events: none;
+  }
+
+  &:hover::before {
+    background: color-mix(in srgb, var(--qj-text) 6%, transparent);
+  }
+
+  &[aria-current="page"],
+  &[aria-pressed="true"] {
+    color: var(--qj-text);
+
+    &::before {
+      background: color-mix(in srgb, var(--qj-text) 12%, transparent);
+    }
+  }
+}
+
 @mixin sidebar-account($spacing) {
   .toolLabel {
     flex: 1;

@@ -1,4 +1,5 @@
 @use "../../../../styles/focus";
+@use "../../../../styles/workspace-nav" as nav;
 @use "./exam-nav";
 
 .phases,
@@ -43,7 +44,6 @@
 
   &:hover,
   &:focus-visible {
-    background: color-mix(in srgb, var(--qj-text) 3%, transparent);
     color: var(--qj-text);
   }
 
@@ -84,7 +84,7 @@
   flex: none;
   justify-content: center;
   width: var(--qj-bar);
-  margin-inline-end: -10px;
+  margin-inline-end: calc(var(--gap) + (var(--slot) - var(--qj-bar)) / 2);
   padding: 0;
   border: 0;
   cursor: pointer;
@@ -119,15 +119,32 @@
   overflow: hidden;
 }
 
-.view {
-  padding-inline: calc(var(--slot) + var(--gap)) 2px;
+// Give the icon, trailing indicator and toggle the same breathing room on hover.
+.phases:not([data-collapsed]) {
+  .line,
+  .viewsFold {
+    margin-inline: calc(-1 * var(--gap));
+  }
+
+  .line:hover,
+  .view:hover {
+    background: color-mix(in srgb, var(--qj-text) 4%, transparent);
+  }
+
+  .row {
+    padding-inline-start: var(--gap);
+  }
+
+  .view {
+    padding-inline: calc(var(--gap) * 2 + var(--slot)) calc(var(--gap) + 2px);
+  }
 }
 
 // The guide shares the parent icon axis and ends at the last child's center.
 .phases:not([data-collapsed]) .views::before {
   content: "";
   position: absolute;
-  inset-inline-start: calc(var(--slot) / 2);
+  inset-inline-start: calc(var(--gap) + var(--slot) / 2);
   inset-block: 0 calc(var(--qj-bar) / 2);
   width: 1px;
   background: var(--qj-border);
@@ -144,11 +161,7 @@
     width: var(--qj-bar);
     min-height: var(--qj-bar);
     padding: 0;
-  }
-
-  .row[aria-current="page"],
-  .view[aria-current="page"] {
-    box-shadow: inset 2px 0 var(--qj-text);
+    @include nav.rail-control;
   }
 }
 

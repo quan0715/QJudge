@@ -45,10 +45,11 @@ function PhaseLinks({
         const name = t("examWorkspace.overview.entry." + key);
         const Icon = PHASE_ICONS[key];
         const signal = signals[key];
-        const views = viewsOf(key);
-        const open = expanded === key && views.length > 0;
-        const groupId = listId + "-" + key;
         const current = key === selected;
+        // Only the current phase belongs on the rail, regardless of a preview in the wide sidebar.
+        const views = collapsed && !current ? [] : viewsOf(key);
+        const open = views.length > 0 && (collapsed || expanded === key);
+        const groupId = listId + "-" + key;
         return (
           <li key={key} className={styles.phase} data-open={open || undefined}>
             <div className={styles.line}>

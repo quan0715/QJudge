@@ -56,8 +56,9 @@
   text-decoration: none;
   transition: background-color 150ms, color 150ms;
 
+  @include nav.rail-control;
+
   &:hover {
-    background: var(--qj-surface-hover);
     color: var(--qj-text);
   }
 
@@ -98,12 +99,17 @@
     padding-top: var(--qj-space-2);
   }
 
+  .toolRow {
+    @include nav.rail-control;
+  }
+
   .toolRow,
   button.iconSwitch {
     display: flex;
     justify-content: center;
     width: var(--qj-bar);
     height: var(--qj-bar);
+    margin-inline: 0;
     padding: 0;
     border-radius: 0;
   }

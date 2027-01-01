@@ -298,6 +298,22 @@ test("exam navigation aligns subpages with the parent label in the sidebar and d
   expect(guide.distance).toBeLessThanOrEqual(1);
   expect(guide.height).toBeGreaterThan(0);
   expect(guide.width).toBe(1);
+  if (!isMobile) {
+    await grades.hover();
+    const row = await grades.evaluate(link => {
+      const parent = link.closest("ul")!.closest("li")!.querySelector("a")!;
+      const rect = link.getBoundingClientRect();
+      const nav = link.closest("nav")!.getBoundingClientRect();
+      return {
+        leading: rect.left - nav.left,
+        trailing: nav.right - rect.right,
+        iconInset: parent.querySelector("svg")!.getBoundingClientRect().left - rect.left,
+      };
+    });
+    expect(row.leading).toBeGreaterThan(0);
+    expect(row.leading).toBeCloseTo(row.trailing, 0);
+    expect(row.iconInset).toBeGreaterThanOrEqual(12);
+  }
   expect(page.url()).toBe(before);
   expect(await sidebar.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
   if (isMobile) {
@@ -307,6 +323,10 @@ test("exam navigation aligns subpages with the parent label in the sidebar and d
     await sidebar.getByRole("button", { name: "收合側欄" }).click();
     await expect(sidebar.getByRole("button", { name: "展開側欄" })).toBeVisible();
     await expect(sidebar.getByRole("link", { name: "返回教室" })).toHaveAttribute("href", "/classrooms/class");
+    await expect(child).toHaveAttribute("aria-current", "page");
+    await expect(grades).toHaveCount(0);
+    await sidebar.getByRole("button", { name: "展開側欄" }).click();
+    await expect(sidebar.getByRole("button", { name: "收合準備子項目" })).toBeVisible();
   }
 });
 

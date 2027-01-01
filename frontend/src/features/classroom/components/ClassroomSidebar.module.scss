@@ -13,7 +13,7 @@
   font-size: 14px;
 
   &[data-drawer] {
-    --inset: var(--qj-space-5);
+    padding-inline: var(--qj-space-3);
     padding-block-end: var(--qj-space-4);
   }
 }
@@ -254,10 +254,9 @@
     border-radius: 0;
   }
 
-  .row[aria-current="page"],
-  .toolRow[aria-pressed="true"] {
-    box-shadow: inset 2px 0 var(--qj-text);
-    color: var(--qj-text);
+  .row,
+  .toolRow {
+    @include nav.rail-control;
   }
 
   .tools:not(:empty) {

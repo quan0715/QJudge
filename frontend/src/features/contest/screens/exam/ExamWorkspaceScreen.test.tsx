@@ -174,6 +174,27 @@ it("follows a disclosed subpage and restores the selected group on browser back"
   expect(sidebar.queryByRole("link", { name: "成績表" })).toBeNull();
 });
 
+it("keeps all and only the current phase's subpages when collapsing a preview", async () => {
+  state.contest = { ...contest, endTime: "2020-01-02" };
+  summary.mockResolvedValue({ questions: [] });
+  start(root + "/results?mode=table");
+  const sidebar = within(await screen.findByRole("navigation", { name: "考試入口" }));
+  expect(sidebar.queryByText("已結束")).toBeNull();
+  fireEvent.click(sidebar.getByRole("button", { name: "展開準備子項目" }));
+  expect(sidebar.getByRole("link", { name: "題目編輯" })).toBeVisible();
+  fireEvent.click(sidebar.getByRole("button", { name: "收合側欄" }));
+  expect(sidebar.queryByRole("link", { name: "題目編輯" })).toBeNull();
+  expect(sidebar.getByRole("link", { name: "成績表" })).toHaveAttribute("aria-current", "page");
+  expect(sidebar.getByRole("link", { name: "批改工作台" })).toBeVisible();
+  fireEvent.click(sidebar.getByRole("link", { name: "準備" }));
+  await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent(root + "/publish"));
+  expect(sidebar.getByRole("link", { name: "題目編輯" })).toBeVisible();
+  expect(sidebar.queryByRole("link", { name: "成績表" })).toBeNull();
+  expect(sidebar.queryByRole("link", { name: "批改工作台" })).toBeNull();
+  fireEvent.click(sidebar.getByRole("button", { name: "展開側欄" }));
+  expect(sidebar.getByRole("button", { name: "收合準備子項目" })).toHaveAttribute("aria-expanded", "true");
+});
+
 it("keeps the exam's state and urgent-only phase signals in the sidebar", async () => {
   start(root + "/proctor");
   const sidebar = await screen.findByRole("navigation", { name: "考試入口" });
