@@ -18,6 +18,7 @@ type SignIn = Awaited<ReturnType<BrowserContext["storageState"]>>;
 
 interface Exam {
   id: string;
+  classroomId: string;
   name: string;
   tasks(): Promise<Task[]>;
   proposal(task: Task): Promise<{ prompt: string; score: number }>;
@@ -122,6 +123,7 @@ const test = base.extend<{ api: APIRequestContext; conversation: void; exam: Exa
       const id = bound.data.contest_id;
       exam = {
         id,
+        classroomId: classroom.data.uuid,
         name,
         tasks: async () => (await tasks(api)).filter((task) => task.page_context?.segments.some(
           (segment) => segment.type === "contest" && segment.ids.contest_id === id,
@@ -363,6 +365,28 @@ test("two tasks can wait for separate reviews while chat stays available", async
   await draft.getByRole("button", { name: labels.review.apply, exact: true }).click();
   await finished(page, exam, generate);
   expect(await exam.questions()).toMatchObject([...QUESTIONS, draftAddition]);
+});
+
+test("sidebar links keep the classroom and open the current exam behind chat on phones", async ({ page, exam }) => {
+  const classroomPath = "/classrooms/" + exam.classroomId;
+  const destination = (url: URL) =>
+    url.pathname === "/agent" && url.searchParams.get("classroom") === exam.classroomId;
+  const entry = { name: labels.workspaceLink, exact: true };
+  await page.setViewportSize({ width: 1440, height: 860 });
+  await page.goto(classroomPath);
+  await page.getByRole("navigation").getByRole("link", entry).click();
+  await expect(page).toHaveURL(destination);
+  await expect(input(page)).toBeVisible(REPLY);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(classroomPath + "/contest/" + exam.id + "/admin/publish");
+  await expect(page.getByRole("link", entry)).toBeVisible(REPLY);
+  await page.getByRole("button", { name: "開啟選單", exact: true }).click();
+  await page.getByRole("complementary").getByRole("link", entry).click();
+  await expect(page).toHaveURL((url) => destination(url) && url.searchParams.get("exam") === exam.id);
+  await expect(input(page)).toBeVisible(REPLY);
+  await page.getByRole("button", { name: labels.workspace.showNamed.replace("{{name}}", exam.name), exact: true }).click();
+  await expect(page.getByRole("region", { name: labels.workspace.name, exact: true })).toBeVisible();
 });
 
 test("Xiaomi opens beside chat on desktop and over it on a phone without losing the draft", async ({ page }) => {

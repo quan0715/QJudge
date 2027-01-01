@@ -9,6 +9,7 @@ import {
   TeacherBrand,
   TeacherWorkspaceActions,
 } from "@/features/app/components/workspace/TeacherWorkspaceChrome";
+import { AgentWorkspaceLink } from "@/features/app/components/workspace/AgentWorkspaceLink";
 import { getClassroom } from "@/infrastructure/api/repositories/classroom.repository";
 import { usePublishPageContext } from "@/shared/contexts/PageContext";
 import {
@@ -228,6 +229,10 @@ export function ExamMobileNav({
           <span className={mobileStyles.label}>{mockLabel}</span>
           <ArrowUpRight size={14} className={mobileStyles.goArrow} aria-hidden="true" />
         </a>
+        <AgentWorkspaceLink classroomId={classroomId} examId={contest.id} goTo={goTo} closeDrawer={close} row={{
+          className: mobileStyles.toolRow,
+          trailing: <ArrowUpRight size={14} className={mobileStyles.goArrow} aria-hidden="true" />,
+        }} />
       </div>
     </>
   );
