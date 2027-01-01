@@ -1,6 +1,10 @@
 @use "../../../styles/workspace-nav" as nav;
 @use "../../../styles/arrange";
 
+nav > :has(+ .sidebar:not([data-drawer])) {
+  @include nav.classroom-heading;
+}
+
 .sidebar {
   --inset: var(--qj-space-3);
 

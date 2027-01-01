@@ -1,3 +1,5 @@
+@use "../../../styles/workspace-nav" as nav;
+
 .topBar {
   display: flex;
   align-items: center;
@@ -21,9 +23,10 @@
 .sectionBarSkeleton {
   display: flex;
   align-items: center;
-  min-height: 36px;
-  margin-bottom: 24px;
-  padding-bottom: 16px;
+  box-sizing: content-box;
+  min-height: nav.$section-line;
+  margin-bottom: var(--qj-space-5);
+  padding-bottom: nav.$section-gap;
   border-bottom: 1px solid var(--qj-border);
 }
 

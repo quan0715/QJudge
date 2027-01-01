@@ -16,7 +16,7 @@ export function WorkspaceSidebarSkeleton({ variant }: { variant: "classroom" | "
   const tools = exam ? ["38%", "38%", "34%"] : ["34%", "42%"];
 
   return (
-    <div className={styles.sidebar} aria-hidden="true">
+    <div className={styles.sidebar} data-variant={variant} aria-hidden="true">
       {exam && (
         <div className={styles.cover}>
           <SkeletonLine size="lg" width="80%" />

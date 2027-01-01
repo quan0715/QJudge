@@ -28,18 +28,8 @@ export function ExamWorkspaceShellSkeleton({ step }: { step?: string | null }) {
         <div className={styles.shellContent}>
           {step && (
             <div className={styles.stepHeader} aria-hidden="true">
-              <div className={styles.stepLead}>
-                <SkeletonLine size="md" width={160} />
-                <SkeletonLine size="xs" width={56} />
-              </div>
-              <div className={styles.stepTabs}>
-                {[0, 1, 2, 3].map((index) => (
-                  <div key={index} className={styles.stepTab}>
-                    <SkeletonBlock width={32} height={24} />
-                    <SkeletonLine size="xs" width={32} />
-                  </div>
-                ))}
-              </div>
+              <SkeletonLine size="md" width={160} />
+              <SkeletonBlock width={72} height={24} />
             </div>
           )}
           <div className={styles.stepBody}>

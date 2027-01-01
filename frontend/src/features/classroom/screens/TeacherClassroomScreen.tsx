@@ -5,18 +5,16 @@ import { useTranslation } from "react-i18next";
 import type { ClassroomDetail } from "@/core/entities/classroom.entity";
 import { TeacherWorkspaceFrame } from "@/features/app/components/workspace/TeacherWorkspaceChrome";
 import { examStepPath } from "@/features/contest/domain/examLifecycle";
-import { EntityMark } from "@/shared/ui/avatar";
-import { Add, AppShell, Button, PageHeader, useAppShellDrawer, useAppShellSidebar } from "@/shared/ui/kit";
+import { Add, AppShell, Button, useAppShellDrawer } from "@/shared/ui/kit";
 import { AddMembersModal } from "../components/AddMembersModal";
 import { ClassroomSettingsMembersPanel } from "../components/ClassroomSettingsMembersPanel";
-import { ClassroomContent } from "../components/ClassroomContent";
+import { ClassroomContent, ClassroomHeading } from "../components/ClassroomContent";
 import { ClassroomSidebar, ClassroomSidebarTitle } from "../components/ClassroomSidebar";
 import { ClassroomMobileNav, ClassroomTopBar } from "../components/ClassroomTopBar";
 import { TeacherExamList } from "../components/TeacherExamList";
 import type { ClassroomAdminPanelId } from "../domain/classroomPanels";
 import { GradebookPanel } from "./panels/GradebookPanel";
 import { ClassroomSettingsScreen } from "./ClassroomSettingsScreen";
-import styles from "./TeacherClassroomScreen.module.scss";
 
 type Props = {
   classroom: ClassroomDetail;
@@ -50,8 +48,6 @@ function TeacherClassroomBody({
   const { t } = useTranslation("classroom");
   const navigate = useNavigate();
   const { narrow } = useAppShellDrawer();
-  const { collapsed } = useAppShellSidebar();
-  const showSectionTitle = !narrow && !collapsed;
 
   if (activePanel === "settings") {
     return <ClassroomSettingsScreen classroom={classroom} onArchive={onArchive} onRefresh={onRefresh} />;
@@ -59,12 +55,12 @@ function TeacherClassroomBody({
 
   const headerActions =
     activePanel === "exams" ? (
-      <Button kind="primary" size={showSectionTitle ? "sm" : undefined} onClick={onCreate} data-testid="classroom-create-contest-btn">
+      <Button kind="primary" size={narrow ? undefined : "sm"} onClick={onCreate} data-testid="classroom-create-contest-btn">
         <Add size={16} />
         {t("classroomPage.createExam", "建立考試")}
       </Button>
     ) : activePanel === "announcements" && onCreateAnnouncement ? (
-      <Button kind="primary" size={showSectionTitle ? "sm" : undefined} onClick={onCreateAnnouncement} data-testid="classroom-create-announcement-btn">
+      <Button kind="primary" size={narrow ? undefined : "sm"} onClick={onCreateAnnouncement} data-testid="classroom-create-announcement-btn">
         <Add size={16} />
         {t("createAnnouncement", "發佈公告")}
       </Button>
@@ -74,21 +70,7 @@ function TeacherClassroomBody({
 
   return (
     <ClassroomContent>
-      {!showSectionTitle && (
-        <PageHeader
-          variant="classroom"
-          leading={<EntityMark name={classroom.name} icon={classroom.icon} size="lg" teacher />}
-          title={classroom.name}
-          meta={narrow ? undefined : classroom.description || undefined}
-          actions={headerActions}
-        />
-      )}
-      {showSectionTitle && (
-        <header className={styles.sectionBar}>
-          <h2 className={styles.sectionTitle}>{tabTitle}</h2>
-          {headerActions}
-        </header>
-      )}
+      <ClassroomHeading classroom={classroom} title={tabTitle} teacher actions={headerActions} />
       {activePanel === "exams" && (
         <TeacherExamList
           contests={classroom.contests}

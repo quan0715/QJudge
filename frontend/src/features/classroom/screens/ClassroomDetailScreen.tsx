@@ -20,8 +20,7 @@ import {
   deleteAnnouncement,
 } from "@/infrastructure/api/repositories/classroom.repository";
 import { TeacherWorkspaceFrame } from "@/features/app/components/workspace/TeacherWorkspaceChrome";
-import { EntityMark } from "@/shared/ui/avatar";
-import { AppShell, Button, PageHeader, useAppShellDrawer, useAppShellSidebar } from "@/shared/ui/kit";
+import { AppShell, Button, useAppShellDrawer, useAppShellSidebar } from "@/shared/ui/kit";
 import { AnnouncementModal } from "../components/AnnouncementModal";
 import CreateContestModal from "@/features/classroom/components/CreateContestModal";
 import {
@@ -29,7 +28,7 @@ import {
   getClassroomPanels,
   type ClassroomAdminPanelId,
 } from "@/features/classroom/domain/classroomPanels";
-import { ClassroomContent } from "../components/ClassroomContent";
+import { ClassroomContent, ClassroomHeading } from "../components/ClassroomContent";
 import { ClassroomSidebar, ClassroomSidebarTitle } from "../components/ClassroomSidebar";
 import { ClassroomTopBar, ClassroomMobileNav } from "../components/ClassroomTopBar";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
@@ -43,7 +42,6 @@ import { AnnouncementViewModal } from "../components/AnnouncementViewModal";
 import { StudentExamsPanel } from "./panels/StudentExamsPanel";
 import { TeacherClassroomScreen } from "./TeacherClassroomScreen";
 import { MembersPanel } from "./panels/MembersPanel";
-import teacherStyles from "./TeacherClassroomScreen.module.scss";
 
 import { CLASSROOM_OPEN_SETTINGS_QUERY } from "../constants/classroomUrlParams";
 import { useTabWithUrlParam } from "@/shared/hooks";
@@ -78,32 +76,19 @@ function StudentClassroomBody({
   const { t } = useTranslation("classroom");
   const { narrow } = useAppShellDrawer();
   const { collapsed } = useAppShellSidebar();
-  const showSectionTitle = !narrow && !collapsed;
   const tabKey = activePanel === "announcements" || activePanel === "members" ? activePanel : "exams";
   const tabTitle = t("classroomPage.tabs." + tabKey, STUDENT_TAB_FALLBACKS[tabKey]);
 
   return (
     <ClassroomContent>
-      {!showSectionTitle && (
-        <PageHeader
-          variant="classroom"
-          leading={<EntityMark name={classroom.name} icon={classroom.icon} size="lg" />}
-          title={classroom.name}
-          meta={narrow ? undefined : classroom.description || undefined}
-        />
-      )}
-      {showSectionTitle && (
-        <div className={teacherStyles.sectionBar}>
-          <h2 className={teacherStyles.sectionTitle}>{tabTitle}</h2>
-        </div>
-      )}
+      <ClassroomHeading classroom={classroom} title={tabTitle} />
       {activePanel === "exams" && (
         <StudentExamsPanel
           classroom={classroom}
           myResults={myResults}
           nowMs={nowMs}
           hideDescription
-          hideAnnouncementsRail={showSectionTitle}
+          hideAnnouncementsRail={!narrow && !collapsed}
           onEnterExam={onEnterExam}
           onViewAllAnnouncements={onViewAllAnnouncements}
           onViewAnnouncement={onViewAnnouncement}

@@ -1,3 +1,6 @@
+@use "../../../styles/workspace-nav" as nav;
+@use "../../../styles/arrange";
+
 .toolbar {
   flex: none;
   overflow-x: auto;
@@ -11,7 +14,7 @@
 }
 
 .content {
-  margin-block: var(--qj-space-6);
+  margin-block: nav.$section-top;
 
   > header[data-variant="classroom"] {
     width: 100%;
@@ -23,19 +26,42 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
+  box-sizing: content-box;
   gap: var(--qj-space-4);
-  min-height: var(--qj-bar);
+  min-height: nav.$section-line;
   margin-bottom: var(--qj-space-5);
-  padding-bottom: var(--qj-space-4);
-  box-shadow: inset 0 -1px var(--qj-border);
+  padding-bottom: nav.$section-gap;
+  border-bottom: 1px solid var(--qj-border);
+}
+
+.titles {
+  @include arrange.row(var(--qj-space-3));
+  min-width: 0;
+  color: var(--qj-text-muted);
+}
+
+.course {
+  @include arrange.truncate;
+  min-width: 0;
+  margin: 0;
+  color: var(--qj-text-secondary);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: nav.$section-line;
+}
+
+.description {
+  margin: 0 0 var(--qj-space-5);
+  color: var(--qj-text-secondary);
+  overflow-wrap: anywhere;
 }
 
 .sectionTitle {
+  flex: none;
   margin: 0;
   font-size: 24px;
   font-weight: 500;
-  line-height: 32px;
+  line-height: nav.$section-line;
   letter-spacing: -0.015em;
   color: var(--qj-text);
 }

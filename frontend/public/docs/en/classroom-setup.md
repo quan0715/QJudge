@@ -9,7 +9,7 @@ If two sections of the same course have different rosters, create a classroom fo
 - If you see **You haven't joined any classroom yet**, select **Create classroom**.
 - If a classroom opens, select the course name at the top of the sidebar. Choose another course name to switch classrooms, or select **Create classroom** to add a section.
 
-When the sidebar is collapsed, select the classroom icon at the top to open the same list. On a phone, open the menu first and then select the course name.
+On a computer, collapsing the sidebar moves the course name next to the current section title. Select the classroom icon near the top of the sidebar to switch sections. On a phone, open the menu first and then select the course name.
 
 1. Under **Classroom details**, enter a name such as `Operating Systems 2026`.
 2. To include the meeting time and room, select **Add description**.

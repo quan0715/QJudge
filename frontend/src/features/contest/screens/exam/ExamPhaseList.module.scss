@@ -163,6 +163,36 @@
     padding: 0;
     @include nav.rail-control;
   }
+
+  // Indent only the glyph and its feedback. Each link still owns the full 40px target.
+  .view {
+    padding-inline-start: var(--qj-space-3);
+
+    &::before {
+      inset: var(--qj-space-2) 2px var(--qj-space-2) 14px;
+    }
+  }
+
+  // The tree connects every child, including inactive siblings, and stops at the last branch.
+  .views::before,
+  .view::after {
+    content: "";
+    position: absolute;
+    inset-inline-start: var(--qj-space-1);
+    background: color-mix(in srgb, var(--qj-text) 28%, transparent);
+    pointer-events: none;
+  }
+
+  .views::before {
+    inset-block: 0 calc(var(--qj-bar) / 2);
+    width: 1px;
+  }
+
+  .view::after {
+    top: 50%;
+    width: var(--qj-space-2);
+    height: 1px;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {

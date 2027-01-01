@@ -70,7 +70,7 @@ function PhaseLinks({
                 }}
               >
                 <span className={styles.marker} aria-hidden="true" data-status-tone={natural === key ? "accent" : undefined}>
-                  <Icon size={16} />
+                  <Icon size={collapsed ? 20 : 16} />
                 </span>
                 {!collapsed && <span className={styles.label}>{name}</span>}
                 {!collapsed && signal && (

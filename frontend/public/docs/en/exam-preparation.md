@@ -11,7 +11,7 @@ Check the classroom name, for example `Operating Systems 2026`. To switch sectio
 3. Review **Timing**, select **Next** and enter `Midterm Exam 1` under **Exam details**.
 4. Select **Create** to save the draft and open the exam workspace. Students cannot start a draft.
 
-Select the arrow next to a phase in the exam sidebar to show its pages along the vertical line. Your current page stays open. Select the phase name to open its overview, or select a page to go there directly. When the sidebar is collapsed, it shows all the page icons for the current phase and hides those for the other phases.
+Select the arrow next to a phase in the exam sidebar to show its pages along the vertical line. Your current page stays open. Select the phase name to open its overview, or select a page to go there directly. In the collapsed sidebar, the larger icons open phase overviews. Only the current phase shows all its pages. Follow the branches to the smaller, indented icons to open a page.
 
 To return to the classroom, select **Back to classroom** at the top of the sidebar. On a phone, open the menu and select the course name at the top.
 

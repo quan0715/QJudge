@@ -1,5 +1,5 @@
 import { checkFieldSpacing, fieldSpacingIssues } from "./field-spacing";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 // Real editor components; every API request stays inside this synthetic browser test.
 test.beforeEach(async ({ page }) => {
@@ -210,6 +210,13 @@ test("opens the existing coding content, test-case and language controls inside 
   await page.screenshot({ path: testInfo.outputPath("workbench-coding.png") });
 });
 
+function centerY(element: Locator) {
+  return element.evaluate(node => {
+    const box = node.getBoundingClientRect();
+    return box.y + box.height / 2;
+  });
+}
+
 test("classroom navigation keeps long titles and actions on the grid", async ({ page, isMobile }) => {
   await page.addInitScript(() => localStorage.setItem("edu_sidebar_collapsed", "false"));
   if (isMobile) await page.setViewportSize({ width: 390, height: 740 });
@@ -233,17 +240,25 @@ test("classroom navigation keeps long titles and actions on the grid", async ({ 
   });
   await expect(page.getByRole("link", { name: "QJudge @Edu", includeHidden: true })).toHaveCount(0);
   const toggle = sidebar.getByRole("button", { name: isMobile ? "關閉選單" : "收合側欄" });
-  const centerY = (element: typeof sidebar) => element.evaluate(node => {
-    const box = node.getBoundingClientRect();
-    return box.y + box.height / 2;
-  });
   expect(await centerY(trigger)).toBeCloseTo(await centerY(toggle), 0);
   expect(await inset(trigger.locator("span").first())).toBeCloseTo(24, 0);
   expect(await inset(trigger.getByText(/資料結構/))).toBeCloseTo(56, 0);
   expect(await inset(exam.getByText("考試"))).toBeCloseTo(56, 0);
   expect(await sidebar.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
   if (isMobile) await page.keyboard.press("Escape");
-  else await page.getByRole("button", { name: "收合側欄" }).click();
+  else {
+    const title = page.getByRole("heading", { name: "考試", level: 2 });
+    const row = await centerY(title);
+    expect(await centerY(toggle)).toBeCloseTo(row, 0);
+    expect(await centerY(create)).toBeCloseTo(row, 0);
+    await toggle.click();
+    const expand = sidebar.getByRole("button", { name: "展開側欄" });
+    await expect(expand).toBeVisible();
+    expect(await centerY(expand)).toBeCloseTo(row, 0);
+    expect(await centerY(title)).toBeCloseTo(row, 0);
+    expect(await centerY(page.getByRole("heading", { level: 1 }))).toBeCloseTo(row, 0);
+    expect(await centerY(create)).toBeCloseTo(row, 0);
+  }
   await create.click();
   await expect(page.getByLabel("合成操作")).toHaveText("建立考試");
 });
@@ -320,12 +335,40 @@ test("exam navigation aligns subpages with the parent label in the sidebar and d
     await sidebar.getByRole("button", { name: "關閉選單" }).click();
     await expect(page.getByRole("button", { name: "開啟選單" })).toHaveAttribute("aria-expanded", "false");
   } else {
-    await sidebar.getByRole("button", { name: "收合側欄" }).click();
-    await expect(sidebar.getByRole("button", { name: "展開側欄" })).toBeVisible();
+    const heading = page.getByRole("complementary", { name: "題目" }).getByRole("heading").first();
+    const row = await centerY(heading);
+    const collapse = sidebar.getByRole("button", { name: "收合側欄" });
+    expect(await centerY(collapse)).toBeCloseTo(row, 0);
+    expect(await centerY(sidebar.getByRole("link", { name: "返回教室" }))).toBeCloseTo(row, 0);
+    await collapse.click();
+    const expand = sidebar.getByRole("button", { name: "展開側欄" });
+    await expect(expand).toBeVisible();
+    expect(await centerY(expand)).toBeCloseTo(row, 0);
     await expect(sidebar.getByRole("link", { name: "返回教室" })).toHaveAttribute("href", "/classrooms/class");
     await expect(child).toHaveAttribute("aria-current", "page");
     await expect(grades).toHaveCount(0);
-    await sidebar.getByRole("button", { name: "展開側欄" }).click();
+    const icon = (link: Locator) => link.locator("svg").evaluate(node => {
+      const { x, width } = node.getBoundingClientRect();
+      return { center: x + width / 2, width };
+    });
+    const phase = await icon(parent);
+    const subpage = await icon(child);
+    expect(subpage.center - phase.center).toBeGreaterThanOrEqual(6);
+    expect(subpage.width).toBeLessThan(phase.width);
+    await child.hover();
+    const hit = await child.evaluate(link => {
+      const box = link.getBoundingClientRect();
+      const rail = link.closest("nav")!.getBoundingClientRect();
+      const fill = getComputedStyle(link, "::before");
+      const start = box.left + parseFloat(fill.left);
+      const end = box.right - parseFloat(fill.right);
+      return { width: box.width, height: box.height, gap: rail.right - end, center: (start + end) / 2 };
+    });
+    expect(hit.width).toBeGreaterThanOrEqual(40);
+    expect(hit.height).toBeGreaterThanOrEqual(40);
+    expect(hit.gap).toBeGreaterThanOrEqual(4);
+    expect(hit.center).toBeCloseTo(subpage.center, 0);
+    await expand.click();
     await expect(sidebar.getByRole("button", { name: "收合準備子項目" })).toBeVisible();
   }
 });

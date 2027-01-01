@@ -38,50 +38,15 @@
 }
 
 .stepHeader {
-  display: flex;
-  align-items: stretch;
-  justify-content: space-between;
+  @include arrange.row(var(--qj-space-3), $justify: space-between);
+  box-sizing: content-box;
   flex: none;
-  min-height: 56px;
+  min-height: var(--qj-bar);
+  padding-inline: var(--qj-space-6);
   border-bottom: 1px solid var(--qj-border);
 
-  @media (max-width: 1056px) {
-    flex-direction: column;
-  }
-}
-
-.stepLead {
-  @include arrange.row(12px);
-  flex: 1;
-  padding: 12px var(--qj-space-6);
-
-  @media (max-width: 640px) {
-    padding: 10px var(--qj-space-4);
-  }
-}
-
-.stepTabs {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  width: 50%;
-  min-width: 480px;
-  border-left: 1px solid var(--qj-border);
-
-  @media (max-width: 1056px) {
-    width: 100%;
-    min-width: 0;
-    border-left: 0;
-    border-top: 1px solid var(--qj-border);
-  }
-}
-
-.stepTab {
-  @include arrange.row(8px, $justify: center);
-  height: 56px;
-  padding-inline: 12px;
-
-  & + & {
-    border-left: 1px solid var(--qj-border);
+  @media (max-width: 672px) {
+    padding-inline: var(--qj-space-4);
   }
 }
 
