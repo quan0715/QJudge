@@ -224,11 +224,15 @@ test("classroom navigation keeps long titles and actions on the grid", async ({ 
   await expect(sidebar.getByTestId("classroom-settings-gear")).toBeInViewport();
   const exam = sidebar.getByRole("link", { name: "考試", exact: true });
   await expect(exam).toHaveAttribute("aria-current", "page");
-  const left = async (element: typeof sidebar) => element.evaluate(node => node.getBoundingClientRect().left);
-  const edge = await left(sidebar);
-  expect(await left(sidebar.locator("img:visible").first()) - edge).toBeCloseTo(24, 0);
-  expect(await left(trigger.getByText(/資料結構/)) - edge).toBeCloseTo(56, 0);
-  expect(await left(exam.getByText("考試")) - edge).toBeCloseTo(56, 0);
+  // The drawer translates during entry. Measure each inset in one layout snapshot.
+  const inset = (element: typeof sidebar) => element.evaluate(node => {
+    const nav = node.closest("nav");
+    if (!nav) throw new Error("Missing classroom navigation");
+    return node.getBoundingClientRect().left - nav.getBoundingClientRect().left;
+  });
+  expect(await inset(sidebar.locator("img:visible").first())).toBeCloseTo(24, 0);
+  expect(await inset(trigger.getByText(/資料結構/))).toBeCloseTo(56, 0);
+  expect(await inset(exam.getByText("考試"))).toBeCloseTo(56, 0);
   expect(await sidebar.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
   if (isMobile) await page.keyboard.press("Escape");
   else await page.getByRole("button", { name: "收合側欄" }).click();
