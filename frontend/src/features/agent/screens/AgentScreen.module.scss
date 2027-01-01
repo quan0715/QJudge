@@ -34,6 +34,11 @@
   min-height: 0;
 }
 
+.conversation {
+  grid-auto-flow: column;
+  grid-auto-columns: auto;
+}
+
 .workspace {
   outline: none;
   @media (min-width: 673px) {

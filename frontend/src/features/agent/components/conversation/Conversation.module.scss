@@ -82,7 +82,7 @@
     font-weight: 550;
   }
 
-  --mascot-size: 164px;
+  --mascot-size: clamp(136px, 18dvh, 164px);
 
   .footer {
     max-height: none;
@@ -95,13 +95,13 @@
     padding-block: var(--qj-space-1);
     h1 { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
 
-    --mascot-size: 46px;
+    --mascot-size: clamp(56px, 13dvh, 84px);
   }
 
   .pane[data-welcome] .identity {
     padding-block-start: 56px;
 
-    --mascot-size: 92px;
+    --mascot-size: clamp(92px, 19dvh, 128px);
   }
 }
 
@@ -305,10 +305,22 @@
   }
 }
 
-.show {
+.messages button.show {
   align-self: flex-start;
+  border-radius: 16px;
 }
 
+.failed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--qj-space-2);
+  font-size: 14px;
+  color: var(--qj-text-secondary);
+  overflow-wrap: anywhere;
+  span:not(:first-child) { flex-basis: 100%; }
+  @media (max-width: 672px) { button { min-height: 44px; } }
+}
 
 .review {
   min-width: 0;
@@ -406,14 +418,13 @@
 }
 
 .pane:not([data-welcome]) h1 {
-  padding: 2px 12px;
-  border-radius: 24px;
-  background: var(--qj-surface-muted);
   font-size: 15px;
+  line-height: 1.3;
 }
 
 .aside {
   position: absolute;
+  text-wrap: balance;
   inset-inline-end: calc(100% - 4px);
   top: 28%;
   display: flex;
@@ -440,22 +451,45 @@
 }
 @media (max-width: 672px) {
   .pane:not([data-welcome]) {
-    --mascot-size: clamp(46px, 8dvh, 68px);
-    .identity { gap: 0; }
-    .identity h1 { font-size: 16px; }
-    .messages { padding-block: var(--qj-space-4); gap: var(--qj-space-4); }
+    .identity { gap: 0; padding-block: 0 var(--qj-space-2); }
+    .messages { padding-block: var(--qj-space-4); gap: var(--qj-space-5); }
+    @media (min-height: 641px) {
+      --mascot-size: clamp(80px, 11dvh, 96px);
+      .identity h1 { margin-block-start: -4px; font-size: 16px; }
+    }
     .footerContent { padding-block-end: max(var(--qj-space-2), env(safe-area-inset-bottom)); }
     .context { gap: var(--qj-space-1); }
     .context > span:first-of-type { display: none; }
-    .aside { top: 16%; font-size: 12px; gap: 5px; padding: 6px 8px; }
+    .aside {
+      top: 55%;
+      inset-inline-end: calc(100% - 6px);
+      max-width: calc(50cqi - var(--mascot-size) / 2 - 6px);
+      font-size: 12px;
+      gap: 5px;
+      padding: 6px 8px;
+    }
     .changes button { padding-inline: var(--qj-space-2); }
+    .options button, .show { min-height: 44px; }
+  }
+  .pane[data-welcome] .aside {
+    inset-inline-end: calc(100% - 22px);
+    max-width: calc(50cqi - var(--mascot-size) / 2 + 10px);
   }
 }
 @media (max-height: 640px) {
   .pane:not([data-welcome]) .aside {
     top: 25%;
+    inset-inline-end: 100%;
+    max-width: calc(50cqi - 66px - var(--mascot-size) / 2);
     padding: 6px;
     border-radius: 12px;
+    // Keep the full status accessible without covering messages on short displays.
+    > span:first-child {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      overflow: hidden;
+    }
     &:has(.dots) > span:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; }
   }
 
@@ -535,7 +569,7 @@
 @keyframes appear { from { opacity: 0; scale: .65; } }
 
 
-.options {
+.messages .options {
   display: flex;
   flex-wrap: wrap;
   gap: var(--qj-space-2);
@@ -543,8 +577,13 @@
   // An option can be a sentence.
   button {
     height: auto;
+    max-width: 100%;
     min-height: 32px;
     padding-block: var(--qj-space-1);
+    white-space: normal;
+    overflow-wrap: anywhere;
+    border-radius: 16px;
+    line-height: 1.5;
     text-align: start;
   }
 }
@@ -665,11 +704,9 @@
 .messages .markdown {
   min-width: 0;
   box-sizing: border-box;
-  max-width: 90%;
-  width: fit-content;
-  padding: var(--qj-space-3) var(--qj-space-4);
-  background: var(--qj-surface-muted);
-  border-radius: 20px 20px 20px 8px;
+  max-width: 100%;
+  padding: 0;
+  background: transparent;
   color: var(--qj-text);
   font: inherit;
   overflow-wrap: anywhere;
@@ -804,17 +841,4 @@
   font-size: 13px;
   gap: var(--qj-space-1);
   @media (max-width: 672px) { min-height: 36px; }
-}
-.reactions {
-  display: flex;
-  align-self: flex-start;
-  margin-block-start: calc(-1 * var(--qj-space-3));
-  button {
-    padding: 0;
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    font-size: 15px;
-    @media (max-width: 672px) { width: 44px; height: 44px; }
-  }
 }

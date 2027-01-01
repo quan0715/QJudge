@@ -64,6 +64,7 @@ from infrastructure.agent.interrupt_state_adapter import (
     extract_approval_payload,
     extract_interrupt_type,
     extract_question_payload,
+    resume_target,
 )
 from infrastructure.agent.model_factory import (
     SUMMARIZATION_TRIGGER_FRACTION,
@@ -203,6 +204,8 @@ class AgentCommand:
     execution_epoch: int = 0
     tool_policy: dict[str, Any] | None = None
     session_kind: SessionKind = SessionKind.CHAT
+    pause_payload: dict[str, Any] | None = None
+    retry_failed_task: bool = False
 
 
 class AgentRunner(Protocol):
@@ -827,6 +830,7 @@ class _DeepAgentRuntime:
             command.model_id,
             event_queue=event_queue,
             summary_model=(summarizer if summarizer is not None else model) if workspace else None,
+            command=command,
         ):
             yield event
 
@@ -842,7 +846,24 @@ class _DeepAgentRuntime:
         config: dict[str, Any],
         event_queue: asyncio.Queue | None,
         usage_accumulator: UsageAccumulator,
+        command: AgentCommand | None = None,
     ) -> AsyncGenerator[dict[str, Any], None]:
+        if isinstance(agent_input, Command):
+            state = await agent.aget_state(config)
+            target = resume_target(
+                state, command.pause_payload if command else None, answering="answer" in agent_input.resume,
+            )
+            if target is None:
+                # The checkpoint changed or a legacy pause is ambiguous.
+                # Finalization re-presents the live pause without replaying a decision.
+                return
+            agent_input = Command(resume={target: agent_input.resume})
+        elif command and command.retry_failed_task:
+            # A resume may have failed before LangGraph consumed the interrupt.
+            # Never overwrite this checkpoint by appending the original prompt.
+            if (await agent.aget_state(config)).interrupts:
+                return
+
         subagents = SubagentEventTracker()
         workspace = config.get("metadata", {}).get("workspace_agent")
         drafts = DraftProgress() if workspace else None
@@ -924,6 +945,7 @@ class _DeepAgentRuntime:
                         question=question,
                         options=options,
                         input_type=input_type,
+                        interrupt_id=getattr(state.interrupts[0], "id", None),
                     )
                 )
                 return
@@ -954,6 +976,7 @@ class _DeepAgentRuntime:
                     thread_id=thread_id,
                     action_requests=action_requests,
                     review_configs=review_configs,
+                    interrupt_id=getattr(state.interrupts[0], "id", None),
                 )
             )
             return
@@ -1006,6 +1029,7 @@ class _DeepAgentRuntime:
         model_id: str,
         event_queue: asyncio.Queue | None = None,
         summary_model: Any | None = None,
+        command: AgentCommand | None = None,
     ) -> AsyncGenerator[dict[str, Any], None]:
         """Stream agent execution events as SSE-serialisable dicts.
 
@@ -1032,6 +1056,7 @@ class _DeepAgentRuntime:
                         config=config,
                         event_queue=event_queue,
                         usage_accumulator=usage_accumulator,
+                        command=command,
                     ),
                     agent=agent,
                     config=config,

@@ -15,7 +15,7 @@ export interface AgentActivity {
   visit(task: AgentTask | null): void;
   refresh(): void;
   save(patch: PreferencesChange): Promise<void>;
-  retried(task: AgentTask): void;
+  retry(task: AgentTask): Promise<void>;
 }
 
 export const AgentActivityContext = createContext<AgentActivity | null>(null);

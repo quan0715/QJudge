@@ -6,6 +6,7 @@ import { useAuth } from "@/features/auth/contexts/AuthContext";
 import { useCopilotSessions } from "@copilot";
 import { useToast } from "@/shared/contexts/ToastContext";
 import { ChatHistoryPanel } from "@/features/chatbot/components/chat-ui/ChatHistoryPanel";
+import { AgentWorkspaceLink } from "./workspace/AgentWorkspaceLink";
 import "./SideMenu.scss";
 
 interface SideMenuProps {
@@ -112,6 +113,7 @@ export const SideMenu: React.FC<SideMenuProps> = ({
             <ChatIcon size={16} />
             <span>{t("nav.chat", "Chat")}</span>
           </button>
+          <AgentWorkspaceLink row={{ className: "side-menu__link", compact }} />
         </div>
       )}
       {isChatRoute && isTeacherOrAdmin && (

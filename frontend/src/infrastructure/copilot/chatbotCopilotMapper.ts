@@ -186,6 +186,7 @@ export function mapChatRunToCopilot(run: ChatRun): CopilotRun {
             question,
             input: run.questionPayload?.input_type === "choice" ? "choice" : "text",
             options: run.questionPayload?.options,
+            pauseSequence: run.pauseSequence,
           }
         : undefined,
   };

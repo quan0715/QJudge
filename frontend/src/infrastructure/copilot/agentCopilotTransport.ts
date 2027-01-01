@@ -140,8 +140,7 @@ export function createAgentCopilotTransport(
           ? Promise.reject(new Error("The agent conversation takes one decision per request"))
           : agent.submitDecisions(runId, submission.decisions, submission.pauseSequence),
       ),
-    submitAnswer: (runId, answer) =>
-      resumeRun("submit-answer", base.submitRunAnswer(runId, answer)),
+    submitAnswer: (...args) => resumeRun("submit-answer", base.submitRunAnswer(...args)),
   };
 }
 

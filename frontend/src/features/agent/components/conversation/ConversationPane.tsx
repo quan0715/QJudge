@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useCopilot, useCopilotSessions, type CopilotMessage, type CopilotSuggestion } from "@copilot";
 import { ExamApproval } from "./ExamApproval";
@@ -83,12 +83,6 @@ export function ConversationPane({
 }: ConversationPaneProps) {
   const { t } = useTranslation("agent");
   const activity = useAgentActivity();
-  const [reaction, reactTo] = useState<string>();
-  useEffect(() => {
-    if (!reaction) return;
-    const timer = window.setTimeout(() => reactTo(undefined), 1800);
-    return () => window.clearTimeout(timer);
-  }, [reaction]);
   const { activeSession } = useCopilot();
   const { error: listError } = useCopilotSessions();
   const { reopen } = useAgentSession();
@@ -102,6 +96,7 @@ export function ConversationPane({
   const currentTask = activity?.tasks.find((task) => task.session_id === activity.currentId);
   const working = run.status === "submitted" || run.status === "streaming";
   const switchingDisabled = sending || navigation.review.submitting || queue.isSending;
+  const problem = useConversationProblem(navigation);
   const question = run.status === "awaiting-answer" ? run : null;
   const { review } = navigation;
   const approval = run.status === "awaiting-approval" ? run : null;
@@ -109,11 +104,10 @@ export function ConversationPane({
   const isStuck = active && run.status === "error" && !isDisconnected(run);
   /** The text is an answer or a comment, or else a message that may have to wait. */
   const isFree = question
-    ? !question.interactionPending
+    ? !question.interactionPending && problem?.kind !== "questionChanged"
     : approval
       ? review.pending !== null && !review.submitting
       : queue.queued === null && !isStuck;
-  const problem = useConversationProblem(navigation);
 
   const sendFailed = run.status === "error" && run.run === null && run.error.operation === "start-run";
   const messages = useMemo(
@@ -249,12 +243,11 @@ export function ConversationPane({
   const adjusting = selected?.proposal.kind === "create" && navigation.items.every(
     ({ proposal }) => proposal.kind === "create" && !review.drafts[proposal.key].verdict,
   ) ? selected.name : undefined;
-  return (
+  return <>
     <div className={styles.pane} data-welcome={welcome || undefined}>
       <ConversationHeader
         mood={mood}
         switchingDisabled={switchingDisabled}
-        reaction={reaction}
         aside={aside}
         steps={working ? progress : []}
         welcome={welcome}
@@ -272,13 +265,6 @@ export function ConversationPane({
             : null
         }
       />
-      {activity?.panel && (
-        <ActivityDialog
-          workspace={workspace}
-          switchingDisabled={switchingDisabled || !!question?.interactionPending}
-          sessionId={activeSession.id}
-        />
-      )}
       <div className={styles.body}>
         {(loading || history.loadingOlder) && (
           <Spinner className={styles.loading} label={t(loading ? "loading" : "loadingOlder")} hideLabel />
@@ -302,7 +288,7 @@ export function ConversationPane({
                   />
                   {activity && replies.get(index)?.map(({ task, text }) => (
                     <TaskResponse
-                      key={task.session_id}
+                      key={task.run_id}
                       task={task}
                       text={text}
                       disabled={switchingDisabled}
@@ -310,15 +296,6 @@ export function ConversationPane({
                       refresh={activity.refresh}
                     />
                   ))}
-                  {activity && message === last && message.role === "assistant" && !working &&
-                    messageText(message).trim() && (
-                    <div className={styles.reactions} role="group" aria-label={t("tasks.react")}>
-                      {["👍", "❤️", "😄"].map((emoji, i) => (
-                        <Button kind="ghost" key={emoji} aria-label={t("tasks.emoji" + i)}
-                          onClick={() => reactTo(emoji)}>{emoji}</Button>
-                      ))}
-                    </div>
-                  )}
                   {message === lastRequest && last?.role === "assistant" && run.status !== "error"
                     && (working ? (run.run.lastSequence ?? 0) > 0 : true) && (
                     <span className={styles.receipt}>{t("readReceipt")}</span>
@@ -343,7 +320,7 @@ export function ConversationPane({
                 <AgentQuestion
                   request={question.request}
                   pendingText={pendingText}
-                  disabled={sending || (question.interactionPending ?? false)}
+                  disabled={sending || !isFree}
                   onAnswer={(answer) => void onSend(answer)}
                 />
               )}
@@ -428,5 +405,14 @@ export function ConversationPane({
         </div>
       </div>
     </div>
-  );
+    {activity?.panel && (
+      <ActivityDialog
+        workspace={workspace}
+        switchingDisabled={switchingDisabled || !!question?.interactionPending}
+        sessionId={activeSession.id}
+        canDock={!isSingle && (!bench?.route || !!folded)}
+        steps={working ? progress : []}
+      />
+    )}
+  </>;
 }

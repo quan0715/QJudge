@@ -74,10 +74,14 @@ function editPrompt(value: string) {
 }
 
 it("keeps a draft and the selected question while the teacher chats full width", async () => {
+  const t = i18n.getFixedT("zh-TW", "agent");
   await renderScreen();
-  fireEvent.click(await screen.findByRole("button", { name: "摸摸小米" }));
-  expect(screen.getByText("我在！")).toBeVisible();
   fireEvent.change(input(), { target: { value: "先別換題" } });
+  fireEvent.click(await screen.findByRole("button", { name: t("tasks.tasks") }));
+  const tasks = await screen.findByRole("dialog", { name: t("tasks.tasks") });
+  fireEvent.click(within(tasks).getByRole("button", { name: t("tasks.close") }));
+  await waitFor(() => expect(tasks).not.toBeInTheDocument());
+  expect(input()).toHaveValue("先別換題");
   fireEvent.click(await screen.findByRole("button", { name: "收合期中考" }));
   expect(screen.queryByRole("region", { name: "考試" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "顯示期中考" }));

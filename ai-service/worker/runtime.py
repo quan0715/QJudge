@@ -119,6 +119,7 @@ class RunClaim:
     previous_page_context: dict[str, Any] | None = None
     tool_policy: dict[str, Any] | None = None
     session_kind: SessionKind = SessionKind.CHAT
+    retry_failed_task: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -371,9 +372,13 @@ class SqlAlchemyWorkerRunStore:
             page_context = None
             previous_page_context = None
             manifest = {}
+            retry_failed_task = False
             if user_message is not None:
                 prompt = user_message.content
                 metadata = user_message.metadata_
+                retry_failed_task = (
+                    owner_row.kind == SessionKind.TASK.value and metadata.get("retry_failed_task") is True
+                )
                 if RUN_TASK_MANIFEST not in metadata:
                     # Pin pre-snapshot runs once, under the same lock as execution.
                     manifest = snapshot_task_manifest(owner_row.context, legacy_prompt=prompt)
@@ -421,6 +426,7 @@ class SqlAlchemyWorkerRunStore:
                 previous_page_context,
                 tool_policy=tool_policy if isinstance(tool_policy, dict) else None,
                 session_kind=SessionKind(owner_row.kind),
+                retry_failed_task=retry_failed_task,
             )
 
     async def cancel_requested(self, run_id: UUID) -> bool:
@@ -947,6 +953,7 @@ class WorkerRuntime:
                 execution_epoch=claim.execution_epoch,
                 tool_policy=claim.tool_policy,
                 session_kind=claim.session_kind,
+                retry_failed_task=claim.retry_failed_task,
             )
 
         payload = run.pause_payload.get("command")
@@ -984,4 +991,5 @@ class WorkerRuntime:
             execution_epoch=claim.execution_epoch,
             tool_policy=claim.tool_policy,
             session_kind=claim.session_kind,
+            pause_payload={k: v for k, v in run.pause_payload.items() if k != "command"},
         )

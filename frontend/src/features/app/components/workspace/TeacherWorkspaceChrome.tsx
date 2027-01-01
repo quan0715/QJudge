@@ -10,13 +10,12 @@ import { WorkspaceShell } from "@/features/chatbot/components/workspace/Workspac
 import { CreateClassroomModal } from "@/features/classroom/components/CreateClassroomModal";
 import { sortClassroomsByRole } from "@/features/classroom/domain/classroomLanding";
 import { createClassroom, getClassrooms } from "@/infrastructure/api/repositories/classroom.repository";
-import { requestAiJson } from "@/infrastructure/api/aiRequest";
-import { httpClient } from "@/infrastructure/api/http.client";
 import { usePageContextSegments, usePublishPageContext } from "@/shared/contexts/PageContext";
 import { EntityMark } from "@/shared/ui/avatar";
-import { AppShellMenuButton, AppShellSidePanel, FlushToolbar, Switcher, ToolbarBrand, ToolbarDivider, ToolbarSegment, ToolbarSpacer } from "@/shared/ui/kit";
+import { AppShellMenuButton, AppShellSidePanel, FlushToolbar, Switcher, ToolbarBrand, ToolbarDivider, ToolbarSpacer } from "@/shared/ui/kit";
 import { useWorkspace } from "@/features/app/contexts/WorkspaceContext";
 import { UserMenu } from "../UserMenu";
+import { AgentWorkspaceLink } from "./AgentWorkspaceLink";
 import { AiAssistantNavButton } from "./AiAssistantNavButton";
 import { DOCKED_PANEL_WIDTH, useDockedPanelWidth } from "./useDockedPanelWidth";
 import { CreationContext, useClassroomCreation, type Destination } from "./useClassroomCreation";
@@ -80,38 +79,17 @@ export function TeacherBrand() {
   </ToolbarBrand>;
 }
 
-function AgentWorkspaceLink() {
-  const { t } = useTranslation("agent");
-  const { user } = useAuth();
-  const { right } = useWorkspace();
-  const segments = usePageContextSegments();
-  const enabled = (user?.role === "teacher" || user?.role === "admin") && right.isAllowed && !right.isDisabled;
-  const { data } = useQuery({
-    queryKey: ["agent-access", user?.id],
-    enabled,
-    queryFn: () => requestAiJson<{ allowed: boolean }>(
-      httpClient.get("/api/v1/ai/agent-session/access/", { suppressGlobalError: true }),
-      t("workspaceLink"),
-    ),
-    retry: false,
-    staleTime: 60_000,
-  });
-  if (!enabled || !data?.allowed) return null;
-  const ids = Object.assign({}, ...segments.map((segment) => segment.ids));
-  const params = new URLSearchParams();
-  if (ids.classroom_id || ids.contest_id) params.set("workbench", "exam");
-  if (ids.classroom_id) params.set("classroom", ids.classroom_id);
-  if (ids.contest_id) params.set("exam", ids.contest_id);
-  const label = t("workspaceLink");
-  return (
-    <ToolbarSegment square to={params.size ? "/agent?" + params : "/agent"} aria-label={label} title={label}>
-      <Notebook size={18} aria-hidden="true" />
-    </ToolbarSegment>
-  );
-}
-
 export function TeacherWorkspaceActions() {
-  return <><ToolbarDivider /><AgentWorkspaceLink /><AiAssistantNavButton flush /><UserMenu /></>;
+  const segments = usePageContextSegments();
+  const ids = Object.assign({}, ...segments.map((segment) => segment.ids));
+  return (
+    <>
+      <ToolbarDivider />
+      <AgentWorkspaceLink classroomId={ids.classroom_id} examId={ids.contest_id} />
+      <AiAssistantNavButton flush />
+      <UserMenu />
+    </>
+  );
 }
 
 export function StandaloneWorkspaceTopBar({

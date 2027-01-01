@@ -164,6 +164,8 @@ export type CopilotApprovalSubmission =
   | { decisions: CopilotApprovalDecision[]; pauseSequence: number };
 
 export interface CopilotQuestionRequest {
+  /** Identifies the question shown even if another device has already answered it. */
+  pauseSequence?: number;
   question: string;
   input: "text" | "choice";
   options?: string[];

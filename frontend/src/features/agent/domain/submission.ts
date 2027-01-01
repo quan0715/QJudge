@@ -17,13 +17,17 @@ function httpStatus(cause: unknown): number | undefined {
   return undefined;
 }
 
+export function isPauseConflict(error: unknown): boolean {
+  return httpStatus(error) === 409 || aiErrorCode(error) === "RUN_STATE_CONFLICT";
+}
+
 /** Reads the run state after `submitApproval` has settled; null when the page is gone. */
 export function submissionResult(run: CopilotRunState | null): SubmissionResult {
   if (run === null) return "unknown";
   if (run.status !== "awaiting-approval") return "sent";
   if (!run.interactionError) return run.interactionPending ? "unknown" : "sent";
+  if (isPauseConflict(run.interactionError)) return "decided";
   const status = httpStatus(run.interactionError);
-  if (status === 409 || aiErrorCode(run.interactionError) === "RUN_STATE_CONFLICT") return "decided";
   return status !== undefined && status >= 400 && status < 500 && status !== 404 && status !== 408
     ? "refused"
     : "unknown";

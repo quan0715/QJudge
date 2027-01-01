@@ -66,11 +66,12 @@ describe("convertBackendMessage approval history", () => {
 });
 
 describe("convertBackendRun pause sequence", () => {
-  it("records the sequence of the approval pause", () => {
-    expect(convertBackendRun(run("awaiting_approval")).pauseSequence).toBe(12);
+  it.each(["awaiting_approval", "awaiting_user_answer"] as const)("records the sequence while %s", (status) => {
+    const paused = run(status);
+    expect(convertBackendRun(paused).pauseSequence).toBe(paused.last_sequence);
   });
 
-  it.each(["running", "awaiting_user_answer"] as const)("has none while %s", (status) => {
+  it.each(["running", "queued", "completed"] as const)("has none while %s", (status) => {
     expect(convertBackendRun(run(status)).pauseSequence).toBeUndefined();
   });
 });

@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import { Bullhorn, Catalog, ChartColumn, Pin, TaskEdit, UserMultiple } from "@/shared/ui/kit/TeacherIcons";
 import type { ClassroomAnnouncement, ClassroomDetail } from "@/core/entities/classroom.entity";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
+import { AgentWorkspaceLink } from "@/features/app/components/workspace/AgentWorkspaceLink";
 import { AiAssistantNavButton } from "@/features/app/components/workspace/AiAssistantNavButton";
 import { SidebarAccount } from "@/features/app/components/workspace/SidebarAccount";
 import { TeacherClassroomSwitcher } from "@/features/app/components/workspace/TeacherWorkspaceChrome";
@@ -246,6 +247,13 @@ export function ClassroomSidebar({
               <ArrowUpRight size={14} className={styles.hoverArrow} aria-hidden="true" />
             )}
           </Link>
+        )}
+        {isPrivileged && (
+          <AgentWorkspaceLink classroomId={classroom.id} row={{
+            className: styles.toolRow,
+            compact: collapsed,
+            trailing: <ArrowUpRight size={14} className={styles.hoverArrow} aria-hidden="true" />,
+          }} />
         )}
         <AiAssistantNavButton
           row={{

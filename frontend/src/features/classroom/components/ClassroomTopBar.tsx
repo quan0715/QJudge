@@ -3,6 +3,7 @@ import { Bullhorn, Catalog, ChartColumn, TaskEdit, UserMultiple } from "@/shared
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 import type { ClassroomDetail } from "@/core/entities/classroom.entity";
+import { AgentWorkspaceLink } from "@/features/app/components/workspace/AgentWorkspaceLink";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
 import {
   TeacherBrand,
@@ -146,6 +147,10 @@ export function ClassroomMobileNav({
               )}
             </Link>
           )}
+          <AgentWorkspaceLink classroomId={classroom.id} closeDrawer={close} row={{
+            className: mobileStyles.toolRow,
+            trailing: <ArrowUpRight size={14} className={mobileStyles.goArrow} aria-hidden="true" />,
+          }} />
         </div>
       )}
     </nav>

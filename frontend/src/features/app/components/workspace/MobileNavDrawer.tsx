@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 import type { Classroom } from "@/core/entities/classroom.entity";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
+import { AgentWorkspaceLink } from "./AgentWorkspaceLink";
 import { useClassroomCreation } from "./useClassroomCreation";
 import { sortClassroomsByRole } from "@/features/classroom/domain/classroomLanding";
 import { getClassrooms } from "@/infrastructure/api/repositories/classroom.repository";
@@ -159,6 +160,7 @@ export function ClassroomSwitcherDrawerSection({
   const navigate = useNavigate();
   const go = goTo ?? navigate;
   const startCreation = useClassroomCreation();
+  const { close } = useAppShellDrawer();
   const key = ["teacher-classrooms", user?.id];
   const { data: classrooms = [] } = useQuery({
     queryKey: key,
@@ -197,6 +199,8 @@ export function ClassroomSwitcherDrawerSection({
             active={currentSection === "banks"}
             onClick={() => go("/question-banks")}
           />
+          {teacher && <AgentWorkspaceLink row={{ className: styles.item }} classroomId={classroomId}
+            closeDrawer={close} goTo={goTo} />}
         </>
       )}
     </MobileNavSection>

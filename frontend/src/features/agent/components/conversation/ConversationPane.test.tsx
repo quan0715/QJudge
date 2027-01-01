@@ -859,6 +859,27 @@ describe("a question", () => {
     await waitFor(() => expect(input()).toHaveValue(""));
   });
 
+  it("reloads a question answered elsewhere without replaying the old answer", async () => {
+    const submitRunAnswer = vi.fn().mockRejectedValueOnce(Object.assign(new Error(), { status: 409 }))
+      .mockResolvedValue(agentRun("running", { kind: "resume" }));
+    const agent = await renderConversation({ ...asking, base: { submitRunAnswer } });
+    const old = await screen.findByRole("button", { name: "期末考" });
+    agent.state.activeRun = agentRun("awaiting_user_answer", {
+      pauseSequence: 12,
+      questionPayload: { question: "要保留配分嗎？", input_type: "choice", options: ["保留", "重配"] },
+    });
+    fireEvent.click(old);
+    const refresh = await screen.findByRole("button", { name: "重新載入" });
+    expect(old).toBeDisabled();
+    fireEvent.click(refresh);
+    const next = await screen.findByRole("button", { name: "保留" });
+    expect(submitRunAnswer).toHaveBeenCalledTimes(1);
+    fireEvent.click(next);
+    await waitFor(() => expect(submitRunAnswer).toHaveBeenLastCalledWith(
+      agent.state.activeRun?.id, "保留", agent.state.activeRun?.pauseSequence,
+    ));
+  });
+
   it("keeps a typed answer that did not get through", async () => {
     await renderConversation({ ...asking, base: { submitRunAnswer: () => Promise.reject(new Error("offline")) } });
     await screen.findByText("要檢查哪一份？");

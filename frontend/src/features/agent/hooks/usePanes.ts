@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from "react";
-import { useNavigationType } from "react-router-dom";
+import { useLocation, useNavigationType } from "react-router-dom";
 import { useMediaQuery } from "@/shared/hooks";
 import { useAgentPane, type PaneName } from "../contexts/agentSession";
 import { useWorkspaceLocation } from "./useWorkspaceLocation";
@@ -70,8 +70,10 @@ export function usePanes(): Panes {
   const examId = route?.contestId ?? (route ? route.kind : null);
   const navigationType = useNavigationType();
   const [keptPane, setPane] = useAgentPane();
-  // Only an explicit question link opens the editor first.
-  const initialPane = questionId || route?.kind === "exam" ? "workspace" : "conversation";
+  // Direct editor links still open the workspace. Drawer links keep the same scope but start in chat.
+  const { hash } = useLocation();
+  const fromDrawer = route?.kind === "exam" && !questionId && hash === "#conversation";
+  const initialPane = !fromDrawer && (questionId || route?.kind === "exam") ? "workspace" : "conversation";
   const pane = keptPane ?? initialPane;
   const workspaceRef = useRef<HTMLElement>(null);
   const readingRef = useRef<HTMLElement>(null);
@@ -99,8 +101,8 @@ export function usePanes(): Panes {
     // The page was opened with this exam, or took the place of another page.
     else if (previous === undefined) setPane((current) => current ?? initialPane);
     // Forward: only the teacher goes through the history.
-    else if (previous === null && navigationType === "POP") setPane("workspace");
-  }, [examId, initialPane, navigationType, setPane]);
+    else if (previous === null && navigationType === "POP") setPane(fromDrawer ? "conversation" : "workspace");
+  }, [examId, fromDrawer, initialPane, navigationType, setPane]);
 
   const [arrival, setArrival] = useState<Arrival | null>(null);
   const startedRef = useRef<Arrival | null>(null);

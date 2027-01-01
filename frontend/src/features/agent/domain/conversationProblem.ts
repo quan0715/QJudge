@@ -1,5 +1,6 @@
 import type { CopilotError, CopilotRunState } from "@copilot";
 import { aiErrorCode } from "@/shared/ai/modelAvailabilityNotice";
+import { isPauseConflict } from "./submission";
 
 export type ConversationProblemKind =
   | "loadFailed"
@@ -7,6 +8,7 @@ export type ConversationProblemKind =
   | "disconnected"
   | "notSent"
   | "notAnswered"
+  | "questionChanged"
   | "notStopped"
   | "runFailed"
   | "accessDenied"
@@ -40,7 +42,9 @@ export function conversationProblem(
     return kind ? { kind, action: null } : { kind: "loadFailed", action: "reload" };
   }
   if (run.status === "awaiting-answer" && run.interactionError) {
-    return { kind: "notAnswered", action: null };
+    return isPauseConflict(run.interactionError)
+      ? { kind: "questionChanged", action: "reload" }
+      : { kind: "notAnswered", action: null };
   }
   if (run.status !== "error") return null;
 
