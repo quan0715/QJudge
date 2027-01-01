@@ -201,6 +201,7 @@
     "replaced": "The conversation was restarted on another device",
     "disconnected": "Connection lost",
     "notSent": "The message was not sent",
+    "questionChanged": "This question has changed. Reload to see the latest one.",
     "notAnswered": "The answer was not sent",
     "notStopped": "Could not stop",
     "runFailed": "The assistant could not finish",

@@ -201,6 +201,7 @@
     "replaced": "会話は別の端末で最初から始められました",
     "disconnected": "接続が切れました",
     "notSent": "メッセージを送信できませんでした",
+    "questionChanged": "質問が更新されました。再読み込みして確認してください。",
     "notAnswered": "回答を送信できませんでした",
     "notStopped": "停止できませんでした",
     "runFailed": "処理を完了できませんでした",

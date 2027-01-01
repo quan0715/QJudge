@@ -201,6 +201,7 @@
     "replaced": "對話已在其他裝置重新開始",
     "disconnected": "連線中斷",
     "notSent": "訊息沒有送出",
+    "questionChanged": "這個問題已更新，請重新載入後確認。",
     "notAnswered": "回答沒有送出",
     "notStopped": "無法停止",
     "runFailed": "小米沒有完成",

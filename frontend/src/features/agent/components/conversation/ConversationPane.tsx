@@ -96,6 +96,7 @@ export function ConversationPane({
   const currentTask = activity?.tasks.find((task) => task.session_id === activity.currentId);
   const working = run.status === "submitted" || run.status === "streaming";
   const switchingDisabled = sending || navigation.review.submitting || queue.isSending;
+  const problem = useConversationProblem(navigation);
   const question = run.status === "awaiting-answer" ? run : null;
   const { review } = navigation;
   const approval = run.status === "awaiting-approval" ? run : null;
@@ -103,11 +104,10 @@ export function ConversationPane({
   const isStuck = active && run.status === "error" && !isDisconnected(run);
   /** The text is an answer or a comment, or else a message that may have to wait. */
   const isFree = question
-    ? !question.interactionPending
+    ? !question.interactionPending && problem?.kind !== "questionChanged"
     : approval
       ? review.pending !== null && !review.submitting
       : queue.queued === null && !isStuck;
-  const problem = useConversationProblem(navigation);
 
   const sendFailed = run.status === "error" && run.run === null && run.error.operation === "start-run";
   const messages = useMemo(
@@ -320,7 +320,7 @@ export function ConversationPane({
                 <AgentQuestion
                   request={question.request}
                   pendingText={pendingText}
-                  disabled={sending || (question.interactionPending ?? false)}
+                  disabled={sending || !isFree}
                   onAnswer={(answer) => void onSend(answer)}
                 />
               )}

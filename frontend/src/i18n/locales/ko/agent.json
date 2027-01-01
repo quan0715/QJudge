@@ -201,6 +201,7 @@
     "replaced": "다른 기기에서 대화를 새로 시작했습니다",
     "disconnected": "연결이 끊어졌습니다",
     "notSent": "메시지를 보내지 못했습니다",
+    "questionChanged": "질문이 변경되었습니다. 새로고침하여 확인해 주세요.",
     "notAnswered": "답변을 보내지 못했습니다",
     "notStopped": "중지하지 못했습니다",
     "runFailed": "처리를 완료하지 못했습니다",
