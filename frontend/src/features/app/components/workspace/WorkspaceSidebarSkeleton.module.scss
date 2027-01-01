@@ -28,12 +28,19 @@
   padding: 2px 2px 4px;
 }
 
-.coverTop {
-  @include arrange.row(8px, $justify: space-between);
+.sidebar[data-variant="classroom"] {
+  gap: var(--qj-space-2);
+
+  .cover,
+  .navRow,
+  .toolRow {
+    padding: 0 var(--qj-space-3);
+  }
 }
 
-.mark {
-  border-radius: var(--qj-radius-md);
+.coverTop {
+  @include arrange.row(var(--qj-space-3));
+  height: var(--qj-space-7);
 }
 
 .cta {

@@ -71,9 +71,9 @@ export function TeacherWorkspaceFrame({ children }: { children: ReactNode }) {
 }
 
 /** The QJudge @Edu logo at the start of every teacher bar, linking back to the classrooms. */
-export function TeacherBrand() {
+export function TeacherBrand({ placement }: { placement?: "sidebar" | "drawer" }) {
   // Both variants are rendered and the page theme picks one, so the mark always matches the bar.
-  return <ToolbarBrand to="/classrooms" label="QJudge @Edu">
+  return <ToolbarBrand to="/classrooms" label="QJudge @Edu" className={placement && styles[placement]}>
     <img className={styles.logo} data-variant="light" src="/brand/qjudge-edu-logo-light.svg" alt="" />
     <img className={styles.logo} data-variant="dark" src="/brand/qjudge-edu-logo-dark.svg" alt="" />
   </ToolbarBrand>;
@@ -124,9 +124,7 @@ export function TeacherClassroomSwitcher({
   compact = false,
   side = "bottom",
   align = "start",
-  triggerLabel,
   onCreateStart,
-  hideLeading = false,
   className,
 }: {
   classroomId?: string;
@@ -138,9 +136,7 @@ export function TeacherClassroomSwitcher({
   compact?: boolean;
   side?: "top" | "right" | "bottom" | "left";
   align?: "start" | "end";
-  triggerLabel?: string;
   onCreateStart?: () => void;
-  hideLeading?: boolean;
   className?: string;
 }) {
   const { t } = useTranslation("classroom");
@@ -159,10 +155,10 @@ export function TeacherClassroomSwitcher({
       : null,
   );
   const mark = (item: Pick<Classroom, "id" | "name" | "icon">) =>
-    <EntityMark name={item.name} icon={item.icon} size="sm" teacher={teacher} />;
-  const currentMark = classroomId ? (
-    <EntityMark name={current?.name ?? ""} icon={current?.icon} size="sm" teacher={teacher} />
-  ) : undefined;
+    <span aria-hidden="true">
+      <EntityMark name={item.name} icon={item.icon} size="sm" teacher={teacher} />
+    </span>;
+  const currentMark = current ? mark(current) : undefined;
   const choices: Array<{ id: string; label: string; current?: boolean; testId?: string; leading?: ReactNode; action?: boolean }> = classrooms.map((item) => ({
     id: item.id,
     label: item.name,
@@ -178,13 +174,13 @@ export function TeacherClassroomSwitcher({
       { id: "banks", label: t("switcher.questionBanks"), current: currentSection === "banks", leading: <Notebook size={16} />, action: true },
     );
   }
-  if (!choices.length) return <span className={className}>{triggerLabel ?? fallbackLabel ?? t("landing.title")}</span>;
+  if (!choices.length) return <span className={className}>{fallbackLabel ?? t("landing.title")}</span>;
   return (
-    <Switcher variant="subtle" triggerTestId="classroom-switcher-trigger" className={className} label={triggerLabel ?? current?.name ?? fallbackLabel ?? t("landing.title")} items={choices}
+    <Switcher variant="subtle" triggerTestId="classroom-switcher-trigger" className={className} label={current?.name ?? fallbackLabel ?? t("landing.title")} items={choices}
       side={side}
       align={align}
       icon={compact ? currentMark : undefined}
-      leading={compact || hideLeading ? undefined : currentMark}
+      leading={compact ? undefined : currentMark}
       onSelect={(id) => {
         if (id === "create") {
           onCreateStart?.();

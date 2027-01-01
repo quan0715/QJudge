@@ -54,7 +54,9 @@ vi.mock("../components/AnnouncementSection", () => ({
 }));
 vi.mock("../components/AnnouncementModal", () => ({ AnnouncementModal: () => null }));
 vi.mock("../components/AnnouncementViewModal", () => ({ AnnouncementViewModal: () => null }));
-vi.mock("@/features/classroom/components/CreateContestModal", () => ({ default: () => null }));
+vi.mock("@/features/classroom/components/CreateContestModal", () => ({
+  default: ({ classroomId }: { classroomId: string }) => <div role="dialog">{classroomId}</div>,
+}));
 vi.mock("@/features/app/components/MainLayout", () => ({
   default: ({ children }: { children: React.ReactNode }) => <div data-testid="student-layout">{children}</div>,
 }));
@@ -147,6 +149,52 @@ describe("ClassroomDetailScreen", () => {
     expect(screen.getByRole("link", { name: "成員" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1, name: "資料結構" })).toBeInTheDocument();
     expect(screen.queryByTestId("student-layout")).toBeNull();
+  });
+
+  it.each(["expanded", "rail", "mobile"])("keeps a single working create action on the exams page (%s)", async (mode) => {
+    const original = window.matchMedia;
+    vi.mocked(window.localStorage.getItem).mockReturnValue("false");
+    if (mode === "mobile") {
+      window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+        media: query, matches: query.includes("672px"), addEventListener: vi.fn(), removeEventListener: vi.fn(),
+      }));
+    }
+    try {
+      mocks.getClassroom.mockResolvedValue(detail());
+      renderScreen();
+      await screen.findByTestId("classroom-create-contest-btn");
+      if (mode === "rail") {
+        fireEvent.click(screen.getByRole("button", { name: "收合側欄" }));
+        expect(screen.getByRole("button", { name: "展開側欄" })).toBeVisible();
+      }
+      if (mode === "expanded") expect(screen.getByRole("heading", { name: "考試", level: 2 })).toBeVisible();
+      const action = screen.getByRole("button", { name: "建立考試" });
+      expect(action.closest("header")).toBeInTheDocument();
+      if (mode === "mobile") {
+        fireEvent.click(screen.getByRole("button", { name: "開啟選單" }));
+        expect(screen.getByRole("link", { name: "考試" })).toBeInTheDocument();
+        expect(screen.getAllByTestId("classroom-create-contest-btn")).toHaveLength(1);
+        fireEvent.click(screen.getByRole("link", { name: "考試" }));
+        expect(screen.queryByRole("link", { name: "考試" })).toBeNull();
+      }
+      fireEvent.click(action);
+      expect(screen.getByRole("dialog")).toHaveTextContent("c1");
+    } finally {
+      window.matchMedia = original;
+      vi.mocked(window.localStorage.getItem).mockReset();
+    }
+  });
+
+  it("replaces exam creation with the announcement action and hides both on members", async () => {
+    mocks.getClassroom.mockResolvedValue(detail());
+    renderScreen();
+    fireEvent.click(await screen.findByRole("link", { name: "公告" }));
+    expect(await screen.findByTestId("classroom-create-announcement-btn")).toBeInTheDocument();
+    expect(screen.queryByTestId("classroom-create-contest-btn")).toBeNull();
+    fireEvent.click(screen.getByRole("link", { name: "成員" }));
+    expect(await screen.findByRole("button", { name: "addMembers" })).toBeInTheDocument();
+    expect(screen.queryByTestId("classroom-create-announcement-btn")).toBeNull();
+    expect(screen.queryByTestId("classroom-create-contest-btn")).toBeNull();
   });
 
   it("student lands on student exams panel and loads my-results once", async () => {

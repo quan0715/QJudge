@@ -219,7 +219,7 @@ function Workspace({ contest, classroomId, section }: { contest: ContestDetail; 
           previewPath={previewPath} project={seating ? undefined : project} onRehearse={rehearse} requestStep={requestStep}
           view={subView} goTo={(path) => void goTo(path)} onExport={() => setExportOpen(true)} onSearch={openSearch} />}
         sidebarLabel={t("examWorkspace.overview.entries")}
-        sidebarBrand={<TeacherBrand />}
+        sidebarBrand={<TeacherBrand placement="sidebar" />}
         // Grading folds before its list loads into the second level, so the sidebar does not jump.
         compactSidebar={gradeWorkbench || proctorLive || seating}
         mobileDrawer={

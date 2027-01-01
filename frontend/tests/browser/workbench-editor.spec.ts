@@ -210,6 +210,32 @@ test("opens the existing coding content, test-case and language controls inside 
   await page.screenshot({ path: testInfo.outputPath("workbench-coding.png") });
 });
 
+test("classroom navigation keeps long titles and actions on the grid", async ({ page, isMobile }) => {
+  await page.addInitScript(() => localStorage.setItem("edu_sidebar_collapsed", "false"));
+  if (isMobile) await page.setViewportSize({ width: 390, height: 740 });
+  await page.goto("/tests/browser/fixtures/workbench-editor.html?classroom");
+  const create = page.getByTestId("classroom-create-contest-btn");
+  await expect(create).toBeInViewport({ ratio: 1 });
+  if (isMobile) await page.getByRole("button", { name: "開啟選單" }).click();
+  const trigger = page.getByTestId("classroom-switcher-trigger");
+  await expect(trigger).toHaveAccessibleName("資料結構與演算法設計實習課程（跨系合班授課）");
+  const sidebar = page.getByRole("navigation").filter({ has: trigger });
+  await expect(sidebar.getByTestId("classroom-create-contest-btn")).toHaveCount(0);
+  await expect(sidebar.getByTestId("classroom-settings-gear")).toBeInViewport();
+  const exam = sidebar.getByRole("link", { name: "考試", exact: true });
+  await expect(exam).toHaveAttribute("aria-current", "page");
+  const left = async (element: typeof sidebar) => element.evaluate(node => node.getBoundingClientRect().left);
+  const edge = await left(sidebar);
+  expect(await left(sidebar.locator("img:visible").first()) - edge).toBeCloseTo(24, 0);
+  expect(await left(trigger.getByText(/資料結構/)) - edge).toBeCloseTo(56, 0);
+  expect(await left(exam.getByText("考試")) - edge).toBeCloseTo(56, 0);
+  expect(await sidebar.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
+  if (isMobile) await page.keyboard.press("Escape");
+  else await page.getByRole("button", { name: "收合側欄" }).click();
+  await create.click();
+  await expect(page.getByLabel("合成操作")).toHaveText("建立考試");
+});
+
 test("exports from the toolbar and opens the student flow from the exam sidebar", async ({ page }, testInfo) => {
   await page.goto("/tests/browser/fixtures/workbench-editor.html?edit_item=q1");
   await expect(page.getByRole("main", { name: "題目編輯" })).toBeVisible();
@@ -268,6 +294,10 @@ test("mobile editor switches drawer levels and saves before selecting another qu
   await expect(list.getByRole("button", { name: /拖曳排序/ }).first()).toBeVisible();
   await page.getByRole("tab", { name: "考試步驟" }).tap();
   await expect(list).toBeHidden();
+  await page.getByRole("button", { name: "展開成績子項目" }).tap();
+  await expect(page.getByRole("link", { name: "成績表", exact: true })).toBeVisible();
+  await expect(menu).toHaveAttribute("aria-expanded", "true");
+  await page.getByRole("button", { name: "展開準備子項目" }).tap();
   await page.getByRole("link", { name: "題目編輯", exact: true }).tap();
   await expect(list).toBeVisible();
   await list.locator('[data-row-key="q2"] button[data-navigation]').tap();

@@ -4,20 +4,31 @@
   scrollbar-width: thin;
 }
 
+.page {
+  /* Retain the classroom's 1000px reading width inside the large grid gutters. */
+  --pt-grid-max: calc(1000px + 2 * var(--qj-space-6));
+  flex: none;
+}
+
 .content {
-  width: min(1000px, calc(100% - 64px));
-  margin: 32px auto;
+  margin-block: var(--qj-space-6);
+
+  > header[data-variant="classroom"] {
+    width: 100%;
+    margin: 0 0 var(--qj-space-5);
+  }
 }
 
 .sectionBar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  min-height: 36px;
-  margin-bottom: 24px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--qj-border);
+  flex-wrap: wrap;
+  gap: var(--qj-space-4);
+  min-height: var(--qj-bar);
+  margin-bottom: var(--qj-space-5);
+  padding-bottom: var(--qj-space-4);
+  box-shadow: inset 0 -1px var(--qj-border);
 }
 
 .sectionTitle {
@@ -31,8 +42,7 @@
 
 @media (max-width: 672px) {
   .content {
-    width: calc(100% - 32px);
-    margin: 20px auto;
-    padding-bottom: 84px;
+    margin-block: var(--qj-space-5);
+    padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
   }
 }

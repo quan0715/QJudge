@@ -17,15 +17,12 @@ export function WorkspaceSidebarSkeleton({ variant }: { variant: "classroom" | "
             <SkeletonLine size="xs" width={64} />
           </>
         ) : (
-          <>
-            <div className={styles.coverTop}>
-              <SkeletonBlock width={32} height={32} className={styles.mark} />
-              <SkeletonLine size="xs" width={68} />
-            </div>
-            <SkeletonLine size="lg" width="84%" />
-          </>
+          <div className={styles.coverTop}>
+            <SkeletonBlock width={20} height={20} />
+            <SkeletonLine size="sm" width="64%" />
+          </div>
         )}
-        <SkeletonBlock width="100%" height={44} className={styles.cta} />
+        {exam && <SkeletonBlock width="100%" height={44} className={styles.cta} />}
       </div>
 
       <div className={styles.navigation}>

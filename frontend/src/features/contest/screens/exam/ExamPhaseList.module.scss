@@ -1,0 +1,157 @@
+@use "../../../../styles/focus";
+@use "./exam-nav";
+
+.phases,
+.views {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.phases {
+  --edge: var(--qj-space-3);
+  --slot: 20px;
+  --gap: var(--qj-space-3);
+  flex: none;
+  min-width: 0;
+  margin-inline: var(--edge);
+
+  &[data-drawer] {
+    --edge: var(--qj-space-5);
+  }
+}
+
+.phase {
+  box-shadow: inset 0 1px var(--qj-border);
+}
+
+.line {
+  display: flex;
+  align-items: center;
+}
+
+.row,
+.toggle,
+.view {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: var(--qj-bar);
+  gap: var(--gap);
+  background: transparent;
+  color: var(--qj-text-secondary);
+  font: 400 14px/1.5 var(--qj-font);
+  text-decoration: none;
+
+  &:hover,
+  &:focus-visible {
+    background: color-mix(in srgb, var(--qj-text) 3%, transparent);
+    color: var(--qj-text);
+  }
+
+  &[aria-current] {
+    color: var(--qj-text);
+    font-weight: 600;
+  }
+
+  @include focus.ring(-2px);
+}
+
+.row {
+  flex: 1;
+  min-height: var(--qj-space-7);
+  font-size: 16px;
+}
+
+.marker {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  justify-content: center;
+  width: var(--slot);
+
+  &[data-status-tone]::after {
+    content: "";
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--qj-status);
+  }
+}
+
+.toggle {
+  flex: none;
+  justify-content: center;
+  width: var(--qj-bar);
+  margin-inline-end: -10px;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+
+  &[aria-expanded="true"] svg {
+    transform: rotate(90deg);
+  }
+}
+
+@include exam-nav.label-and-signal;
+
+.phases .signal {
+  min-width: 0;
+  max-width: 55%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  text-align: end;
+}
+
+.viewsFold {
+  display: grid;
+  grid-template-rows: 0fr;
+
+  .phase[data-open] & {
+    grid-template-rows: 1fr;
+  }
+}
+
+.views {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.view {
+  padding-inline: calc(var(--slot) + var(--gap) + var(--qj-space-4)) 2px;
+}
+
+.phases[data-collapsed] {
+  margin-inline: 0;
+
+  .phase {
+    box-shadow: none;
+  }
+
+  .row,
+  .view {
+    justify-content: center;
+    width: var(--qj-bar);
+    min-height: var(--qj-bar);
+    padding: 0;
+  }
+
+  .row[aria-current="page"],
+  .view[aria-current="page"] {
+    box-shadow: inset 2px 0 var(--qj-text);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .viewsFold {
+    transition: grid-template-rows 180ms ease;
+  }
+
+  .toggle svg {
+    transition: transform 150ms ease;
+  }
+}

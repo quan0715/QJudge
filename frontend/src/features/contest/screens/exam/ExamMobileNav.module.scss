@@ -1,4 +1,3 @@
-@use "../../../../styles/focus";
 @use "../../../../styles/arrange";
 @use "./exam-nav";
 @use "../../../../styles/workspace-nav" as nav;
@@ -34,11 +33,6 @@
   overflow-y: auto;
 }
 
-.cover {
-  @include arrange.stack(10px);
-  padding: 18px 16px 16px;
-}
-
 @include exam-nav.cover-links($mobile: true);
 
 .examTitle {
@@ -51,47 +45,11 @@
   overflow-wrap: anywhere;
 }
 
-@include exam-nav.quick-action($mobile: true);
+@include exam-nav.quick-action;
 
-@include nav.drawer-list;
-
-.row {
-  @include nav.drawer-row($exam-step: true);
-}
-
-@include exam-nav.label-and-signal;
-
-.views {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0 0 6px;
-  list-style: none;
-}
-
-.view {
-  @include arrange.row(8px);
-  box-sizing: border-box;
-  height: 36px;
-  padding: 0 2px 0 30px;
-  color: var(--qj-text-muted);
-  font-family: "IBM Plex Sans", var(--qj-font);
-  font-size: 14px;
-  font-weight: 300;
-  letter-spacing: -0.01em;
-  text-decoration: none;
-
-  &:hover,
-  &:active {
-    color: var(--qj-text);
-  }
-
-  &[aria-current="page"] {
-    color: var(--qj-text);
-    font-weight: 500;
-  }
-
-  @include focus.ring(-2px);
+.label {
+  min-width: 0;
+  @include arrange.truncate;
 }
 
 .goArrow {
@@ -99,18 +57,19 @@
   margin-inline-start: auto;
   color: var(--qj-text-muted);
 
-  .row:hover &,
-  .row:active &,
-  .view:hover &,
-  .view:active &,
   .toolRow:hover &,
   .toolRow:active & {
     color: var(--qj-text);
   }
 }
 
-@include nav.drawer-tools;
+.tools {
+  flex: none;
+  margin: auto var(--qj-space-5) var(--qj-space-4);
+  border-top: 1px solid var(--qj-border);
+}
 
 .toolRow {
   @include nav.drawer-tool;
+  @include exam-nav.tool-alignment;
 }

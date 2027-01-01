@@ -1,33 +1,26 @@
 # Preparing an Exam
 
-Once your classroom and student roster are set up, you can prepare the first exam (e.g. `Midterm Exam 1`). In this phase, create the exam in draft status to organize questions, scoring, and rubrics; schedule time windows and official publishing after your teaching team has reviewed the contents.
-
-In QJudge, the interface uses the term "Contest" as a unified entry point for both Coding Tests and written exams. In this guide, we demonstrate a standard classroom evaluation, so we select a written exam.
+Once the roster is ready, create a draft exam, choose the time window and prepare the questions and scoring. Publish the exam after your teaching team reviews it.
 
 ## Selecting Exam Type
 
-Navigate to **Contest List** in your classroom (e.g. `Operating Systems 2026`) and click **Create Contest**.
+Check the classroom name, for example `Operating Systems 2026`. To switch sections, select the course name at the top of the sidebar and choose the correct section. On a phone, open the menu first.
 
-![Selecting written exam when creating a contest](/docs/images/admin-getting-started/exam-type.png)
+1. Open **Exams** in the classroom menu, then select **Create exam** on the Exams page.
+2. Under **Exam type**, select **Written exam** and choose **Next**. For automatically judged code submissions, choose **Coding contest** instead. You can’t change the type after creating the exam.
+3. Review **Timing**, select **Next** and enter `Midterm Exam 1` under **Exam details**.
+4. Select **Create** to save the draft and open the exam workspace. Students cannot start a draft.
 
-*Figure: Coding Tests focus on program submissions and automated judges; Written Exams support true/false, multiple-choice, short-answer, and essay questions. The type dictates question formatting and should be chosen carefully.*
-
-Select **Written Exam**, click **Next**, and enter `Midterm Exam 1`. The exam is created in draft mode, so students cannot take the exam immediately.
+Use the arrow next to a phase in the exam sidebar to see its pages without leaving your work. Select the phase name to open its overview, or select a page to go there directly.
 
 ## Setting Exam Policies
 
-The final step of the creation wizard presents three policy options:
-
-![Advanced settings for the exam](/docs/images/admin-getting-started/exam-settings.png)
-
-*Figure: Example showing Exam Mode enabled, with Rejoin and QR Check-in disabled. Adjust these according to your proctoring requirements.*
+Before publishing, verify the scheduled times and review the settings for your class.
 
 - **Exam Mode**: Recommended for formal evaluations requiring pre-exam system checks, proctoring feeds, and incident logging. Can be left disabled for casual practice quizzes.
 - **Allow Rejoining**: Allows students to re-enter if they accidentally close or leave the exam tab. Useful in unstable network environments, provided clear rejoin policies are communicated.
 - **Attendance** requires check-in before answering. With student self check-in, use the QR Code icon to show or hide the code alongside the exam title and countdown. Students can review the rules on their own exam page. All projections for one exam share a QR code and a six-digit code that change every five minutes. Students use the same code to check out after submission. Once verified, they have ten minutes to confirm and upload their photos.
 - With **Proctor confirmation**, students need no phone or photo. Select a student from the roster or seating chart, or scan the exam card on their computer. Verify their identity and confirm check-in or check-out. The scanner returns to the camera automatically. Proctors can also use these options during self check-in.
-
-Click **Create**, and QJudge will navigate to the teacher management dashboard. Start and end times remain blank initially, indicating the exam has not been scheduled yet; you can configure them later under **Settings** > **Basic Info**. Always use your local time zone and actual exam schedule.
 
 ## Adding Questions
 

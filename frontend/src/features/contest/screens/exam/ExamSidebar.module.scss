@@ -3,33 +3,20 @@
 @use "./exam-nav";
 @use "../../../../styles/workspace-nav" as nav;
 
-$fold-duration: 240ms;
-/* The shell's sidebar padding: lists bleed through it so hover fills and hairlines meet the sidebar's edges. */
-$edge: 12px;
-$fold-ease: cubic-bezier(0.2, 0, 0.38, 0.9);
-
 .sidebar {
   display: flex;
-  flex: 1;
+  flex: 1 0 auto;
   flex-direction: column;
-  gap: var(--qj-space-4);
+  gap: var(--qj-space-2);
   min-width: 0;
-  min-height: 0;
   color: var(--qj-text);
   font-size: 14px;
-}
-
-/* Exam Dossier Cover */
-.cover {
-  @include arrange.stack(10px);
-  min-width: 0;
-  padding: 2px 2px 4px;
 }
 
 @include exam-nav.cover-links;
 
 .title {
-  margin: 2px 0;
+  margin: 0;
   font-family: "IBM Plex Sans", var(--qj-font);
   font-size: 26px;
   font-weight: 300;
@@ -50,7 +37,7 @@ $fold-ease: cubic-bezier(0.2, 0, 0.38, 0.9);
   @include arrange.inline-row($justify: center);
   width: 40px;
   height: 40px;
-  border-radius: var(--qj-radius-sm);
+  border-radius: 0;
   color: var(--qj-text-muted);
   text-decoration: none;
   transition: background-color 150ms, color 150ms;
@@ -65,120 +52,19 @@ $fold-ease: cubic-bezier(0.2, 0, 0.38, 0.9);
 
 @include nav.sidebar-arrow;
 
-/* Editorial Hairline Index Navigation */
-.phases {
-  @include arrange.stack(0);
-  margin: 0 (-$edge);
-  padding: 0;
-  border-top: 1px solid var(--qj-border);
-  list-style: none;
-}
-
-.phase {
-  position: relative;
-  border-bottom: 1px solid var(--qj-border);
-}
-
-.row {
-  @include nav.sidebar-row($edge + 2px, $radius: 0, $exam-step: true);
-}
-
-@include exam-nav.label-and-signal;
-
-/* A phase's own views fold under its name and slide open when it is the open phase, pushing the rest down. */
-.viewsFold {
-  display: grid;
-  grid-template-rows: 0fr;
-  opacity: 0;
-  transition:
-    grid-template-rows $fold-duration $fold-ease,
-    opacity $fold-duration $fold-ease;
-
-  .phase[data-open] & {
-    grid-template-rows: 1fr;
-    opacity: 1;
-  }
-}
-
-.views {
-  @include arrange.stack(0);
-  min-height: 0;
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
-  list-style: none;
-
-  .phase[data-open] & {
-    padding-bottom: 6px;
-  }
-}
-
-.view {
-  @include arrange.row(8px);
-  box-sizing: border-box;
-  height: 36px;
-  padding: 0 ($edge + 2px) 0 ($edge + 30px);
-  border-radius: 0;
-  color: var(--qj-text-muted);
-  font-family: "IBM Plex Sans", var(--qj-font);
-  font-size: 14px;
-  font-weight: 300;
-  letter-spacing: -0.01em;
-  text-decoration: none;
-  transition: background-color 150ms, color 150ms;
-
-  &:hover {
-    background: color-mix(in srgb, var(--qj-text) 3%, transparent);
-    color: var(--qj-text);
-  }
-
-  &:hover .hoverArrow,
-  &:focus-visible .hoverArrow {
-    opacity: 1;
-    transform: translate(0, 0);
-  }
-
-  @include focus.ring(-2px);
-
-  &[aria-current="page"] {
-    background: transparent;
-    color: var(--qj-text);
-    font-weight: 500;
-  }
-}
-
-/* The phase's icon; the phase the exam is in gets a dot at its corner, open or collapsed. */
-.marker {
-  position: relative;
-  display: inline-flex;
-  flex: none;
-
-  .phase[data-state="now"] &::after {
-    content: "";
-    position: absolute;
-    top: -3px;
-    right: -5px;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--qj-status);
-  }
-}
-
-/* Editorial Hairline Workspace Tools & Account Footer */
 .tools {
   @include arrange.stack(0);
-  margin: auto (-$edge) 0;
-  padding-top: 0;
+  flex: none;
+  margin: auto var(--qj-space-3) 0;
   border-top: 1px solid var(--qj-border);
 }
 
 .toolRow {
-  @include nav.sidebar-tool($edge + 2px);
+  @include nav.sidebar-tool(0);
+  @include exam-nav.tool-alignment;
 }
 
 .shortcut {
-  flex: none;
   color: var(--qj-text-secondary);
   font: inherit;
   font-size: 12px;
@@ -186,143 +72,31 @@ $fold-ease: cubic-bezier(0.2, 0, 0.38, 0.9);
 
 @include nav.sidebar-account(var(--qj-space-3));
 
-/* Collapsed to a rail: every item keeps a 40px icon, centred, named on hover. */
+.sidebar:not([data-collapsed]) button.account {
+  @include nav.account-grid;
+}
+
 .sidebar[data-collapsed] {
   align-items: center;
-  gap: var(--qj-space-4);
 
-  .phases,
   .tools {
-    align-items: center;
-    gap: 4px;
-    width: 100%;
     margin-inline: 0;
-    border-top: 0;
+    padding-top: var(--qj-space-2);
   }
 
-  .tools {
-    padding-top: var(--qj-space-3);
-    border-top: 1px solid var(--qj-border);
-  }
-
-  .row,
-  .toolRow {
+  .toolRow,
+  button.iconSwitch {
+    display: flex;
     justify-content: center;
-    width: 40px;
-    height: 40px;
+    width: var(--qj-bar);
+    height: var(--qj-bar);
     padding: 0;
-    border-bottom: 0;
-    border-radius: var(--qj-radius-sm);
-
-    &:hover {
-      background: var(--qj-surface-hover);
-    }
+    border-radius: 0;
   }
-
-  /*
-   * The open phase and its own views share one group in two tones: the group one step off the canvas
-   * and a capsule on the open page, sliding between the pages as the teacher moves.
-   */
-  .phase {
-    --group: var(--qj-surface-selected);
-    --capsule: var(--qj-surface);
-
-    position: relative;
-    @include arrange.stack($align: center);
-    box-sizing: border-box;
-    width: 40px;
-    border-bottom: 0;
-    border-radius: var(--qj-radius-md);
-    background: transparent;
-    transition:
-      background-color $fold-duration $fold-ease,
-      padding $fold-duration $fold-ease;
-
-    :global([data-theme="dark"]) & {
-      --group: var(--qj-surface);
-      --capsule: var(--qj-surface-selected);
-    }
-
-    .row {
-      transition:
-        width $fold-duration $fold-ease,
-        height $fold-duration $fold-ease,
-        background-color 150ms;
-    }
-  }
-
-  .phase[data-open] {
-    padding: 4px;
-    background: var(--group);
-
-    .row {
-      width: 32px;
-      height: 32px;
-    }
-
-    .row,
-    .view {
-      position: relative;
-      z-index: 1;
-    }
-
-    .row,
-    .row:hover,
-    .row[aria-current],
-    .view,
-    .view:hover,
-    .view[aria-current="page"] {
-      background: transparent;
-    }
-  }
-
-  .views {
-    align-items: center;
-    gap: 2px;
-
-    .phase[data-open] & {
-      padding-bottom: 0;
-    }
-
-    > li:first-child {
-      margin-top: 2px;
-    }
-  }
-
-  .view {
-    justify-content: center;
-    width: 32px;
-    height: 32px;
-    padding: 0;
-    border-radius: var(--qj-radius-sm);
-  }
-}
-
-.sidebar button.iconSwitch {
-  width: 40px;
-  height: 40px;
-  border-radius: var(--qj-radius-sm);
-}
-
-/* Each page is 32px with 2px between, so the capsule moves 34px a step. */
-.capsule {
-  position: absolute;
-  top: 4px;
-  left: 4px;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--qj-radius-sm);
-  background: var(--capsule);
-  transform: translateY(calc(var(--capsule-index, 0) * 34px));
-  transition: transform $fold-duration $fold-ease;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .capsule,
-  .viewsFold,
-  .hoverArrow,
-  .sidebar[data-collapsed] .phase,
-  .sidebar[data-collapsed] .phase .row {
+  .hoverArrow {
     transition: none;
   }
 }

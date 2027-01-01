@@ -1117,6 +1117,8 @@
       "examProgress": "考試進度",
       "events": "異常事件",
       "resultsTable": "成績表",
+      "expandGroup": "展開{{name}}子項目",
+      "collapseGroup": "收合{{name}}子項目",
       "backToClassroom": "返回教室",
       "quickAction": {
         "compose": "編輯題目",

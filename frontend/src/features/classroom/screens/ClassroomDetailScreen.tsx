@@ -29,6 +29,7 @@ import {
   getClassroomPanels,
   type ClassroomAdminPanelId,
 } from "@/features/classroom/domain/classroomPanels";
+import { ClassroomContent } from "../components/ClassroomContent";
 import { ClassroomSidebar } from "../components/ClassroomSidebar";
 import { ClassroomTopBar, ClassroomMobileNav } from "../components/ClassroomTopBar";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
@@ -77,13 +78,13 @@ function StudentClassroomBody({
   const { t } = useTranslation("classroom");
   const { narrow } = useAppShellDrawer();
   const { collapsed } = useAppShellSidebar();
-  const sidebarHasCover = !narrow && !collapsed;
+  const showSectionTitle = !narrow && !collapsed;
   const tabKey = activePanel === "announcements" || activePanel === "members" ? activePanel : "exams";
   const tabTitle = t("classroomPage.tabs." + tabKey, STUDENT_TAB_FALLBACKS[tabKey]);
 
   return (
-    <>
-      {!sidebarHasCover && (
+    <ClassroomContent>
+      {!showSectionTitle && (
         <PageHeader
           variant="classroom"
           leading={<EntityMark name={classroom.name} icon={classroom.icon} size="lg" />}
@@ -91,28 +92,26 @@ function StudentClassroomBody({
           meta={narrow ? undefined : classroom.description || undefined}
         />
       )}
-      <div className={teacherStyles.content}>
-        {sidebarHasCover && (
-          <div className={teacherStyles.sectionBar}>
-            <h2 className={teacherStyles.sectionTitle}>{tabTitle}</h2>
-          </div>
-        )}
-        {activePanel === "exams" && (
-          <StudentExamsPanel
-            classroom={classroom}
-            myResults={myResults}
-            nowMs={nowMs}
-            hideDescription
-            hideAnnouncementsRail={sidebarHasCover}
-            onEnterExam={onEnterExam}
-            onViewAllAnnouncements={onViewAllAnnouncements}
-            onViewAnnouncement={onViewAnnouncement}
-          />
-        )}
-        {activePanel === "announcements" && announcements}
-        {activePanel === "members" && <MembersPanel classroom={classroom} hideHeader />}
-      </div>
-    </>
+      {showSectionTitle && (
+        <div className={teacherStyles.sectionBar}>
+          <h2 className={teacherStyles.sectionTitle}>{tabTitle}</h2>
+        </div>
+      )}
+      {activePanel === "exams" && (
+        <StudentExamsPanel
+          classroom={classroom}
+          myResults={myResults}
+          nowMs={nowMs}
+          hideDescription
+          hideAnnouncementsRail={showSectionTitle}
+          onEnterExam={onEnterExam}
+          onViewAllAnnouncements={onViewAllAnnouncements}
+          onViewAnnouncement={onViewAnnouncement}
+        />
+      )}
+      {activePanel === "announcements" && announcements}
+      {activePanel === "members" && <MembersPanel classroom={classroom} hideHeader />}
+    </ClassroomContent>
   );
 }
 
@@ -398,7 +397,7 @@ const ClassroomDetailView = ({ classroomId }: { classroomId?: string }) => {
               />
             }
             sidebarLabel={t("classroomPage.navigation", "教室導覽")}
-            sidebarBrand={<TeacherBrand />}
+            sidebarBrand={<TeacherBrand placement="sidebar" />}
             topBar={<ClassroomTopBar />}
             mobileDrawer={<ClassroomMobileNav classroom={classroom} active={activePanel} isPrivileged={false} />}
           >

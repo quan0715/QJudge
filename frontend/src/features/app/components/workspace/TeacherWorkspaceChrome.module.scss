@@ -28,3 +28,12 @@
     }
   }
 }
+
+// AppShell already insets its sidebar header by 6px. The mobile drawer starts flush.
+a.sidebar {
+  padding-inline-start: calc(var(--qj-space-5) - 6px);
+}
+
+a.drawer {
+  padding-inline-start: var(--qj-space-5);
+}

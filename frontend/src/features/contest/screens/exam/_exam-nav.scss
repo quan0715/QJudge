@@ -2,95 +2,87 @@
 @use "../../../../styles/arrange";
 
 @mixin cover-links($mobile: false) {
-  .backLink {
-    display: inline-flex;
+  .cover {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) fit-content(48%);
     align-items: center;
-    align-self: flex-start;
-    gap: 6px;
-    max-width: 100%;
+    flex: none;
+    gap: var(--qj-space-2);
     min-width: 0;
-    color: var(--qj-text-muted);
-    font-size: 12px;
-    font-weight: 500;
-    line-height: 18px;
-    text-decoration: none;
-    @if not $mobile {
-      transition: color 150ms;
-    }
-
+    margin-inline: var(--qj-space-3);
     @if $mobile {
-      &:hover,
-      &:active {
-        color: var(--qj-text);
-      }
-    } @else {
-      &:hover {
-        color: var(--qj-text);
-      }
+      margin-inline: var(--qj-space-5);
     }
 
-    @include focus.ring(2px);
-
-    > svg {
-      flex: none;
-    }
-
-    > span {
-      @include arrange.truncate;
+    > [data-kind] {
+      grid-area: 1 / 2;
+      overflow-wrap: anywhere;
     }
   }
 
-  .titleBlock {
-    @include arrange.stack(6px);
+  .backLink,
+  .quickAction {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr);
+    gap: var(--qj-space-3);
+    align-items: center;
+    min-width: 0;
+    min-height: var(--qj-bar);
+    color: var(--qj-text-secondary);
+    font-size: 12px;
+    font-weight: 500;
+    text-decoration: none;
+
+    > svg {
+      grid-area: 1 / 1;
+      justify-self: center;
+    }
+
+    > span {
+      grid-area: 1 / 2;
+      @include arrange.truncate;
+    }
+
+    &:hover > span {
+      text-decoration: underline;
+      text-underline-offset: var(--qj-space-1);
+    }
+
+    @include focus.ring(-2px);
+  }
+
+  .titleBlock,
+  .quickAction {
+    grid-column: 1 / -1;
     min-width: 0;
   }
 }
 
-@mixin quick-action($mobile: false) {
+@mixin quick-action {
   .quickAction {
-    @include arrange.row(8px, $justify: space-between);
-    box-sizing: border-box;
-    width: 100%;
-    height: 44px;
-    margin-top: 4px;
-    padding: 0 14px;
-    border: 1px solid var(--qj-border-strong);
-    border-radius: 0;
-    background: var(--qj-surface);
+    min-height: var(--qj-space-7);
+    padding: 0;
+    border: 0;
+    background: transparent;
     color: var(--qj-text);
-    font: inherit;
-    font-size: 14px;
-    font-weight: 500;
-    letter-spacing: 0.01em;
+    font: 500 14px/1.5 var(--qj-font);
+    text-align: start;
     cursor: pointer;
-    @if not $mobile {
-      transition: background-color 150ms, color 150ms, border-color 150ms;
-    }
+  }
+}
 
-    @if $mobile {
-      &:active,
-      &:hover {
-        background: var(--qj-text);
-        color: var(--qj-surface);
-        border-color: var(--qj-text);
-      }
-    } @else {
-      &:hover {
-        background: var(--qj-text);
-        color: var(--qj-surface);
-        border-color: var(--qj-text);
-      }
-    }
+@mixin tool-alignment {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  padding-inline: 0;
+  border: 0;
+  color: var(--qj-text-secondary);
+  font-weight: 400;
+  letter-spacing: normal;
 
-    @include focus.ring(2px);
-
-    > span {
-      @include arrange.truncate;
-    }
-
-    > svg {
-      flex: none;
-    }
+  > :first-child {
+    justify-self: center;
+    margin-inline: 0;
   }
 }
 
