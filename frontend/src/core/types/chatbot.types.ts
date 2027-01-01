@@ -110,7 +110,7 @@ export interface ChatRun {
   kind: "chat" | "resume";
   modelId: string;
   lastEventSeq: number;
-  /** Set while awaiting approval; unlike lastEventSeq it is never a replay cursor. */
+  /** Identifies the displayed approval or question, independently of the replay cursor. */
   pauseSequence?: number;
   approvalPayload?: {
     action_requests?: ApprovalActionRequest[];

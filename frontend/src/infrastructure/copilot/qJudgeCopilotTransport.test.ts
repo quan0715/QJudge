@@ -338,6 +338,7 @@ describe("chatbotCopilotMapper", () => {
       mapChatRunToCopilot({
         ...legacyRun,
         status: "awaiting_user_answer",
+        pauseSequence: 19,
         questionPayload: {
           question: "Which rubric should I use?",
           input_type: "text",
@@ -347,6 +348,7 @@ describe("chatbotCopilotMapper", () => {
     ).toMatchObject({
       status: "awaiting-answer",
       questionRequest: {
+        pauseSequence: 19,
         question: "Which rubric should I use?",
         input: "text",
         options: [],
@@ -1040,7 +1042,7 @@ describe("createQJudgeCopilotTransport", () => {
 
     expect(events).toMatchObject([
       { type: "run-notice", sequence: 1, resumeSequence: 21 },
-      { type: "awaiting-answer", sequence: 2, resumeSequence: 21 },
+      { type: "awaiting-answer", sequence: 2, resumeSequence: 21, request: { pauseSequence: 21 } },
       { type: "text-delta", sequence: 3, resumeSequence: 22 },
     ]);
   });

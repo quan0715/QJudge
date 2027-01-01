@@ -303,14 +303,15 @@ describe("a pause in between", () => {
     const submitRunAnswer = vi.fn(async () => agentRun("running", { kind: "resume" }));
     const { fake, startRun } = await renderRunning({ base: { submitRunAnswer } });
     await queue("下一件事");
-    act(() => fake.stream.callbacks?.onAwaitingUserAnswer?.({ question: "哪一份？", inputType: "text" }, 4));
+    const pauseSequence = 4;
+    act(() => fake.stream.callbacks?.onAwaitingUserAnswer?.({ question: "哪一份？", inputType: "text" }, pauseSequence));
     await screen.findByText("哪一份？");
     await quiet();
     expect(submitRunAnswer).not.toHaveBeenCalled();
     expect(said()).toEqual(["檢查期中考", "下一件事"]);
 
     await say("期中考");
-    await waitFor(() => expect(submitRunAnswer).toHaveBeenCalledExactlyOnceWith("run-1", "期中考"));
+    await waitFor(() => expect(submitRunAnswer).toHaveBeenCalledExactlyOnceWith("run-1", "期中考", pauseSequence));
     await waitFor(() => expect(screen.queryByText("哪一份？")).not.toBeInTheDocument());
     expect(takeBack()).toBeInTheDocument();
     expect(startRun).not.toHaveBeenCalled();

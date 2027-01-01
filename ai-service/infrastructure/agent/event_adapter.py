@@ -99,6 +99,7 @@ class AwaitingApproval:
     thread_id: str
     action_requests: list[dict]   # [{"name": tool_name, "args": {...}}]
     review_configs: list[dict]    # [{"action_name": ..., "allowed_decisions": [...]}]
+    interrupt_id: str | None = None
 
 
 @dataclass(slots=True)
@@ -108,6 +109,7 @@ class AwaitingUserAnswer:
     question: str
     options: list[str]
     input_type: str   # "text" or "choice"
+    interrupt_id: str | None = None
 
 
 InternalEvent = Union[

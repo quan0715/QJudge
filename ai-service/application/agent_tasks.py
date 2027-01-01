@@ -225,13 +225,15 @@ class AgentTaskService:
         return await self._enqueue(uow, session, instruction, "start"), True
 
     @staticmethod
-    async def _enqueue(uow, session, instruction, key, *, brief=True):
+    async def _enqueue(uow, session, instruction, key, *, brief=True, retry_failed=False):
         from application.agent_policy import model_for
 
         meta = session.context["agent_task"]
         model_id = await asyncio.to_thread(model_for, meta["kind"])
         run = await uow.runs.create_queued(session.id, model_id, key)
         metadata = {RUN_TASK_MANIFEST: snapshot_task_manifest(session.context)}
+        if retry_failed:
+            metadata["retry_failed_task"] = True
         if brief:
             metadata["delegated_brief"] = True
         if meta["page_context"]:
@@ -256,6 +258,8 @@ class AgentTaskService:
             prompt = next(m for m in pair if m.role == "user" and m.run_id == latest.run_id)
             await check_budget(uow.session, principal)
             brief = prompt.ordinal == 1 or prompt.metadata.get("delegated_brief", False)
-            task = await self._enqueue(uow, session, prompt.content, key, brief=brief)
+            task = await self._enqueue(
+                uow, session, prompt.content, key, brief=brief, retry_failed=latest.status is RunStatus.FAILED,
+            )
         await self._dispatch(task, lease.value, current_trace())
         return task

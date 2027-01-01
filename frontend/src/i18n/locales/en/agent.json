@@ -201,6 +201,7 @@
     "replaced": "The conversation was restarted on another device",
     "disconnected": "Connection lost",
     "notSent": "The message was not sent",
+    "questionChanged": "This question has changed. Reload to see the latest one.",
     "notAnswered": "The answer was not sent",
     "notStopped": "Could not stop",
     "runFailed": "The assistant could not finish",
@@ -233,7 +234,10 @@
     }
   },
   "tasks": {
-    "details": "Details",
+    "activity": "Activity",
+    "attention": "Needs your attention",
+    "ongoing": "In progress",
+    "finished": "Completed",
     "readMore": "Read full reply",
     "answer": "Reply to this question",
     "tasks": "Tasks",
@@ -254,10 +258,6 @@
     "waiting": "For review ({{number}})",
     "working": "Working on {{number}}",
     "close": "Close",
-    "react": "React to Xiaomi",
-    "emoji0": "Like",
-    "emoji1": "Love",
-    "emoji2": "Smile",
     "kinds": {
       "generate": "Write questions",
       "revise": "Revise questions",

@@ -53,16 +53,79 @@ function open(path = "/agent") {
   return client;
 }
 
+async function openTasks() {
+  const t = i18n.getFixedT("zh-TW", "agent");
+  fireEvent.keyDown(await screen.findByRole("button", { name: t("menu") }), { key: "Enter" });
+  fireEvent.click(await screen.findByRole("menuitem", { name: t("tasks.tasks") }));
+}
+
+function setViewportWidth(width: number) {
+  const matchMedia = window.matchMedia;
+  vi.stubGlobal("matchMedia", (query: string) => {
+    const media = matchMedia(query);
+    const bounds = /^\((min|max)-width:\s*(\d+)px\)$/.exec(query);
+    if (!bounds) return media;
+    const limit = Number(bounds[2]);
+    return { ...media, matches: bounds[1] === "min" ? width >= limit : width <= limit };
+  });
+}
+
+it.each([390, 899])("opens tasks from Xiaomi in a dialog at %ipx and preserves the draft on close", async (width) => {
+  setViewportWidth(width);
+  const t = i18n.getFixedT("zh-TW", "agent");
+  const draft = "幫我保留原文\n再翻譯第二題";
+  open();
+  await screen.findByText("主對話");
+  fireEvent.change(input(), { target: { value: draft } });
+  fireEvent.click(screen.getByRole("button", { name: t("tasks.tasks") }));
+  const dialog = await screen.findByRole("dialog", { name: t("tasks.tasks") });
+  expect(await within(dialog).findByRole("button", { name: task.title })).toBeVisible();
+  fireEvent.click(within(dialog).getByRole("button", { name: t("tasks.close") }));
+  await waitFor(() => expect(dialog).not.toBeInTheDocument());
+  expect(screen.getByText("主對話")).toBeVisible();
+  expect(input()).toHaveValue(draft);
+});
+
+it("keeps chat editable while switching between tasks and preferences in the desktop sidebar", async () => {
+  setViewportWidth(900);
+  const t = i18n.getFixedT("zh-TW", "agent");
+  const draft = "檢查配分";
+  const revision = draft + "，保留原題";
+  open();
+  await screen.findByText("主對話");
+  fireEvent.change(input(), { target: { value: draft } });
+  fireEvent.click(screen.getByRole("button", { name: t("tasks.tasks") }));
+  expect(screen.getByText(t("here"))).toBeVisible();
+  const tasks = within(await screen.findByRole("complementary", { name: t("tasks.tasks") }));
+  expect(await tasks.findByRole("button", { name: task.title })).toBeVisible();
+  expect(tasks.getByRole("radio", { name: t("tasks.activity") })).toBeChecked();
+  fireEvent.click(tasks.getByRole("radio", { name: t("tasks.preferences") }));
+  const settings = within(await screen.findByRole("complementary", { name: t("tasks.preferences") }));
+  expect(await settings.findByRole("textbox")).toHaveValue(prefs.instructions);
+  expect(settings.getByRole("radio", { name: t("tasks.preferences") })).toBeChecked();
+  expect(input()).toHaveValue(draft);
+  expect(input()).toBeEnabled();
+  fireEvent.change(input(), { target: { value: revision } });
+  fireEvent.click(settings.getByRole("radio", { name: t("tasks.activity") }));
+  const activity = within(await screen.findByRole("complementary", { name: t("tasks.tasks") }));
+  expect(await activity.findByRole("button", { name: task.title })).toBeVisible();
+  expect(input()).toHaveValue(revision);
+  fireEvent.click(activity.getByRole("button", { name: t("tasks.close") }));
+  await waitFor(() => expect(screen.queryByRole("complementary", { name: t("tasks.tasks") })).toBeNull());
+  expect(screen.getByText("主對話")).toBeVisible();
+  expect(input()).toHaveValue(revision);
+});
+
 it("announces a review beside Xiaomi while the teacher is typing and leaves Send available", async () => {
   vi.mocked(api.list).mockResolvedValue([{ ...task, status: "running" }]);
   const client = open();
-  await screen.findByRole("button", { name: /正在幫你做 1 件事/ });
+  await screen.findByText(i18n.t("agent:tasks.working", { number: 1 }));
   fireEvent.change(input(), { target: { value: "謝謝" } });
   await act(async () => {
     client.setQueryData(["xiaomi", "7", "tasks"], [{ ...task, status: "awaiting_approval" }]);
   });
   expect(await screen.findByText("翻譯 · 等你審核")).toBeVisible();
-  expect(screen.getByRole("button", { name: /1 件等你確認/ })).toBeVisible();
+  expect(screen.getByText("翻譯 · 等你審核").closest('[role="status"]')).not.toBeNull();
   expect(screen.queryByRole("button", { name: "查看" })).toBeNull();
   expect(input()).toHaveValue("謝謝");
   expect(screen.getByRole("button", { name: "送出" })).toBeEnabled();
@@ -77,7 +140,7 @@ it("reopens task detail with a separate message cursor and restores the unsent p
   open();
   await screen.findByText("主對話");
   fireEvent.change(input(), { target: { value: "沒送出的話" } });
-  fireEvent.click(await screen.findByRole("button", { name: "小米的任務" }));
+  await openTasks();
   fireEvent.click(await screen.findByRole("button", { name: task.title }));
   expect(await screen.findByText("任務內容")).toBeVisible();
   expect(get).toHaveBeenCalledWith("/api/v1/ai/agent-session/tasks/" + task.session_id + "/", expect.anything());
@@ -97,7 +160,7 @@ it("reopens task detail with a separate message cursor and restores the unsent p
   fireEvent.click(screen.getByRole("button", { name: "回到小米" }));
   expect(await screen.findByText("主對話")).toBeVisible();
   expect(input()).toHaveValue("沒送出的話");
-  fireEvent.click(screen.getByRole("button", { name: "小米的任務" }));
+  await openTasks();
   fireEvent.click(await screen.findByRole("button", { name: task.title }));
   await screen.findByText("任務內容");
   expect(input()).toHaveValue("任務草稿");
@@ -161,7 +224,8 @@ it("only restarts the current main conversation after an explicit, single confir
   await act(async () => release());
   expect(await screen.findByRole("heading", { name: t("welcome") })).toBeVisible();
   expect(screen.queryByRole("dialog")).toBeNull();
-  expect(screen.getByRole("button", { name: t("tasks.tasks") })).toBeVisible();
+  await openTasks();
+  expect(await screen.findByRole("button", { name: task.title })).toBeVisible();
   expect(cancel).not.toHaveBeenCalled();
   expect(save).not.toHaveBeenCalled();
 });
@@ -211,7 +275,7 @@ it("requires confirmation to cancel a running task, then allows a retry", async 
   const retry = vi.spyOn(api, "retry").mockResolvedValue(task);
   open();
   await screen.findByText("主對話");
-  fireEvent.click(await screen.findByRole("button", { name: /正在幫你做 1 件事/ }));
+  await openTasks();
   const dialog = within(await screen.findByRole("dialog"));
   fireEvent.click(await dialog.findByRole("button", { name: "停止任務" }));
   expect(cancel).not.toHaveBeenCalled();
@@ -248,7 +312,7 @@ it("reopens a paused task on a fresh device and keeps a teacher's review edit wh
   fireEvent.change(await score(), { target: { value: "8" } });
   fireEvent.click(screen.getByRole("button", { name: "回到小米" }));
   await screen.findByText("主對話");
-  fireEvent.click(screen.getByRole("button", { name: /1 件等你確認/ }));
+  await openTasks();
   fireEvent.click(await screen.findByRole("button", { name: assigned.title }));
   await screen.findByRole("region", { name: "決定這項修改" });
   expect(await score()).toHaveValue(8);
@@ -258,7 +322,7 @@ it("reopens a paused task on a fresh device and keeps a teacher's review edit wh
 it("shows how to recover when the task authorization expired", async () => {
   vi.mocked(api.list).mockResolvedValue([{ ...task, status: "failed", error_code: "MCP_AUTH_FAILED" }]);
   open();
-  fireEvent.click(await screen.findByRole("button", { name: "小米的任務" }));
+  await openTasks();
   const tasks = within(await screen.findByRole("dialog"));
   expect(await tasks.findByText(/授權已過期/)).toBeVisible();
   expect(tasks.getByRole("button", { name: "再試一次" })).toBeEnabled();
@@ -282,6 +346,53 @@ it("restores completed answers inline, keeps them through incremental polls and 
   await act(async () => { await client.refetchQueries({ queryKey }); });
   await waitFor(() => expect(screen.queryByText("recursion")).toBeNull());
   expect(input()).toHaveValue("在主對話繼續寫");
+});
+
+it("retries a failed task from chat without losing the draft or creating duplicate work", async () => {
+  const failed: AgentTask = { ...task, status: "failed", parent_session_id: SESSION_ID };
+  const next: AgentTask = { ...failed, status: "queued", run_id: "next" };
+  vi.mocked(api.list).mockResolvedValue([failed]);
+  let resume!: () => void;
+  const gate = new Promise<void>((resolve) => { resume = resolve; });
+  const retry = vi.spyOn(api, "retry").mockRejectedValueOnce(new Error("lost response"))
+    .mockImplementation(async () => {
+      await gate;
+      vi.mocked(api.list).mockResolvedValue([{ ...next, status: "completed", result_text: "A stack" }]);
+      return next;
+    });
+  const t = i18n.getFixedT("zh-TW", "agent");
+  open();
+  const button = await screen.findByRole("button", { name: t("tasks.retry") });
+  fireEvent.change(input(), { target: { value: "接著出題" } });
+  fireEvent.click(button);
+  expect(await screen.findByRole("alert")).toBeVisible();
+  fireEvent.click(button);
+  fireEvent.click(button);
+  expect(button).toBeDisabled();
+  expect(retry).toHaveBeenCalledTimes(2);
+  expect(retry.mock.calls[0]).toEqual([failed.session_id, expect.any(String)]);
+  expect(retry.mock.calls[1]).toEqual(retry.mock.calls[0]);
+  await act(async () => resume());
+  expect(await screen.findByText("A stack")).toBeVisible();
+  expect(input()).toHaveValue("接著出題");
+  expect(screen.getByText("主對話")).toBeVisible();
+});
+
+it("presents consecutive questions from the same run with independent answers", async () => {
+  const waiting: AgentTask = {
+    ...task, parent_session_id: SESSION_ID, status: "awaiting_user_answer",
+    pending_question: { question: "保留程式碼？", input_type: "choice", options: ["保留", "移除"], pause_sequence: 3 },
+  };
+  vi.mocked(api.list).mockResolvedValueOnce([waiting]).mockResolvedValueOnce([{
+    ...waiting, pending_question: { question: "保留原文？", input_type: "choice", options: ["保留", "移除"], pause_sequence: 8 },
+  }]).mockResolvedValue([{ ...task, parent_session_id: SESSION_ID, result_text: "A queue" }]);
+  const answer = vi.spyOn(api, "answer").mockResolvedValue();
+  open();
+  fireEvent.click(await screen.findByRole("button", { name: "保留" }));
+  await screen.findByText("保留原文？");
+  fireEvent.click(screen.getByRole("button", { name: "移除" }));
+  expect(await screen.findByText("A queue")).toBeVisible();
+  expect(answer.mock.calls).toEqual([[task.run_id, "保留", 3], [task.run_id, "移除", 8]]);
 });
 
 it("answers a background choice once without interrupting the main draft", async () => {

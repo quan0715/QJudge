@@ -353,7 +353,10 @@ export function useCopilotRunCommands(
                   code: "unsupported-capability", operation, recoverable: false,
                 } satisfies CopilotError);
               }
-              run = await transport.submitAnswer(awaiting.run.id, input.answer);
+              const pause = awaiting.request.pauseSequence;
+              run = pause === undefined
+                ? await transport.submitAnswer(awaiting.run.id, input.answer)
+                : await transport.submitAnswer(awaiting.run.id, input.answer, pause);
             }
             const resumedRun = retainLatestResumeSequence(run, awaiting.run);
             if (!isCurrent()) return;

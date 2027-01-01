@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { ArrowUpRight, Screen, Search } from "@popcornt/ui";
 import { ArrowLeft, Download, Education } from "@/shared/ui/kit/TeacherIcons";
 import type { ContestDetail } from "@/core/entities/contest.entity";
+import { AgentWorkspaceLink } from "@/features/app/components/workspace/AgentWorkspaceLink";
 import { AiAssistantNavButton } from "@/features/app/components/workspace/AiAssistantNavButton";
 import { SidebarAccount } from "@/features/app/components/workspace/SidebarAccount";
 import { useAppShellSidebar } from "@/shared/ui/kit";
@@ -255,6 +256,11 @@ export function ExamSidebar({ classroomId, contest, step, appeals, now, previewP
             </>
           )}
         </a>
+        <AgentWorkspaceLink classroomId={classroomId} examId={contest.id} goTo={goTo} row={{
+          className: styles.toolRow,
+          compact: collapsed,
+          trailing: <ArrowUpRight size={14} className={styles.hoverArrow} aria-hidden="true" />,
+        }} />
         <AiAssistantNavButton
           row={{
             className: styles.toolRow,

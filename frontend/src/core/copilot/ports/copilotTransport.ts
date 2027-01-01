@@ -55,7 +55,7 @@ export interface CopilotTransport {
     runId: string,
     submission: CopilotApprovalSubmission,
   ): Promise<CopilotRun>;
-  submitAnswer?(runId: string, answer: string): Promise<CopilotRun>;
+  submitAnswer?(runId: string, answer: string, pauseSequence?: number): Promise<CopilotRun>;
 
   uploadAttachment?(
     sessionId: string,

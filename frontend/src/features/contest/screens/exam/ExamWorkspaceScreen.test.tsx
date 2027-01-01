@@ -81,6 +81,11 @@ vi.mock("@/infrastructure/api/repositories/classroom.repository", () => ({
   getClassroom: async () => ({ id: "c", name: "班級", contests: [{ contestId: "e", contestName: "期末考" }] }),
 }));
 vi.mock("@/shared/contexts/PageContext", () => ({ usePublishPageContext: () => {} }));
+const teacher = vi.hoisted(() => ({ id: 7, role: "teacher" }));
+vi.mock("@/features/auth/contexts/AuthContext", () => ({ useAuth: () => ({ user: teacher }) }));
+vi.mock("@/features/app/contexts/WorkspaceContext", () => ({
+  useWorkspace: () => ({ right: { isAllowed: true, isDisabled: false } }),
+}));
 const appealState = vi.hoisted(() => ({ appeals: [] as Array<{ id: number; status: string; waiting_for: string }>, refreshKeys: [] as number[] }));
 vi.mock("@/features/contest/hooks/useGradeAppeals", () => ({
   useGradeAppeals: (_contestId: string, enabled: boolean, refreshKey = 0) => {
@@ -93,8 +98,9 @@ function Location() {
   const navigate = useNavigate();
   return <><output data-testid="location">{pathname}{search}</output><button onClick={() => navigate(-1)}>Browser back</button></>;
 }
-function start(path: string) {
+function start(path: string, { agentAllowed = false } = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  client.setQueryData(["agent-access", teacher.id], { allowed: agentAllowed });
   const tree = () => (
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[path]}>
@@ -103,6 +109,7 @@ function start(path: string) {
           <Route path="/classrooms/:classroomId/contest/:contestId/admin/:step?" element={<ExamWorkspaceScreen />} />
           <Route path="/classrooms/:classroomId/contest/:contestId/admin/students/:studentId?" element={<ExamWorkspaceScreen section="students" />} />
           <Route path="/classrooms/:classroomId/contest/:contestId" element={<p>Exam home</p>} />
+          <Route path="/agent" element={<p>Agent workspace</p>} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>
@@ -557,6 +564,34 @@ it("keeps the teacher on the step and says so in a toast when leaving fails to s
   await waitFor(() => expect(leave.showToast).toHaveBeenCalledWith(expect.objectContaining({ kind: "error", title: "無法儲存變更" })));
   expect(screen.getByTestId("location").textContent).toBe(root + "/compose");
   expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("opens Xiaomi from the exam sidebar only after the editor saves, retaining the classroom and exam", async () => {
+  let finishSave!: () => void;
+  const saving = new Promise<void>((resolve) => { finishSave = resolve; });
+  const failure = new Error("無法儲存變更");
+  const flush = vi.fn<() => Promise<void>>().mockRejectedValueOnce(failure).mockReturnValueOnce(saving);
+  leave.flush = flush;
+  start(root + "/compose", { agentAllowed: true });
+  const editor = await screen.findByLabelText("Question editor");
+  const sidebar = within(await screen.findByRole("navigation", { name: "考試入口" }));
+  const link = await sidebar.findByRole("link", { name: "小米工作台" });
+  const destination = "/agent?workbench=exam&classroom=c&exam=" + contest.id;
+  expect(link).toHaveAttribute("href", destination);
+
+  fireEvent.click(link);
+  await waitFor(() => expect(leave.showToast).toHaveBeenCalledWith(expect.objectContaining({
+    kind: "error", title: failure.message,
+  })));
+  expect(screen.getByTestId("location").textContent).toBe(root + "/compose");
+  expect(editor).toBeVisible();
+
+  fireEvent.click(link);
+  await waitFor(() => expect(flush).toHaveBeenCalledTimes(2));
+  expect(screen.getByTestId("location").textContent).toBe(root + "/compose");
+  finishSave();
+  expect(await screen.findByText("Agent workspace")).toBeVisible();
+  expect(screen.getByTestId("location").textContent).toBe(destination);
 });
 
 it("keeps the seating entries under preparation and proctoring only when enabled", async () => {

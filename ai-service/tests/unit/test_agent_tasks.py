@@ -318,6 +318,7 @@ async def test_owner_and_retry_guard(setup):
     s.tasks[sid] = replace(task, status=RunStatus.FAILED)
     retry = await s.service.retry(s.owner, sid, token="t", request_id="r")
     assert retry.session_id == sid and retry.run_id != task.run_id
+    assert s.messages[sid][0].metadata['retry_failed_task'] is True
     assert await s.service.retry(s.owner, sid, token="t", request_id="r") == retry
     assert s.dispatcher.dispatch.await_count == 2
 

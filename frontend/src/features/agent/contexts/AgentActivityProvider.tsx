@@ -99,19 +99,23 @@ function Activity({ owner, children }: { owner: string; children: ReactNode }) {
     await queryClient.cancelQueries({ queryKey: prefKey });
     queryClient.setQueryData(prefKey, saved);
   };
-  const retried = (task: AgentTask) => {
-    queryClient.setQueryData(taskKey, (old?: AgentTask[]) => [
-      task, ...(old ?? []).filter((item) => item.session_id !== task.session_id),
-    ]);
+  const retry = async (failed: AgentTask) => {
+    // One successor per failed attempt, including across devices and lost responses.
+    const task = await api.retry(failed.session_id, failed.run_id);
+    await queryClient.cancelQueries({ queryKey: taskKey });
+    queryClient.setQueryData(taskKey, (old?: AgentTask[]) => old?.map((item) =>
+      item.run_id === failed.run_id ? task : item,
+    ));
     void inbox.refetch();
   };
 
   return (
     <AgentActivityContext.Provider value={{
       tasks, preferences: settings.data, currentId,
-      notice: notice?.session_id === currentId ? undefined : notice,
+      notice: notice && notice.session_id !== currentId &&
+        tasks.some((task) => task.run_id === notice.run_id && task.status === notice.status) ? notice : undefined,
       tasksError: inbox.isError, preferencesError: settings.isError, loading: inbox.isLoading,
-      panel, display, visit, refresh, save, retried,
+      panel, display, visit, refresh, save, retry,
     }}>
       {children}
     </AgentActivityContext.Provider>
