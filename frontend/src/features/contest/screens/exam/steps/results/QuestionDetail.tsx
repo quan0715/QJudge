@@ -12,14 +12,25 @@ import styles from "./QuestionDetail.module.scss";
 const DASH = "—";
 
 function Breakdown({ question }: { question: ResultsQuestion }) {
+  const { t } = useTranslation("contest");
   if (question.answerGroups) return <ShortAnswerGroups groups={question.answerGroups} />;
   const total = question.respondents ?? question.distribution.reduce((sum, row) => sum + row.count, 0);
   return (
     <div className={styles.distribution}>
       {question.distribution.map((row) => {
         const share = total ? row.count / total : 0;
-        return <Meter key={row.label} wide label={row.correct ? row.label + " ✓" : row.label} ratio={share}
-          emphasis={row.correct} pending={row.pending} tone={row.correct ? "success" : row.tone} value={Math.round(share * 100) + "%"} />;
+        return (
+          <Meter
+            key={row.label}
+            wide
+            label={row.correct ? row.label + " ✓" : row.label}
+            aria-label={row.correct ? `${row.label} · ${t("statistics.correctAnswer")}` : undefined}
+            ratio={share}
+            emphasis={row.correct}
+            tone={row.correct ? "success" : row.tone}
+            value={Math.round(share * 100) + "%"}
+          />
+        );
       })}
     </div>
   );

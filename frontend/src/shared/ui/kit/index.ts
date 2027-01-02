@@ -28,7 +28,10 @@ export { Tabs, TabList, type TabsProps, type TabItem } from "./Tabs";
 export { AppShell, AppShellMenuButton, AppShellSecondary, AppShellSidePanel } from "./AppShell";
 export { useAppShellSecondaryDocked } from "@popcornt/ui";
 export { useAppShellDrawer } from "@popcornt/ui";
-export { useAppShellSidebar } from "@popcornt/ui";
+export {
+  useAppShellSidebar, SidebarGroup, SidebarItem, SidebarSkeleton, UiProvider,
+  type SidebarItemProps, type UiLinkProps,
+} from "@popcornt/ui";
 export { ListRow } from "./ListRow";
 export { TextLink, type TextLinkProps } from "./TextLink";
 export { Disclosure } from "./Disclosure";
@@ -55,6 +58,7 @@ export {
   ArrowRight,
   ArrowUpRight,
   CalendarIcon,
+  Checkmark,
   CheckmarkFilled,
   ChevronLeft,
   ChevronRight,

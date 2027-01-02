@@ -39,6 +39,9 @@ export function ExamClock({ contest, variant }: Props) {
 
   useInterval(() => setNow(Date.now()), ticking ? 1000 : null);
 
+  // The proctor board keeps the final time window. The navigation no longer needs a timer.
+  if (state.kind === "ended" && variant !== "board") return null;
+
   const time = (ms: number) =>
     ms > DAY_MS ? formatExamDuration(Math.ceil(ms / 60_000), t) : formatCountdown(ms);
   const line =

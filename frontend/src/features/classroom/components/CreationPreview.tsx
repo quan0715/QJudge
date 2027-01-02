@@ -174,6 +174,7 @@ export function CreationCard({
     <div ref={card} className={styles.card}>
       <PageHeader
         variant="classroom"
+        flush
         leading={type ? (
           <span role="img" aria-label={exam(type === "coding" ? "createModal.typeCoding" : "createModal.typeExam")}>
             <ExamFormatIcon type={type} size={32} />

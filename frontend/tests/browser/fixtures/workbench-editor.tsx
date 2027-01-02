@@ -15,6 +15,7 @@ import { ContestAdminProvider } from "@/features/contest/contexts/ContestAdminPr
 import type { ContestDetail } from "@/core/entities/contest.entity";
 import { SettingsDialogProvider } from "@/features/auth/contexts/SettingsDialogProvider";
 import { QJudgeCopilotProvider } from "@/features/chatbot/contexts/QJudgeCopilotProvider";
+import { TeacherClassroomScreen } from "@/features/classroom/screens/TeacherClassroomScreen";
 import ExamWorkspaceScreen from "@/features/contest/screens/exam/ExamWorkspaceScreen";
 import { AppShell } from "@/shared/ui/kit";
 import { ExamMobileNav, ExamTopBar } from "@/features/contest/screens/exam/ExamTopBar";
@@ -34,6 +35,23 @@ const contest = { id: "fixtures", name: "合成考卷", status: grading ? "publi
 const context = { contest, refreshContest: async () => {} } as ContestContextType;
 const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
+const classroom = (
+  <TeacherClassroomScreen
+    classroom={{
+      id: "class", name: "資料結構與演算法設計實習課程（跨系合班授課）", description: "", icon: "code",
+      currentUserRole: "owner", ownerUsername: "fixture-teacher", memberCount: 0, members: [],
+      contests: [], announcements: [], inviteCode: null, inviteCodeEnabled: false,
+      isArchived: false, coverUrl: "", createdAt: "", updatedAt: "",
+    }}
+    activePanel="exams"
+    nowMs={Date.now()}
+    announcements={null}
+    onCreate={() => { document.getElementById("fixture-action")!.textContent = "建立考試"; }}
+    onRefresh={async () => {}}
+    onArchive={async () => {}}
+  />
+);
+
 const editor = (
   <ContestWorkbenchScreen contestId={contest.id} contest={contest} workspaceMode={grading ? "grade" : "edit"} />
 );
@@ -43,7 +61,7 @@ const topBar = (
 );
 const workbench = (
   <ContestAdminProvider autoLoad={grading}>
-    {params.has("shell") ? (
+    {params.has("classroom") ? classroom : params.has("shell") ? (
       <AppShell
         sidebar={<span>考試步驟</span>}
         topBar={topBar}

@@ -1271,6 +1271,8 @@
       "settings": "試験の設定",
       "submissions": "提出一覧",
       "gradeWorkbench": "採点ワークベンチ",
+      "expandGroup": "{{name}}のサブメニューを開く",
+      "collapseGroup": "{{name}}のサブメニューを閉じる",
       "backToClassroom": "クラスルームに戻る",
       "quickAction": {
         "compose": "問題を編集",

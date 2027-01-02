@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { DateTimePicker, DateTimeRangePicker } from "@/shared/ui/kit";
 
@@ -11,7 +11,7 @@ function typeTime(name: string, value: string, key = "Enter") {
   fireEvent.keyDown(field, { key });
 }
 
-it("edits a single local time without an exam or an end date", () => {
+it("edits a single local time without an exam or an end date", async () => {
   const change = vi.fn();
   render(<DateTimePicker {...calendar} label="公布" value="2026-12-14T14:30" onChange={change} />);
   typeTime("公布", "0705", "Escape");
@@ -23,7 +23,7 @@ it("edits a single local time without an exam or an end date", () => {
   fireEvent.click(date);
   fireEvent.click(within(screen.getByRole("grid")).getByRole("button", { name: /12月15日/ }));
   expect(change).toHaveBeenLastCalledWith("2026-12-15T14:30");
-  expect(date).toHaveFocus();
+  await waitFor(() => expect(date).toHaveFocus());
 });
 
 it("applies the default time when the first date is chosen", () => {
@@ -63,4 +63,44 @@ it("keeps a valid cutoff and rejects a non-positive interval", () => {
   expect(change).not.toHaveBeenCalled();
   typeTime("從", "1500");
   expect(change).toHaveBeenCalledWith("2026-12-14T15:00", "2026-12-14T16:00");
+});
+
+it("keeps localized date and time labels, limits and errors when the value changes", () => {
+  const props = {
+    ...calendar, label: "公布", dateLabel: "公布日期", timeLabel: "公布時間", onChange: vi.fn(),
+    minDay: "2027-01-02", maxDay: "2027-01-03",
+  };
+  const { rerender } = render(<DateTimePicker {...props} value="2027-01-01T09:00" error="太早" />);
+  expect(screen.getByRole("alert")).toHaveTextContent("太早");
+  rerender(<DateTimePicker {...props} value="2027-01-02T12:00" readOnly />);
+  expect(screen.queryByRole("alert")).toBeNull();
+  const time = screen.getByRole("combobox", { name: "公布時間" });
+  expect(time).toHaveValue("12:00");
+  expect(time).toHaveAttribute("readonly");
+  const date = screen.getByRole("button", { name: /^公布日期/ });
+  fireEvent.click(date);
+  expect(screen.queryByRole("grid")).toBeNull();
+  rerender(<DateTimePicker {...props} value="2027-01-02T12:00" />);
+  fireEvent.click(date);
+  expect(screen.getByRole("button", { name: /1月1日/ })).toBeDisabled();
+  expect(screen.getByRole("button", { name: /1月3日/ })).toBeEnabled();
+  expect(screen.getByRole("button", { name: /1月4日/ })).toBeDisabled();
+  expect(props.onChange).not.toHaveBeenCalled();
+});
+
+it("shortens a multi-day window without recreating a whole week if the old cutoff would precede the start", () => {
+  const onChange = vi.fn();
+  render(
+    <DateTimeRangePicker
+      {...labels}
+      preserve="end"
+      defaultDuration={7 * 24 * 60}
+      start="2027-01-02T14:00"
+      end="2027-01-09T09:00"
+      onChange={onChange}
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: /^到/ }));
+  fireEvent.click(within(screen.getByRole("grid")).getByRole("button", { name: /1月2日/ }));
+  expect(onChange).toHaveBeenCalledWith("2027-01-02T14:00", "2027-01-02T15:00");
 });

@@ -1,5 +1,5 @@
 import React from "react";
-import { Tag } from "@/shared/ui/kit";
+import styles from "./AcrBadge.module.scss";
 import { useTranslation } from "react-i18next";
 
 export interface AcrBadgeProps {
@@ -38,7 +38,12 @@ export const AcrBadge: React.FC<AcrBadgeProps> = ({
     </svg>
   );
 
-  return <Tag className={className} title={display} icon={ring}>{display}</Tag>;
+  return (
+    <span className={[styles.rate, className].filter(Boolean).join(" ")} title={display}>
+      {ring}
+      <span>{display}</span>
+    </span>
+  );
 };
 
 export default AcrBadge;

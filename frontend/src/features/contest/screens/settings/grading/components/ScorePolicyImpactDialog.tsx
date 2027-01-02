@@ -83,7 +83,7 @@ export default function ScorePolicyImpactDialog({
                   return (
                     <Meter
                       key={range}
-                      className={styles.meter}
+                      wide
                       label={range}
                       value={count}
                       aria-label={`${title} ${range} · ${value}`}

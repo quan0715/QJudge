@@ -1,62 +1,50 @@
 @use "../../../../styles/arrange";
+@use "../../../../styles/workspace-nav" as nav;
+
+.heading {
+  @include nav.context-heading;
+  @include arrange.row(var(--qj-space-3));
+}
 
 .sidebar {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: var(--qj-space-4);
+  gap: var(--qj-space-2);
   min-width: 0;
   min-height: 0;
+  padding-inline: var(--qj-space-3);
+}
 
-  &[data-variant="exam"] {
-    .cover {
-      gap: 10px;
-    }
+.rail {
+  @include arrange.stack(var(--qj-space-3), $align: center);
+  flex: 1;
+  padding-block-start: var(--qj-space-3);
 
-    .cta {
-      margin-top: 4px;
-    }
-
-    .account {
-      margin-top: calc(var(--qj-space-3) * -1);
-    }
+  > :last-child {
+    margin-block-start: auto;
   }
 }
 
 .cover {
-  @include arrange.stack(14px);
-  padding: 2px 2px 4px;
+  @include arrange.stack(var(--qj-space-2));
 }
 
-.coverTop {
-  @include arrange.row(8px, $justify: space-between);
+.navigation {
+  margin-inline: calc(-1 * var(--qj-space-3));
 }
 
-.mark {
-  border-radius: var(--qj-radius-md);
-}
-
-.cta {
-  border-radius: 0;
-}
-
-.navigation,
 .tools {
   display: flex;
   flex-direction: column;
-  border-top: 1px solid var(--qj-border);
-}
-
-.tools {
   margin-top: auto;
+  border-top: 1px solid var(--qj-border);
 }
 
 .navRow,
 .toolRow {
-  @include arrange.row(12px);
+  @include arrange.row(var(--qj-space-3));
   height: 48px;
-  padding: 0 2px;
-  border-bottom: 1px solid var(--qj-border);
 }
 
 .toolRow {

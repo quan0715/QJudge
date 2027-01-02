@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorFilled, WarningAltFilled } from "@popcornt/ui";
 import { isPresetLength } from "./examLengths";
@@ -21,6 +21,8 @@ type ScheduleEditorProps = {
   checkPast?: boolean;
   /** Saves both ends at once, so the window never passes through a broken state. */
   onWindow(start: string, end: string): void;
+  /** Keep confirmation unavailable until the time field has resolved a blur. */
+  onTimePendingChange?(pending: boolean): void;
 };
 
 const DEFAULT_LENGTH = 90;
@@ -29,7 +31,7 @@ export const FLEXIBLE_WINDOW_MINUTES = 7 * DAY;
 
 /** Picks the exam window as a teacher plans it: the start date and time from lists, then a length in one click, or a custom end. */
 export function ScheduleEditor({
-  individual, startInput, endInput, invalid, personalMinutes, checkPast, onWindow,
+  individual, startInput, endInput, invalid, personalMinutes, checkPast, onWindow, onTimePendingChange,
 }: ScheduleEditorProps) {
   const { t, i18n } = useTranslation("contest");
   const path = (key: string, fallback: string, options?: Record<string, unknown>) => t("examWorkspace.prepare.path." + key, fallback, options);
@@ -39,7 +41,19 @@ export function ScheduleEditor({
   const [custom, setCustom] = useState(() => saved !== null && !isPresetLength(length));
 
   const duration = useExamDuration();
+  const pending = useRef<{ preset?: number } | null>(null);
+  const applyPreset = (start: string, minutes: number) => {
+    const window = readWindow(start, "", minutes);
+    if (window) onWindow(start, inputAt(window.day, window.end));
+  };
+
   const changeWindow = (start: string, end: string) => {
+    if (pending.current?.preset) {
+      const { preset } = pending.current;
+      delete pending.current.preset;
+      applyPreset(start, preset);
+      return;
+    }
     const next = readWindow(start, end, DEFAULT_LENGTH);
     if (next && start === startInput) setCustom(!isPresetLength(next.end - next.start));
     onWindow(start, end);
@@ -48,6 +62,21 @@ export function ScheduleEditor({
   const endCaption = individual ? t("individual.latest", "截止時間") : t("examWorkspace.publish.endAt", "結束時間");
   const picker = (
     <DateTimeRangePicker start={startInput} end={endInput} onChange={changeWindow}
+      onBlur={(event) => {
+        if (!(event.target instanceof HTMLInputElement)) return;
+        // The shared picker commits on the next frame, after checking whether
+        // focus moved into the time menu. This bubbles after its blur handler.
+        const edit: { preset?: number } = {};
+        pending.current = edit;
+        onTimePendingChange?.(true);
+        requestAnimationFrame(() => {
+          if (pending.current !== edit) return;
+          pending.current = null;
+          // A rejected or unchanged time emits no change. Use the saved start.
+          if (edit.preset) applyPreset(startInput, edit.preset);
+          onTimePendingChange?.(false);
+        });
+      }}
       unsetLabel={path("notSet", "未設定")}
       locale={i18n.language} previousLabel={path("previousMonth", "上個月")} nextLabel={path("nextMonth", "下個月")}
       startLabel={startCaption} endLabel={endCaption} nextDayLabel={path("nextDay", "隔天")}
@@ -96,7 +125,11 @@ export function ScheduleEditor({
       )}
       {!individual && (
         <LengthChoices label={path("length", "考試長度")} value={length} custom={custom}
-          onPick={(preset) => { setCustom(false); onWindow(startInput, inputAt(saved.day, saved.start + preset)); }}
+          onPick={(preset) => {
+            setCustom(false);
+            if (pending.current) pending.current.preset = preset;
+            else applyPreset(startInput, preset);
+          }}
           onCustom={() => setCustom(true)} />
       )}
     </div>

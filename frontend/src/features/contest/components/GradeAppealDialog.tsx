@@ -182,7 +182,7 @@ export default function GradeAppealDialog({ contestId, appealId, answerId, quest
                   const empty = t("gradeAppeal.emptyFeedback", "無評語");
                   return <li className={styles.change} key={message.id}>
                     <div className={styles.byline}>
-                      <Tag tone="neutral">{t("gradeAppeal.system", "系統")}</Tag>
+                      <Tag>{t("gradeAppeal.system", "系統")}</Tag>
                       <time className={styles.time} dateTime={message.created_at}>{formatDate(message.created_at, { includeSeconds: true })}</time>
                     </div>
                     {score && <p className={styles.content}>
@@ -200,7 +200,7 @@ export default function GradeAppealDialog({ contestId, appealId, answerId, quest
                   <div className={styles.body}>
                     <div className={styles.byline}>
                       <span className={styles.author}>{message.author_username}</span>
-                      <Tag tone={fromStudent ? "neutral" : "accent"}>{fromStudent ? t("gradeAppeal.roleStudent", "考生") : t("gradeAppeal.roleStaff", "教師")}</Tag>
+                      <Tag>{fromStudent ? t("gradeAppeal.roleStudent", "考生") : t("gradeAppeal.roleStaff", "教師")}</Tag>
                       {user && String(message.author_id) === String(user.id) && <span className={styles.meta}>{t("gradeAppeal.you", "（你）")}</span>}
                       <time className={styles.time} dateTime={message.created_at}>{formatDate(message.created_at, { includeSeconds: true })}</time>
                     </div>

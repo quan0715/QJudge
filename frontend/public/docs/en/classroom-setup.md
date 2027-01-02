@@ -1,37 +1,27 @@
 # Setting Up a Classroom
 
-From this step onward, operations transition from the administrator to the instructor. Confirm that the top-right user menu displays "Teacher" before creating a course; if it still shows "Student", refer back to [Managing Teacher Qualifications](#/docs/teacher-qualification).
+Sign in with your teaching account and open Classroom. If you can’t find **Create classroom**, check which account you’re using or ask an administrator to [verify your teacher access](#/docs/teacher-qualification).
 
-In QJudge, a "Classroom" corresponds to a course, a cohort, or an academic term. Instructors first set up a classroom and then organize student rosters, announcements, and multiple exams within that shared space. This ensures you do not need to re-import students for midterms or finals later in the term.
+If two sections of the same course have different rosters, create a classroom for each. Each classroom has its own roster, announcements and exams.
 
 ## Creating This Term's Course
 
-After logging in, instructors arrive at the home page. On first access, "My Classrooms" will be empty.
+- If you see **You haven't joined any classroom yet**, select **Create classroom**.
+- If a classroom opens, select the course name at the top of the sidebar. Choose another course name to switch classrooms, or select **Create classroom** to add a section.
 
-1. Click **New** at the top of the page.
-2. Select **Create Classroom**.
-3. Enter a name that clearly identifies the semester and course for your teaching team, such as `Operating Systems 2026`.
-4. Briefly describe the purpose in the description field. The description can be updated later; you do not need to paste your entire syllabus here.
+On a computer, collapsing the sidebar moves the course name next to the current section title. Select the classroom icon near the top of the sidebar to switch sections. On a phone, open the menu first and then select the course name.
 
-![Teacher entering classroom name and description](/docs/images/admin-getting-started/classroom-create.png)
-
-*Figure: Creating a classroom requires only a name; description is optional. Including the academic year or semester in the name helps identify archived courses later.*
-
-Click **Create**, and QJudge will navigate directly into the new classroom. Verify that the title and description are correct. A member count of 0 is normal at this stage; students will be added in the next step.
-
-![Classroom overview page after creation](/docs/images/admin-getting-started/classroom-overview.png)
-
-*Figure: The classroom overview consolidates course information, upcoming exams, and announcements. The member count displayed on the right excludes the classroom owner.*
+1. Under **Classroom details**, enter a name such as `Operating Systems 2026`.
+2. To include the meeting time and room, select **Add description**.
+3. Select **Create classroom**. The new classroom opens on **Exams**. Check the course name and look for **No exams yet**.
 
 ## Key Areas of a Classroom
 
-Tabs below the header adapt based on user roles. For initial onboarding, familiarize yourself with these three:
+- Open **Members** to review the roster and select **Add Members** to enroll students.
+- Open **Announcements** to read or post a message for the class.
+- Open **Exams** to review existing exams and select **Create exam** to prepare a new one.
 
-- **Overview**: Summarizes upcoming exams and recent announcements.
-- **Classroom Members**: Displays current instructors, teaching assistants, and enrolled students.
-- **Contest List**: Used to create programming contests and written exams.
-
-You do not need to configure schedules and announcements all at once. Adding your student roster before preparing your first exam ensures roles and permissions are properly aligned.
+Classroom owners and platform administrators can open **Classroom settings** from the classroom sidebar to change the course name.
 
 ## Naming Conventions and Section Codes
 

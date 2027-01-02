@@ -93,6 +93,7 @@ const ClassroomLandingScreen = () => {
           {fromAgent && (
             <PageHeader
               variant="classroom"
+              flush
               title={t("agent:classrooms")}
               actions={
                 <Button kind="ghost" icon={<ChevronLeft />} onClick={() => navigate(-1)}>

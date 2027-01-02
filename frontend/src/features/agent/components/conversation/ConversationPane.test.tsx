@@ -519,14 +519,20 @@ describe("a run that ends while the page loads", () => {
 
     agent.state.activeRun = null;
     const read = agent.repository.open;
-    const open = vi.spyOn(agent.repository, "open").mockImplementation(async () => {
-      if (open.mock.calls.length > LOAD) agent.state.messages = [...turns, asked, last("看完了，沒有問題。", "completed")];
-      const answer = await read();
-      await new Promise((resolve) => setTimeout(resolve, 20));
-      return answer;
-    });
-    // Nothing is older, so the page loads the conversation again.
-    scrollToTop();
+    let finishReply!: () => void;
+    const replyReady = new Promise<void>((resolve) => { finishReply = resolve; });
+    const open = vi.spyOn(agent.repository, "open")
+      .mockImplementationOnce(read)
+      .mockImplementation(async () => {
+        await replyReady;
+        agent.state.messages = [...turns, asked, last("看完了，沒有問題。", "completed")];
+        return read();
+      });
+    // No older messages. Let the reload and the queue both reach the in-flight read.
+    await act(async () => scrollToTop());
+    expect(open).toHaveBeenCalledTimes(LOAD + 1);
+    expect(startRun).not.toHaveBeenCalled();
+    await act(async () => finishReply());
 
     await waitFor(() => expect(startRun).toHaveBeenCalledTimes(1));
     await settleFrames();

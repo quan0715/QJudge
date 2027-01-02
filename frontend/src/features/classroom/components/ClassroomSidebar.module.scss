@@ -1,84 +1,145 @@
-@use "./classroom-cover";
 @use "../../../styles/workspace-nav" as nav;
+@use "../../../styles/arrange";
 
 .sidebar {
+  --inset: var(--qj-space-3);
+
   display: flex;
-  flex: 1;
+  flex: 1 0 auto;
   flex-direction: column;
-  gap: var(--qj-space-5);
+  gap: var(--qj-space-2);
   min-width: 0;
-  min-height: 0;
   color: var(--qj-text);
   font-size: 14px;
-}
 
-/* Course Dossier Cover */
-.cover {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  min-width: 0;
-  padding: 2px 2px 4px;
-}
-
-@include classroom-cover.heading(".sidebar");
-
-.courseTitle {
-  margin: 4px 0;
-  font-family: "IBM Plex Sans", var(--qj-font);
-  font-size: 26px;
-  font-weight: 300;
-  line-height: 34px;
-  letter-spacing: -0.02em;
-  color: var(--qj-text);
-  overflow-wrap: anywhere;
-}
-
-.quickCreate {
-  @include classroom-cover.quick-create(2px) {
-    transition: background-color 150ms, color 150ms, border-color 150ms;
-
-    &:hover {
-      background: var(--qj-text);
-      color: var(--qj-surface);
-      border-color: var(--qj-text);
-    }
+  &[data-drawer] {
+    padding-inline: var(--qj-space-3);
+    padding-block-end: var(--qj-space-4);
   }
 }
 
-/* Editorial Hairline Index Navigation */
-.nav {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  border-top: 1px solid var(--qj-border);
-  list-style: none;
-}
-
-.navItem {
-  border-bottom: 1px solid var(--qj-border);
+.courseTitle {
+  @include nav.context-heading;
+  --inset: 0px;
 }
 
 @include nav.sidebar-arrow;
 
-.row {
-  @include nav.sidebar-row(2px);
+.sidebar:not([data-collapsed]) .row {
+  min-height: var(--qj-space-7);
+  border-radius: 0;
+  font-size: var(--pt-text-body-lg);
+
+  &[aria-current="page"] {
+    background: transparent;
+  }
 }
 
-.label {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.toolRow {
+  @include nav.sidebar-tool(var(--inset));
+  border: 0;
 }
 
-/* Live Context: Latest Announcements (student) */
+.sidebar:not([data-collapsed]),
+.courseTitle {
+  .toolRow,
+  button.switchTrigger,
+  button.account {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr) 20px;
+    align-items: center;
+    gap: var(--qj-space-3);
+    position: relative;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: none;
+    padding-inline: var(--inset);
+    border-radius: 0;
+    text-align: start;
+    color: var(--qj-text-secondary);
+    font-weight: 400;
+    letter-spacing: normal;
+
+    > :first-child,
+    > svg:last-child {
+      justify-self: center;
+      margin-inline: 0;
+    }
+
+    &:hover,
+    &:focus-visible,
+    &[aria-current="page"],
+    &[aria-pressed="true"] {
+      color: var(--qj-text);
+    }
+
+    &[aria-current="page"],
+    &[aria-pressed="true"] {
+      font-weight: 600;
+    }
+  }
+
+  .nav::before,
+  .tools:not(:empty)::before {
+    content: "";
+    position: absolute;
+    inset-inline: var(--inset);
+    top: 0;
+    height: 1px;
+    background: var(--qj-border);
+    pointer-events: none;
+  }
+
+  button.switchTrigger,
+  button.account {
+    height: var(--qj-space-7);
+    color: var(--qj-text);
+
+    > span:nth-child(2) {
+      min-width: 0;
+      text-align: start;
+      @include arrange.truncate;
+    }
+
+    &::before {
+      border-radius: 0;
+    }
+  }
+
+  button.switchTrigger {
+    height: var(--qj-bar);
+    padding-inline-end: var(--qj-space-2);
+    font-size: 16px;
+    font-weight: 600;
+
+    &::before {
+      inset-inline: calc(-1 * var(--qj-space-2)) 0;
+    }
+
+    > span:first-child {
+      display: inline-flex;
+    }
+  }
+
+  button.account {
+    @include nav.account-grid;
+  }
+}
+
+.nav {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
 .announcementsBlock {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--qj-space-2);
+  margin: var(--qj-space-4) var(--inset) 0;
+  border-top: 1px solid var(--qj-border);
+  padding-block-start: var(--qj-space-3);
   min-width: 0;
 }
 
@@ -87,7 +148,6 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 0 2px;
 }
 
 .announcementsLabel {
@@ -112,12 +172,7 @@
   flex-direction: column;
   margin: 0;
   padding: 0;
-  border-top: 1px solid var(--qj-border);
   list-style: none;
-}
-
-.announcementItem {
-  border-bottom: 1px solid var(--qj-border);
 }
 
 .announcementBtn {
@@ -126,7 +181,7 @@
   justify-content: space-between;
   gap: 8px;
   width: 100%;
-  padding: 8px 2px;
+  padding: var(--qj-space-2) 0;
   border: 0;
   background: transparent;
   color: var(--qj-text);
@@ -178,102 +233,38 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Editorial Hairline Workspace Tools & Account Footer */
 .tools {
   display: flex;
+  position: relative;
   flex-direction: column;
-  gap: 0;
   margin-top: auto;
-  padding-top: 0;
-  border-top: 1px solid var(--qj-border);
-}
-
-.toolRow {
-  @include nav.sidebar-tool(2px);
-}
-
-@include nav.sidebar-account(var(--qj-space-2));
-
-/* Collapsed 48px Icon Rail */
-.railTop {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-}
-
-.iconCreate {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--qj-radius-sm);
-  background: var(--qj-button);
-  color: var(--qj-on-button);
-  cursor: pointer;
-  transition: background-color 150ms;
-
-  &:hover {
-    background: var(--qj-button-hover);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: 2px;
-  }
 }
 
 .sidebar[data-collapsed] {
   align-items: center;
-  gap: var(--qj-space-4);
 
-  .nav,
-  .tools {
-    align-items: center;
-    width: 100%;
-    border-top: 0;
+  .nav li {
+    display: flex;
+    justify-content: center;
   }
 
-  .nav {
-    gap: 2px;
-  }
-
-  .navItem {
-    border-bottom: 0;
-  }
-
-  .tools {
-    gap: 2px;
-    padding-top: var(--qj-space-3);
-    border-top: 1px solid var(--qj-border);
-  }
-
-  .row,
-  .toolRow {
+  .toolRow,
+  button.iconSwitch {
     justify-content: center;
     width: 36px;
-    height: 36px;
+    height: var(--qj-bar);
     padding: 0;
-    border-bottom: 0;
-    border-radius: var(--qj-radius-sm);
+    border-radius: 0;
   }
 
-  .row[aria-current="page"],
-  .toolRow[aria-current="page"],
-  .toolRow[aria-pressed="true"] {
-    background: var(--qj-surface-selected);
-    color: var(--qj-text);
+  .toolRow {
+    @include nav.rail-control;
   }
-}
 
-.sidebar button.iconSwitch {
-  width: 36px;
-  height: 36px;
-  border-radius: var(--qj-radius-sm);
+  .tools:not(:empty) {
+    padding-top: var(--qj-space-2);
+    border-top: 1px solid var(--qj-border);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

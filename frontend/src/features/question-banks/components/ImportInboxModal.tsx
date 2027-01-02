@@ -190,8 +190,8 @@ export const ImportInboxModal = ({
                   description={
                     <span className={styles.inboxCardMeta}>
                       {typeLabel}
-                      {item.contestName && <Tag>{item.contestName}</Tag>}
-                      {item.score != null && <Tag>{item.score} pt</Tag>}
+                      {item.contestName && <Tag variant="block" title={item.contestName}>{item.contestName}</Tag>}
+                      {item.score != null && <span>{item.score} pt</span>}
                     </span>
                   }
                 >

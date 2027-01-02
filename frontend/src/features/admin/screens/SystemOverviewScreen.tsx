@@ -1,4 +1,4 @@
-import { SkeletonLine, StatusIndicator, Tag } from "@/shared/ui/kit";
+import { SkeletonLine, StatusIndicator } from "@/shared/ui/kit";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -214,7 +214,7 @@ const SystemOverviewScreen = () => {
                       </p>
                     )}
                     {updateAvailable ? (
-                      <Tag>{t("system.overview.version.updateAvailable", "有新版")}</Tag>
+                      <StatusIndicator tone="neutral">{t("system.overview.version.updateAvailable", "有新版")}</StatusIndicator>
                     ) : null}
                   </div>
                 );

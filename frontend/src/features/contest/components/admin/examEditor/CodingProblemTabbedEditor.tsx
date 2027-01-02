@@ -20,7 +20,7 @@ import CodingContentTab from "./CodingContentTab";
 import CodingTitleField from "./CodingTitleField";
 import type { ToolbarSaveStatus } from "./hooks/useToolbarSaveStatus";
 import { isContestProblemLinkedToBank } from "./codingContestProblemBank";
-import { CODING_PROBLEM_DIFFICULTY_TAG } from "./codingProblemDifficultyDisplay";
+import { CODING_PROBLEM_DIFFICULTY_LABEL } from "./codingProblemDifficultyDisplay";
 
 interface EditorBaseProps {
   contestId?: string;
@@ -54,12 +54,6 @@ type CodingProblemTabbedEditorProps = EditorBaseProps & (
     }
 );
 
-const DIFFICULTY_TONE: Record<string, "success" | "accent" | "danger" | "neutral"> = {
-  easy: "success",
-  medium: "accent",
-  hard: "danger",
-};
-
 const SAVE_STATUS_PRIORITY: ToolbarSaveStatus[] = ["saving", "error", "saved"];
 
 /** The problem's field saves and the list's saves share one status; the more urgent wins. */
@@ -91,8 +85,8 @@ const CodingProblemTabbedEditor: React.FC<CodingProblemTabbedEditorProps> = ({
   const translations = useContestTranslations();
   const [saveToBankOpen, setSaveToBankOpen] = React.useState(false);
 
-  const diffMeta = difficulty ? CODING_PROBLEM_DIFFICULTY_TAG[difficulty] : undefined;
-  const diffTone = difficulty ? (DIFFICULTY_TONE[difficulty] ?? "neutral") : "neutral";
+  const difficultyLabel = difficulty ? CODING_PROBLEM_DIFFICULTY_LABEL[difficulty] : undefined;
+  const bankName = contestBinding?.sourceBank?.name;
   const inBank = contestBinding && isContestProblemLinkedToBank(contestBinding);
   const titleShown =
     (typeof titleLive === "string" && titleLive.trim()) ||
@@ -105,8 +99,8 @@ const CodingProblemTabbedEditor: React.FC<CodingProblemTabbedEditorProps> = ({
         title={<CodingTitleField />}
         badges={
           <>
-            {diffMeta && <span className={styles.difficulty}><Tag tone={diffTone}>{diffMeta.label}</Tag></span>}
-            {contestBinding?.sourceBank && <Tag tone="neutral">{contestBinding.sourceBank.name}</Tag>}
+            {difficultyLabel && <span className={styles.difficulty}><Tag>{difficultyLabel}</Tag></span>}
+            {bankName && <Tag variant="block" title={bankName}>{bankName}</Tag>}
           </>
         }
         status={

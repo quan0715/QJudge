@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react"
 import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { hasStartedExam, isContestManagerScopeRole, type ContestDetail } from "@/core/entities/contest.entity";
-import { TeacherBrand, TeacherWorkspaceFrame } from "@/features/app/components/workspace/TeacherWorkspaceChrome";
+import { TeacherWorkspaceFrame } from "@/features/app/components/workspace/TeacherWorkspaceChrome";
 import { ContestAdminProvider, ContestProvider, useContest, useContestAdmin } from "../../contexts";
 import { defaultExamStep, examStepPath, isExamStep, legacyAdminStep, RETIRED_GRADE_STEP, retiredGradeSearch, type ExamStep } from "../../domain/examLifecycle";
 import { resolveRetiredAdminQuery } from "../../domain/retiredAdminQuery";
@@ -17,7 +17,7 @@ import { ExamEditGuard } from "./ExamEditGuard";
 import { ExamStepSkeleton } from "./ExamSkeletons";
 import { ExamWorkspaceShellSkeleton } from "./ExamWorkspaceShellSkeleton";
 import { ExamStepHeader } from "./ExamStepHeader";
-import { ExamSidebar } from "./ExamSidebar";
+import { ExamSidebar, ExamSidebarHeader } from "./ExamSidebar";
 import { ExamTopBar, ExamMobileNav } from "./ExamTopBar";
 import { ExamWorkspaceSlots } from "./ExamWorkspaceSlots";
 import { StudentSpotlight } from "./students/StudentSpotlight";
@@ -135,11 +135,12 @@ function Workspace({ contest, classroomId, section }: { contest: ContestDetail; 
     return <Navigate replace to={{ pathname: examStepPath(classroomId, contest.id, "results"), search: studentId ? "student=" + encodeURIComponent(studentId) : "" }} />;
   }
 
-  async function goTo(path: string) {
+  async function goTo(path: string, onSaved?: () => void) {
     if (leaving.current) return;
     leaving.current = true;
     try {
       await beforeLeave.current?.();
+      onSaved?.();
       navigate(path);
     } catch (error) {
       // A failed save on the way out is a moment, not a state of the page: it shows as a toast, and the teacher stays put.
@@ -148,10 +149,10 @@ function Workspace({ contest, classroomId, section }: { contest: ContestDetail; 
       leaving.current = false;
     }
   }
-  function requestStep(next: ExamStep, view?: "seating") {
-    if (next === step && !view) return;
+  function requestStep(next: ExamStep, view?: "seating", onSaved?: () => void) {
+    if (next === step && !view) return onSaved?.();
     const path = examStepPath(classroomId, contest.id, next);
-    void goTo(view ? path + "?view=" + view : path);
+    void goTo(view ? path + "?view=" + view : path, onSaved);
   }
   function showStudent(id: string | null, order?: readonly string[]) {
     if (order) setStudentOrder(order);
@@ -219,7 +220,7 @@ function Workspace({ contest, classroomId, section }: { contest: ContestDetail; 
           previewPath={previewPath} project={seating ? undefined : project} onRehearse={rehearse} requestStep={requestStep}
           view={subView} goTo={(path) => void goTo(path)} onExport={() => setExportOpen(true)} onSearch={openSearch} />}
         sidebarLabel={t("examWorkspace.overview.entries")}
-        sidebarBrand={<TeacherBrand />}
+        sidebarBrand={<ExamSidebarHeader classroomId={classroomId} contest={contest} />}
         // Grading folds before its list loads into the second level, so the sidebar does not jump.
         compactSidebar={gradeWorkbench || proctorLive || seating}
         mobileDrawer={
@@ -230,7 +231,7 @@ function Workspace({ contest, classroomId, section }: { contest: ContestDetail; 
             view={subView}
             now={now}
             appeals={pendingAppeals}
-            requestStep={requestStep}
+            requestStep={(next, onSaved) => requestStep(next, undefined, onSaved)}
             goTo={goTo}
             onExport={() => setExportOpen(true)}
             onSearch={openSearch}

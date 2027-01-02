@@ -41,6 +41,16 @@ describe("score policy preview", () => {
     expect(meters[3]).toHaveAccessibleName("調整後 10-20% · 3 人");
   });
 
+  it("distinguishes matching score ranges and reads their full counts", () => {
+    const rangeLabel = "90.125–100.000%";
+    show({ ...result,
+      beforeDistribution: [{ rangeLabel, count: 1234 }],
+      afterDistribution: [{ rangeLabel, count: 0 }],
+    });
+    expect(screen.getByRole("meter", { name: `調整前 ${rangeLabel} · 1234 人` })).toHaveAttribute("aria-valuenow", "100");
+    expect(screen.getByRole("meter", { name: `調整後 ${rangeLabel} · 0 人` })).toHaveAttribute("aria-valuenow", "0");
+  });
+
   it("keeps missing ranges distinct from zero with an all-zero series", () => {
     show({ ...result, beforeDistribution: [], afterDistribution: [{ rangeLabel: "0-10%", count: 0 }] });
     expect(within(screen.getByRole("region", { name: "調整前" })).getByText("—")).toBeVisible();

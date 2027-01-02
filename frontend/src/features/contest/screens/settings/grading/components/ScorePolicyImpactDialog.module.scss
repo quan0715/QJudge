@@ -37,11 +37,6 @@
   color: var(--qj-text);
 }
 
-.column .meter {
-  grid-template-columns: 5rem minmax(0, 1fr) 3rem;
-  gap: var(--qj-space-2);
-}
-
 .missing {
   display: flex;
   justify-content: space-between;

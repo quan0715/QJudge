@@ -152,6 +152,7 @@
     "settings": "Classroom settings"
   },
   "switcher": {
+    "switch": "Switch classroom",
     "allClassrooms": "All classrooms",
     "create": "Create classroom",
     "questionBanks": "My question banks",

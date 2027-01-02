@@ -57,10 +57,10 @@ it.each([
   expect(save).toHaveBeenCalledExactlyOnceWith(name, 128 + step);
 });
 
-async function openTags(role: string) {
+async function openTags(role: string, color = "#0f62fe") {
   user.role = role;
   save.mockClear();
-  tags.getTags.mockResolvedValue([{ id: 1, slug: "array", name: "陣列", color: "#0f62fe" }]);
+  tags.getTags.mockResolvedValue([{ id: 1, slug: "array", name: "陣列", color }]);
   render(<BasicInfoSection hideContentFields />);
   fireEvent.click(await screen.findByRole("button", { name: /標籤.*陣列/ }));
   const manage = screen.queryByRole("button", { name: "管理標籤" });
@@ -88,13 +88,13 @@ it("keeps a failed tag draft and applies the new ID on retry", async () => {
   await waitFor(() => expect(save).toHaveBeenCalledWith("existingTagIds", [1, 2]));
 });
 
-it("allows teachers to rename but not delete shared tags", async () => {
-  await openTags("teacher");
+it("preserves the assigned category colour when a teacher renames a shared tag", async () => {
+  await openTags("teacher", "#8a3ffc");
   press("編輯 陣列");
   expect(screen.queryByRole("button", { name: "刪除共用標籤" })).toBeNull();
   fireEvent.change(screen.getByRole("textbox", { name: /標籤名稱/ }), { target: { value: "矩陣" } });
   press("儲存");
-  await waitFor(() => expect(tags.updateTag).toHaveBeenCalledWith("array", { name: "矩陣", color: "#0f62fe" }));
+  await waitFor(() => expect(tags.updateTag).toHaveBeenCalledWith("array", { name: "矩陣", color: "#8a3ffc" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });
 
