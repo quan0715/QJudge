@@ -353,8 +353,28 @@ test("exam navigation aligns subpages with the parent label in the sidebar and d
     });
     const phase = await icon(parent);
     const subpage = await icon(child);
-    expect(subpage.center - phase.center).toBeGreaterThanOrEqual(6);
+    expect(subpage.center).toBeCloseTo(phase.center, 0);
     expect(subpage.width).toBeLessThan(phase.width);
+    const capsule = await parent.evaluate(link => {
+      const node = link.closest("li")!;
+      const background = (el: Element, pseudo?: string) => getComputedStyle(el, pseudo).backgroundColor;
+      const siblings = Array.from(node.parentElement!.children).filter(el => el !== node);
+      const selected = node.querySelector('a[aria-current="page"]')!;
+      const rect = node.getBoundingClientRect();
+      return {
+        otherGroups: siblings.filter(el => background(el) === background(node)).length,
+        radius: parseFloat(getComputedStyle(node).borderRadius),
+        containsPage: rect.bottom >= selected.getBoundingClientRect().bottom,
+        group: background(node),
+        selected: background(selected, "::before"),
+        phase: background(link, "::before"),
+      };
+    });
+    expect(capsule.otherGroups).toBe(0);
+    expect(capsule.radius).toBeGreaterThan(0);
+    expect(capsule.containsPage).toBe(true);
+    expect(capsule.selected).not.toBe(capsule.group);
+    expect(capsule.selected).not.toBe(capsule.phase);
     await child.hover();
     const hit = await child.evaluate(link => {
       const box = link.getBoundingClientRect();
