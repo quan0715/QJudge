@@ -1,5 +1,8 @@
-import { useCallback, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useMemo, useRef, useState, type CSSProperties, type ComponentType } from "react";
 import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router-dom";
+import { AgentRail, type AgentNavigation } from "../components/AgentNavigation";
+import { useAgentActivity } from "../contexts/agentActivity";
 import { SplitView } from "@/shared/ui/kit";
 import { ConfirmModal } from "@/shared/ui/modal";
 import { ConversationPane } from "../components/conversation/ConversationPane";
@@ -28,14 +31,22 @@ import styles from "./AgentScreen.module.scss";
 const HIDDEN: CSSProperties = { visibility: "hidden" };
 const hiddenUnless = (isShown: boolean) => (isShown ? undefined : HIDDEN);
 
-export default function AgentScreen() {
+interface Props {
+  Account?: ComponentType<{ compact: boolean; header: boolean; beforeLeave(go: () => void): void; onClassrooms(): void }>;
+}
+
+export default function AgentScreen({ Account }: Props) {
+  const navigate = useNavigate();
+  const activity = useAgentActivity();
   const { t } = useTranslation("agent");
   const editorRef = useRef<WorkspaceHandle>(null);
   const panes = usePanes();
   const { isSingle, shown, workspaceRef, enter, showConversation } = panes;
+  // Keep the paper and conversation layout intact underneath the task list.
+  const activityPage = !isSingle && activity?.panel === "tasks";
   const workspace = useWorkspace(editorRef, panes);
   const review = useProposalReview(workspace.paper, workspace);
-  const { route, configure, explicitWorkbench } = useWorkspaceLocation();
+  const { route, configure, listPapers, explicitWorkbench } = useWorkspaceLocation();
   const navigation = useReviewNavigation(workspace, review, panes.showInput, explicitWorkbench);
   const isCalling = useConversationCall(navigation);
   const [isExamCalling, setExamCalling] = useState(false);
@@ -43,6 +54,8 @@ export default function AgentScreen() {
   const history = useMessageHistory();
   const { returned } = useAgentSession();
   const queue = useMessageQueue({
+    // Classroom, exam and question identity only. Opening the task list keeps the same target.
+    workspace: JSON.stringify(route),
     runStatus: useQueueTurn({ history, sending }),
     send,
     restoreDraft: returned.add,
@@ -60,7 +73,29 @@ export default function AgentScreen() {
   const [scope, setScope] = useState<{ id: string; label: string }>();
   const [version, setVersion] = useState(0);
   const scopeId = route?.kind === "exam" ? route.contestId ?? route.classroomId : null;
+  const classrooms = () => workspace.leave(() => navigate("/classrooms", { state: { fromAgent: true } }));
+  const showPapers = () => workspace.leave(() => {
+    const room = route?.kind === "exam" ? route.classroomId : workspace.paper.contest?.boundClassroomId;
+    listPapers(room);
+    panes.expand();
+  });
+  const actions: AgentNavigation = {
+    classrooms,
+    conversation: () => {
+      activity?.display(null);
+      panes.fold();
+    },
+    activity: () => activity?.display("tasks"),
+    paper: () => {
+      activity?.display(null);
+      if (route?.kind === "paper" || (route?.kind === "exam" && route.papersOnly)) panes.expand();
+      else showPapers();
+    },
+    account: Account && <Account compact header={isSingle} beforeLeave={workspace.leave} onClassrooms={classrooms} />,
+  };
   const bench = {
+    navigation: actions,
+    showPapers,
     route,
     label: scope && scope.id === scopeId ? scope.label : undefined,
     configure: (id: string | null, classroom?: string | null) => workspace.leave(() => {
@@ -82,23 +117,27 @@ export default function AgentScreen() {
     [examId, paper.questions, paper.status, views],
   );
   const isOpen = route !== null;
+  const fullPaper = panes.expanded && isOpen && shown.workspace && !activityPage;
 
   return (
     <WorkbenchContext.Provider value={bench}>
       <main className={styles.screen} data-single={isSingle || undefined}>
+        {!isSingle && <AgentRail actions={actions} current={activityPage ? "activity" : fullPaper ? "paper" : "conversation"} />}
         {/* Always a split, so that opening an exam does not start the conversation over. */}
         <SplitView
-          className={isOpen && !panes.folded ? styles.split : styles.conversationOnly}
+          className={fullPaper ? styles.paperOnly : isOpen && !panes.folded && !activityPage ? styles.split : styles.conversationOnly}
           label={t("workspace.resize")}
           defaultRatio={0.67}
           minRatio={0.46}
           start={
             <div
               className={styles.conversation}
-              style={hiddenUnless(shown.conversation)}
+              style={hiddenUnless(shown.conversation || activityPage)}
+              inert={!shown.conversation && !activityPage}
               onFocusCapture={() => enter("conversation")}
             >
               <ConversationPane
+                activityPage={activityPage}
                 onSend={onSend}
                 sending={sending}
                 pendingText={pendingText}
@@ -131,7 +170,7 @@ export default function AgentScreen() {
                   findings={findings}
                   navigation={navigation}
                   editorRef={editorRef}
-                  way={isSingle ? { go: showConversation, isCalling } : undefined}
+                  way={isSingle || fullPaper ? { go: showConversation, isCalling } : undefined}
                   onNeedsTeacher={setExamCalling}
                 />
               </section>

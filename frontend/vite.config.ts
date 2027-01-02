@@ -20,7 +20,9 @@ const portraits = new Map(avatarCharacters.map(key => [
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   const apiTarget = env.VITE_API_TARGET || 'http://localhost:8000'
-  const localApi = ['localhost', '127.0.0.1', '[::1]'].includes(new URL(apiTarget).hostname)
+  const apiUrl = new URL(apiTarget)
+  const localApi = ['localhost', '127.0.0.1', '[::1]'].includes(apiUrl.hostname)
+    || apiUrl.origin === 'http://backend:8000' // Local Compose service
   const storybookTarget = env.VITE_STORYBOOK_TARGET || process.env.VITE_STORYBOOK_TARGET || 'http://localhost:6006'
   const storageBucket = env.OBJECT_STORAGE_BUCKET || ''
   const storagePath = storageBucket.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')

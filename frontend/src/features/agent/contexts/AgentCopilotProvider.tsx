@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
 import agentSessionRepository, {
   type AgentSessionRepository,
@@ -151,18 +151,34 @@ export function AgentCopilotBoundary({
   );
 }
 
-export function AgentCopilotProvider({ children }: { children: ReactNode }) {
+/** Shared only while the signed-in teacher navigates within this tab. */
+export interface AgentMemory {
+  ownerKey: string | null;
+  byTask: Map<string | null, ReturnType<typeof conversationMemory>>;
+}
+
+export function AgentCopilotProvider({ children, memory }: { children: ReactNode; memory?: AgentMemory }) {
   const { user } = useAuth();
   const ownerKey = user ? String(user.id) : null;
   const taskId = useAgentActivity()?.currentId ?? null;
-  return <Conversations key={ownerKey} ownerKey={ownerKey} taskId={taskId}>{children}</Conversations>;
+  const saved = memory?.ownerKey === ownerKey ? memory.byTask : undefined;
+  return <Conversations key={ownerKey} ownerKey={ownerKey} taskId={taskId} saved={saved}>{children}</Conversations>;
 }
 
 /** In-memory only, cleared at account change. No question content in browser storage. */
-function Conversations({ ownerKey, taskId, children }: {
+function Conversations({ ownerKey, taskId, children, saved }: {
+  saved?: AgentMemory["byTask"];
   ownerKey: string | null; taskId: string | null; children: ReactNode;
 }) {
-  const [conversations] = useState(() => new Map<string | null, ReturnType<typeof conversationMemory>>());
+  const [conversations] = useState(() => saved ?? new Map<string | null, ReturnType<typeof conversationMemory>>());
+  // A queued instruction belongs to the previous exam. Restore it for review
+  // on leaving the agent, never auto-send it against a different classroom.
+  useEffect(() => () => {
+    for (const { queue, returned } of conversations.values()) {
+      const waiting = queue.cancel();
+      if (waiting !== null) returned.add(waiting);
+    }
+  }, [conversations]);
   const memory = useMemo(() => conversations.get(taskId) ?? conversationMemory(), [conversations, taskId]);
   useLayoutEffect(() => { conversations.set(taskId, memory); }, [conversations, memory, taskId]);
   const dependencies = useMemo(() => taskId

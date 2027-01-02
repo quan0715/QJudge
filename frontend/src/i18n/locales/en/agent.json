@@ -1,6 +1,11 @@
 {
   "workspaceLink": "Xiaomi workspace",
+  "chatWorkspace": "Chat with Xiaomi",
+  "classrooms": "Classrooms",
   "bench": {
+    "papers": "Papers",
+    "allPapers": "All papers",
+    "noPapers": "There are no paper exams in this classroom.",
     "createPrompt": "Create a written exam draft called “” in this classroom.",
     "schedule": "Reschedule",
     "schedulePrompt": "Change this exam’s schedule to “”.",
@@ -234,7 +239,6 @@
     }
   },
   "tasks": {
-    "activity": "Activity",
     "attention": "Needs your attention",
     "ongoing": "In progress",
     "finished": "Completed",

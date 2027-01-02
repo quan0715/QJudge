@@ -52,7 +52,7 @@ export function ConversationHeader({ mood, aside, switchingDisabled, steps = [],
   const [expanded, setExpanded] = useState(false);
   const pointer = useRef<[number, number] | null>(null);
   const hasSteps = steps.length > 0;
-  const opensTasks = !!activity && (isSingle || !hasSteps);
+  const opensTasks = isSingle && !!activity;
   if ((!hasSteps || opensTasks) && expanded) setExpanded(false);
   useEffect(() => {
     if (!poked) return;
@@ -74,15 +74,14 @@ export function ConversationHeader({ mood, aside, switchingDisabled, steps = [],
           onKeyDown={(e) => { if (e.key === "Escape") setExpanded(false); }}>
           <Button kind="ghost" className={styles.poke}
             aria-label={t(opensTasks ? "tasks.tasks" : hasSteps ? "progress.label" : "poke")}
-            aria-expanded={opensTasks ? activity.panel !== null : hasSteps ? expanded : undefined}
+            aria-haspopup={opensTasks ? "dialog" : undefined}
+            aria-expanded={opensTasks ? activity.panel === "tasks" : hasSteps ? expanded : undefined}
             onPointerDown={(e) => { pointer.current = [e.clientX, e.clientY]; }}
             onClick={(e) => {
               const origin = pointer.current;
               if (e.detail && origin && Math.hypot(e.clientX - origin[0], e.clientY - origin[1]) > 8) return;
-              if (opensTasks) {
-                if (!isSingle && !activity.panel) setPoked(true);
-                activity.display(activity.panel ? null : "tasks");
-              } else if (hasSteps) setExpanded((open) => !open);
+              if (opensTasks) activity.display("tasks");
+              else if (hasSteps) setExpanded((open) => !open);
               else setPoked(true);
             }}>
             <Xiaomi mood={pose} />
@@ -116,16 +115,19 @@ export function ConversationHeader({ mood, aside, switchingDisabled, steps = [],
           }
           items={[
             ...(activity ? [
-              { key: "tasks", label: t("tasks.tasks"), onSelect: () => activity.display("tasks") },
               { key: "preferences", label: t("tasks.preferences"), onSelect: () => activity.display("preferences") },
+            ] : []),
+            ...(isSingle && bench?.navigation ? [
+              { key: "paper", label: t("bench.papers"), onSelect: bench.navigation.paper },
             ] : []),
             {
               key: "classrooms",
               label: t("backToClassrooms"),
-              onSelect: () => onLeave(() => navigate("/classrooms")),
+              onSelect: bench?.navigation?.classrooms ?? (() => onLeave(() => navigate("/classrooms"))),
             },
           ]}
         />
+        {isSingle && bench?.navigation?.account}
         <ToolbarSpacer />
         {bench && !bench.route && (
           <ToolbarSegment onClick={() => bench.configure(null)}>{t("bench.exams")}</ToolbarSegment>

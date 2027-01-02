@@ -26,6 +26,7 @@
 
 .library {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: var(--qj-space-4);
   padding: var(--qj-space-5);
@@ -34,28 +35,6 @@
 .list {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-}
-
-.list .row {
-  height: auto;
-  width: 100%;
-  justify-content: space-between;
-  text-align: start;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  line-height: 1.5;
-  padding: var(--qj-space-4) var(--qj-space-2);
-  border-bottom: 1px solid var(--qj-border);
-  border-radius: 0;
-  color: var(--qj-text);
-  font-size: 15px;
-
-  small {
-    display: block;
-    color: var(--qj-text-secondary);
-    font-size: 13px;
-    font-weight: 400;
-  }
 }
 
 .actions {

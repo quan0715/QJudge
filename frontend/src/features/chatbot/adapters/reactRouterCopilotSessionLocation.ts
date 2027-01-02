@@ -41,7 +41,7 @@ export class ReactRouterCopilotSessionLocation
       if (id) next.set(this.paramName, id);
       else next.delete(this.paramName);
       this.searchParams = next;
-      this.setSearchParams(next, { replace: options.replace ?? true });
+      this.setSearchParams(next, { replace: options.replace ?? true, state: this.navigationState });
     }
     this.updateId(id);
   }

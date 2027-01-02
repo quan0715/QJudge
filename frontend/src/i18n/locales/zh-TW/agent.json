@@ -1,6 +1,11 @@
 {
   "workspaceLink": "小米工作台",
+  "chatWorkspace": "小米對話",
+  "classrooms": "教室列表",
   "bench": {
+    "papers": "考卷",
+    "allPapers": "考卷列表",
+    "noPapers": "這間教室還沒有紙筆考試",
     "createPrompt": "在這間教室建立一份名為「」的一般測驗草稿。",
     "schedule": "調整考試時間",
     "schedulePrompt": "請把這場考試的時間改成「」。",
@@ -234,7 +239,6 @@
     }
   },
   "tasks": {
-    "activity": "活動",
     "attention": "需要你確認",
     "ongoing": "處理中",
     "finished": "已完成",
