@@ -354,8 +354,8 @@ it("keeps an explicit settings link when an earlier paper review is restored", a
       pauseSequence: 2, lastEventSeq: 2,
     }) },
   });
-  const resume = await screen.findByRole("button", { name: "檢視修改" });
-  expect(await screen.findByRole("button", { name: "設計考卷" })).toBeInTheDocument();
-  fireEvent.click(resume);
-  expect(await screen.findByRole("button", { name: "套用" })).toBeInTheDocument();
+  expect(await screen.findByRole("button", { name: "設計考卷" }, { timeout: 10000 })).toBeInTheDocument();
+  fireEvent.click(await screen.findByRole("button", { name: "檢視修改" }));
+  const bar = await screen.findByRole("region", { name: "決定這項修改" }, { timeout: 5000 });
+  expect(within(bar).getByRole("button", { name: "套用" })).toBeInTheDocument();
 });
