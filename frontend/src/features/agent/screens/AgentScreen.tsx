@@ -55,7 +55,7 @@ export default function AgentScreen({ Account }: Props) {
   const { returned } = useAgentSession();
   const queue = useMessageQueue({
     // Classroom, exam and question identity only. Opening the task list keeps the same target.
-    workspace: JSON.stringify(route),
+    workspace: route ? JSON.stringify(route) : undefined,
     runStatus: useQueueTurn({ history, sending }),
     send,
     restoreDraft: returned.add,
