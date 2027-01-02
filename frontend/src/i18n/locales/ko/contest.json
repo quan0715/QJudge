@@ -1271,6 +1271,8 @@
       "settings": "시험 설정",
       "submissions": "제출 목록",
       "gradeWorkbench": "채점 작업대",
+      "expandGroup": "{{name}} 하위 메뉴 펼치기",
+      "collapseGroup": "{{name}} 하위 메뉴 접기",
       "backToClassroom": "교실로 돌아가기",
       "quickAction": {
         "compose": "문제 편집",

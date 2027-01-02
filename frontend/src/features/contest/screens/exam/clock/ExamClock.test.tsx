@@ -38,11 +38,10 @@ it("shows the plain ended state after the exam", () => {
   expect(screen.queryByRole("progressbar")).toBeNull();
 });
 
-it("names an ended exam on the sidebar line without a date or time", () => {
+it.each(["line", "rail"] as const)("removes the %s timer when the exam ends", (variant) => {
   vi.setSystemTime(new Date("2026-12-10T12:00:00Z"));
-  const { container } = render(<ExamClock contest={exam} variant="line" />);
-  expect(screen.getByText("已結束")).toBeVisible();
-  expect(container.textContent).not.toMatch(/\d/);
+  const { container } = render(<ExamClock contest={exam} variant={variant} />);
+  expect(container).toBeEmptyDOMElement();
 });
 
 const clockTime = (iso: string) => {

@@ -1,14 +1,10 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
 import { ArrowUpRight, Close, Search } from "@popcornt/ui";
-import { ArrowLeft, Download, Education } from "@/shared/ui/kit/TeacherIcons";
+import { Download, Education } from "@/shared/ui/kit/TeacherIcons";
 import type { ContestDetail } from "@/core/entities/contest.entity";
-import {
-  TeacherBrand,
-  TeacherWorkspaceActions,
-} from "@/features/app/components/workspace/TeacherWorkspaceChrome";
+import { TeacherWorkspaceActions } from "@/features/app/components/workspace/TeacherWorkspaceChrome";
 import { AgentWorkspaceLink } from "@/features/app/components/workspace/AgentWorkspaceLink";
 import { getClassroom } from "@/infrastructure/api/repositories/classroom.repository";
 import { usePublishPageContext } from "@/shared/contexts/PageContext";
@@ -21,17 +17,16 @@ import {
   useAppShellDrawer,
 } from "@/shared/ui/kit";
 import { getExamPreviewPath } from "../../domain/contestRoutePolicy";
-import { examStepPath, type ExamStep } from "../../domain/examLifecycle";
+import type { ExamStep } from "../../domain/examLifecycle";
 import { useExamGradingProgressQuery } from "../../hooks/useExamGradingProgress";
 import { useContestAdmin } from "../../contexts";
-import { ExamClock } from "./clock/ExamClock";
+import { ExamSidebarHeader } from "./ExamSidebar";
 import {
-  buildPhaseViews,
   buildSidebarQuickAction,
   buildUrgentSignals,
-  PHASE_ICONS,
 } from "./examSidebarModel";
-import { ENTRIES, entryStep, stepEntry } from "./steps/overview/overviewModel";
+import { ExamPhaseList } from "./ExamPhaseList";
+import { stepEntry } from "./steps/overview/overviewModel";
 import mobileStyles from "./ExamMobileNav.module.scss";
 import styles from "./ExamWorkspaceScreen.module.scss";
 
@@ -102,10 +97,7 @@ export function ExamMobileNav({
     },
     t,
   });
-  const viewsOf = buildPhaseViews({ classroomId, contest, now, selected, view, t });
 
-  const classroomPath = classroomId ? `/classrooms/${classroomId}` : "/classrooms";
-  const backLabel = classroom?.name ?? t("examWorkspace.sidebar.backToClassroom", "返回教室");
   const previewPath = getExamPreviewPath(classroomId, contest.id);
   const exportLabel = t("adminLayout.header.exportFiles", "匯出檔案");
   const mockLabel = t("rehearsal.title", "體驗考試流程");
@@ -115,82 +107,25 @@ export function ExamMobileNav({
   const navigation = (
     <>
       <div className={mobileStyles.cover}>
-        <Link to={classroomPath} className={mobileStyles.backLink} onClick={close}>
-          <ArrowLeft size={14} aria-hidden="true" />
-          <span>{backLabel}</span>
-        </Link>
-        <div className={mobileStyles.titleBlock}>
-          <div className={mobileStyles.examTitle}>{contest.name}</div>
-        </div>
-        <ExamClock contest={contest} variant="line" />
+        <div className={mobileStyles.examTitle}>{contest.name}</div>
         <button type="button" className={mobileStyles.quickAction} onClick={quickAction.onClick}>
           <span>{quickAction.label}</span>
           <QuickIcon size={16} aria-hidden="true" />
         </button>
       </div>
 
-      <ol className={mobileStyles.nav}>
-        {ENTRIES.map((key) => {
-          const target = entryStep(key, contest.status);
-          const name = t("examWorkspace.overview.entry." + key);
-          const Icon = PHASE_ICONS[key];
-          const signal = signals[key];
-          const views = viewsOf(key);
-          const open = key === selected && views.length > 0;
-          const isCurrentOverview = key === selected && view === "overview";
-          return (
-            <li key={key} className={mobileStyles.navItem}>
-              <Link
-                to={examStepPath(classroomId, contest.id, target)}
-                className={mobileStyles.row}
-                aria-current={key === selected ? (view === "overview" ? "page" : "step") : undefined}
-                aria-label={signal ? `${name}，${signal.text}` : name}
-                onClick={(event) => {
-                  event.preventDefault();
-                  close();
-                  if (key === selected && view !== "overview") goTo(examStepPath(classroomId, contest.id, target));
-                  else requestStep(target);
-                }}
-              >
-                <Icon size={16} aria-hidden="true" />
-                <span className={mobileStyles.label}>{name}</span>
-                {signal ? (
-                  <span className={mobileStyles.signal} data-tone={signal.tone} aria-hidden="true">
-                    {signal.text}
-                  </span>
-                ) : (
-                  !isCurrentOverview && <ArrowUpRight size={15} className={mobileStyles.goArrow} aria-hidden="true" />
-                )}
-              </Link>
-              {open && (
-                <ul className={mobileStyles.views}>
-                  {views.map(({ key: subKey, label, href, active }) => (
-                    <li key={subKey}>
-                      <Link
-                        to={href}
-                        className={mobileStyles.view}
-                        aria-current={active ? "page" : undefined}
-                        onClick={(event) => {
-                          event.preventDefault();
-                          if (active && showList) {
-                            setLevel("questions");
-                            return;
-                          }
-                          close();
-                          if (!active) goTo(href);
-                        }}
-                      >
-                        <span className={mobileStyles.label}>{label}</span>
-                        {!active && <ArrowUpRight size={13} className={mobileStyles.goArrow} aria-hidden="true" />}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </li>
-          );
-        })}
-      </ol>
+      <ExamPhaseList
+        classroomId={classroomId}
+        contest={contest}
+        now={now}
+        selected={selected}
+        view={view}
+        signals={signals}
+        closeDrawer={close}
+        onActiveView={showList ? () => setLevel("questions") : undefined}
+        requestStep={requestStep}
+        goTo={goTo}
+      />
 
       <div className={mobileStyles.tools}>
         <button
@@ -240,7 +175,7 @@ export function ExamMobileNav({
   return (
     <nav className={mobileStyles.drawerNav} aria-label={t("examWorkspace.navigation")}>
       <div className={mobileStyles.drawerHead}>
-        <TeacherBrand />
+        <ExamSidebarHeader classroomId={classroomId} contest={contest} classroomName={classroom?.name} closeDrawer={close} />
         <button type="button" className={mobileStyles.closeBtn} aria-label="關閉選單" onClick={close}>
           <Close size={16} aria-hidden="true" />
         </button>

@@ -128,11 +128,71 @@ it("opens the bare exam address on the phase the exam is in", async () => {
 it("lists the three phases in the sidebar and marks the open one", async () => {
   start(root + "/proctor");
   const phases = within(await screen.findByRole("navigation", { name: "考試入口" })).getAllByRole("list")[0];
-  const links = Array.from(phases.querySelectorAll(":scope > li > a"));
+  const links = ["準備", "監考", "成績"].map((name) =>
+    within(phases).getByRole("link", { name: new RegExp("^" + name + "(，|$)") }),
+  );
   expect(links.map((link) => link.getAttribute("aria-current"))).toEqual([null, "page", null]);
   expect(screen.getByRole("heading", { level: 1, name: "監考" })).toBeVisible();
   fireEvent.click(within(phases).getByRole("link", { name: /^成績/ }));
   await waitFor(() => expect(screen.getByTestId("location").textContent).toBe(root + "/results"));
+});
+
+it("previews a phase without leaving the editor and respects a failed save on a subpage link", async () => {
+  const flush = vi.fn().mockRejectedValue(new Error("無法儲存變更"));
+  leave.flush = flush;
+  start(root + "/compose");
+  const editor = await screen.findByLabelText("Question editor");
+  fireEvent.change(editor, { target: { value: "尚未儲存" } });
+  const sidebar = within(await screen.findByRole("navigation", { name: "考試入口" }));
+  const toggle = sidebar.getByRole("button", { name: "展開成績子項目" });
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  expect(sidebar.queryByRole("link", { name: "成績表" })).toBeNull();
+  fireEvent.click(toggle);
+  expect(toggle).toHaveAttribute("aria-expanded", "true");
+  expect(sidebar.queryByRole("link", { name: "題目編輯" })).toBeNull();
+  expect(sidebar.getByRole("link", { name: "準備" })).toHaveAttribute("aria-current", "step");
+  expect(flush).not.toHaveBeenCalled();
+  expect(screen.getByTestId("location")).toHaveTextContent(root + "/compose");
+  fireEvent.click(sidebar.getByRole("link", { name: "成績表" }));
+  await waitFor(() => expect(leave.showToast).toHaveBeenCalledWith(expect.objectContaining({ kind: "error" })));
+  expect(flush).toHaveBeenCalledOnce();
+  expect(screen.getByTestId("location")).toHaveTextContent(root + "/compose");
+  expect(editor).toHaveValue("尚未儲存");
+  fireEvent.click(sidebar.getByRole("button", { name: "收合成績子項目" }));
+  expect(sidebar.queryByRole("link", { name: "成績表" })).toBeNull();
+});
+
+it("follows a disclosed subpage and restores the selected group on browser back", async () => {
+  start(root + "/publish");
+  const sidebar = within(await screen.findByRole("navigation", { name: "考試入口" }));
+  fireEvent.click(sidebar.getByRole("button", { name: "展開成績子項目" }));
+  fireEvent.click(sidebar.getByRole("link", { name: "成績表" }));
+  await waitFor(() => expect(screen.getByTestId("location").textContent).toBe(root + "/results?mode=table"));
+  expect(sidebar.getByRole("link", { name: "成績表" })).toHaveAttribute("aria-current", "page");
+  fireEvent.click(screen.getByRole("button", { name: "Browser back" }));
+  expect(await sidebar.findByRole("link", { name: "題目編輯" })).toBeVisible();
+  expect(sidebar.queryByRole("link", { name: "成績表" })).toBeNull();
+});
+
+it("keeps all and only the current phase's subpages when collapsing a preview", async () => {
+  state.contest = { ...contest, endTime: "2020-01-02" };
+  summary.mockResolvedValue({ questions: [] });
+  start(root + "/results?mode=table");
+  const sidebar = within(await screen.findByRole("navigation", { name: "考試入口" }));
+  expect(sidebar.queryByText("已結束")).toBeNull();
+  fireEvent.click(sidebar.getByRole("button", { name: "展開準備子項目" }));
+  expect(sidebar.getByRole("link", { name: "題目編輯" })).toBeVisible();
+  fireEvent.click(sidebar.getByRole("button", { name: "收合側欄" }));
+  expect(sidebar.queryByRole("link", { name: "題目編輯" })).toBeNull();
+  expect(sidebar.getByRole("link", { name: "成績表" })).toHaveAttribute("aria-current", "page");
+  expect(sidebar.getByRole("link", { name: "批改工作台" })).toBeVisible();
+  fireEvent.click(sidebar.getByRole("link", { name: "準備" }));
+  await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent(root + "/publish"));
+  expect(sidebar.getByRole("link", { name: "題目編輯" })).toBeVisible();
+  expect(sidebar.queryByRole("link", { name: "成績表" })).toBeNull();
+  expect(sidebar.queryByRole("link", { name: "批改工作台" })).toBeNull();
+  fireEvent.click(sidebar.getByRole("button", { name: "展開側欄" }));
+  expect(sidebar.getByRole("button", { name: "收合準備子項目" })).toHaveAttribute("aria-expanded", "true");
 });
 
 it("keeps the exam's state and urgent-only phase signals in the sidebar", async () => {

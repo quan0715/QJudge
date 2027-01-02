@@ -1,23 +1,19 @@
+@use "../../../styles/workspace-nav" as nav;
+
 .topBar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   flex: none;
   height: var(--qj-bar);
   padding-inline: 12px;
   background: var(--qj-canvas);
 }
 
-.barLeft,
 .barRight {
   display: flex;
   align-items: center;
   gap: 14px;
-}
-
-.root {
-  width: min(1000px, calc(100% - 64px));
-  margin: 32px auto 40px;
 }
 
 .mobileHeader {
@@ -27,9 +23,10 @@
 .sectionBarSkeleton {
   display: flex;
   align-items: center;
-  min-height: 36px;
-  margin-bottom: 24px;
-  padding-bottom: 16px;
+  box-sizing: content-box;
+  min-height: nav.$section-line;
+  margin-bottom: var(--qj-space-5);
+  padding-bottom: nav.$section-gap;
   border-bottom: 1px solid var(--qj-border);
 }
 
@@ -111,10 +108,5 @@
     flex-direction: column;
     gap: 12px;
     margin-bottom: 24px;
-  }
-
-  .root {
-    width: calc(100% - 32px);
-    margin: 20px auto 32px;
   }
 }

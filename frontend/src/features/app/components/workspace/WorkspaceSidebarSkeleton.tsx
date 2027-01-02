@@ -1,32 +1,31 @@
 import { SkeletonBlock, SkeletonLine } from "@/shared/ui/kit";
 import styles from "./WorkspaceSidebarSkeleton.module.scss";
 
+export function WorkspaceHeadingSkeleton() {
+  return (
+    <div className={styles.heading} aria-hidden="true">
+      <SkeletonBlock width={20} height={20} />
+      <SkeletonLine size="sm" width="60%" />
+    </div>
+  );
+}
+
 export function WorkspaceSidebarSkeleton({ variant }: { variant: "classroom" | "exam" }) {
   const exam = variant === "exam";
-  const navigation = exam ? ["34%", "42%", "34%", "34%"] : ["36%", "36%", "36%", "48%"];
+  const navigation = exam ? ["34%", "42%", "34%"] : ["36%", "36%", "36%", "48%"];
   const tools = exam ? ["38%", "38%", "34%"] : ["34%", "42%"];
 
   return (
     <div className={styles.sidebar} data-variant={variant} aria-hidden="true">
-      <div className={styles.cover}>
-        {exam ? (
-          <>
-            <SkeletonLine size="xs" width={112} />
-            <SkeletonLine size="lg" width="80%" />
-            <SkeletonBlock width={68} height={20} />
-            <SkeletonLine size="xs" width={64} />
-          </>
-        ) : (
-          <>
-            <div className={styles.coverTop}>
-              <SkeletonBlock width={32} height={32} className={styles.mark} />
-              <SkeletonLine size="xs" width={68} />
-            </div>
-            <SkeletonLine size="lg" width="84%" />
-          </>
-        )}
-        <SkeletonBlock width="100%" height={44} className={styles.cta} />
-      </div>
+      {exam && (
+        <div className={styles.cover}>
+          <SkeletonLine size="lg" width="80%" />
+          <div className={styles.navRow}>
+            <SkeletonBlock width={16} height={16} />
+            <SkeletonLine size="xs" width={88} />
+          </div>
+        </div>
+      )}
 
       <div className={styles.navigation}>
         {navigation.map((width, index) => (

@@ -1,5 +1,5 @@
 import { TeacherWorkspaceFrame } from "@/features/app/components/workspace/TeacherWorkspaceChrome";
-import { WorkspaceSidebarSkeleton } from "@/features/app/components/workspace/WorkspaceSidebarSkeleton";
+import { WorkspaceSidebarSkeleton, WorkspaceHeadingSkeleton } from "@/features/app/components/workspace/WorkspaceSidebarSkeleton";
 import { AppShell, SkeletonBlock, SkeletonLine } from "@/shared/ui/kit";
 import { ExamStepSkeleton } from "./ExamSkeletons";
 import styles from "./ExamSkeletons.module.scss";
@@ -22,24 +22,14 @@ export function ExamWorkspaceShellSkeleton({ step }: { step?: string | null }) {
     <TeacherWorkspaceFrame>
       <AppShell
         sidebar={<WorkspaceSidebarSkeleton variant="exam" />}
-        sidebarBrand={<SkeletonLine size="sm" width={92} />}
+        sidebarBrand={<WorkspaceHeadingSkeleton />}
         topBar={topBar}
       >
         <div className={styles.shellContent}>
           {step && (
             <div className={styles.stepHeader} aria-hidden="true">
-              <div className={styles.stepLead}>
-                <SkeletonLine size="md" width={160} />
-                <SkeletonLine size="xs" width={56} />
-              </div>
-              <div className={styles.stepTabs}>
-                {[0, 1, 2, 3].map((index) => (
-                  <div key={index} className={styles.stepTab}>
-                    <SkeletonBlock width={32} height={24} />
-                    <SkeletonLine size="xs" width={32} />
-                  </div>
-                ))}
-              </div>
+              <SkeletonLine size="md" width={160} />
+              <SkeletonBlock width={72} height={24} />
             </div>
           )}
           <div className={styles.stepBody}>

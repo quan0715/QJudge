@@ -152,6 +152,7 @@
     "settings": "教室設定"
   },
   "switcher": {
+    "switch": "切換教室",
     "allClassrooms": "所有教室",
     "create": "建立教室",
     "questionBanks": "我的題庫",

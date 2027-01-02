@@ -1119,6 +1119,8 @@
       "examProgress": "Exam progress",
       "events": "Exam events",
       "resultsTable": "Score table",
+      "expandGroup": "Expand {{name}} submenu",
+      "collapseGroup": "Collapse {{name}} submenu",
       "backToClassroom": "Back to classroom",
       "quickAction": {
         "compose": "Edit questions",

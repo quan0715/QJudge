@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react"
 import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { hasStartedExam, isContestManagerScopeRole, type ContestDetail } from "@/core/entities/contest.entity";
-import { TeacherBrand, TeacherWorkspaceFrame } from "@/features/app/components/workspace/TeacherWorkspaceChrome";
+import { TeacherWorkspaceFrame } from "@/features/app/components/workspace/TeacherWorkspaceChrome";
 import { ContestAdminProvider, ContestProvider, useContest, useContestAdmin } from "../../contexts";
 import { defaultExamStep, examStepPath, isExamStep, legacyAdminStep, RETIRED_GRADE_STEP, retiredGradeSearch, type ExamStep } from "../../domain/examLifecycle";
 import { resolveRetiredAdminQuery } from "../../domain/retiredAdminQuery";
@@ -17,7 +17,7 @@ import { ExamEditGuard } from "./ExamEditGuard";
 import { ExamStepSkeleton } from "./ExamSkeletons";
 import { ExamWorkspaceShellSkeleton } from "./ExamWorkspaceShellSkeleton";
 import { ExamStepHeader } from "./ExamStepHeader";
-import { ExamSidebar } from "./ExamSidebar";
+import { ExamSidebar, ExamSidebarHeader } from "./ExamSidebar";
 import { ExamTopBar, ExamMobileNav } from "./ExamTopBar";
 import { ExamWorkspaceSlots } from "./ExamWorkspaceSlots";
 import { StudentSpotlight } from "./students/StudentSpotlight";
@@ -219,7 +219,7 @@ function Workspace({ contest, classroomId, section }: { contest: ContestDetail; 
           previewPath={previewPath} project={seating ? undefined : project} onRehearse={rehearse} requestStep={requestStep}
           view={subView} goTo={(path) => void goTo(path)} onExport={() => setExportOpen(true)} onSearch={openSearch} />}
         sidebarLabel={t("examWorkspace.overview.entries")}
-        sidebarBrand={<TeacherBrand />}
+        sidebarBrand={<ExamSidebarHeader classroomId={classroomId} contest={contest} />}
         // Grading folds before its list loads into the second level, so the sidebar does not jump.
         compactSidebar={gradeWorkbench || proctorLive || seating}
         mobileDrawer={

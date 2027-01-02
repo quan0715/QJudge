@@ -1,7 +1,41 @@
 @use "./focus";
 @use "./arrange";
 
-@mixin drawer-close {
+// With the brand hidden the toggle still occupies this row. Target the sibling
+// immediately before our sidebar slot, without depending on the package's class names.
+@mixin exam-heading {
+  height: var(--qj-bar);
+  padding-block-start: 0;
+}
+
+// Align the course switcher, toggle and divider with the classroom grid's first row.
+$section-top: var(--qj-space-6);
+$section-line: var(--qj-space-6);
+$section-gap: var(--qj-space-4);
+
+@mixin classroom-heading {
+  height: calc($section-top + $section-line + $section-gap);
+  padding-block-start: calc($section-top - $section-gap);
+  margin-block-end: 0;
+}
+
+// The expanded AppShell header contributes 6px of the workspace inset. Drawers start flush.
+@mixin context-heading {
+  min-width: 0;
+  margin: 0;
+
+  &:not([data-drawer]) {
+    flex: 1;
+    padding-inline-start: calc(var(--qj-space-5) - 6px);
+  }
+
+  &[data-drawer] {
+    flex: 1;
+    padding-inline-start: var(--qj-space-5);
+  }
+}
+
+@mixin drawer-close($divider: true) {
   .closeBtn {
     @include arrange.inline-row($justify: center);
     flex: none;
@@ -9,7 +43,9 @@
     height: var(--qj-bar);
     padding: 0;
     border: 0;
-    border-left: 1px solid var(--qj-border);
+    @if $divider {
+      border-inline-start: 1px solid var(--qj-border);
+    }
     background: transparent;
     color: var(--qj-text-secondary);
     cursor: pointer;
@@ -34,14 +70,12 @@
 
   .drawerHead {
     display: flex;
-    align-items: stretch;
-    justify-content: space-between;
+    align-items: center;
     flex: none;
-    height: var(--qj-bar);
-    border-bottom: 1px solid var(--qj-border);
+    min-height: var(--qj-space-7);
   }
 
-  @include drawer-close;
+  @include drawer-close($divider: false);
 }
 
 @mixin primary-row($inline-padding, $radius: null) {
@@ -203,6 +237,56 @@
 
   svg {
     flex: none;
+  }
+}
+
+@mixin account-grid {
+  display: grid;
+  grid-template-columns: var(--qj-space-5) minmax(0, 1fr) 20px;
+  align-items: center;
+  column-gap: var(--qj-space-2);
+  height: 64px;
+  margin: 0;
+  padding-inline: var(--qj-space-3);
+  border-radius: 0;
+
+  > :first-child,
+  > svg:last-child {
+    justify-self: center;
+    margin-inline: 0;
+  }
+
+  &::before {
+    border-radius: 0;
+  }
+}
+
+// Leave canvas around each icon even when the rail is only one control wide.
+@mixin rail-control {
+  position: relative;
+
+  &:hover {
+    background: transparent;
+  }
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: var(--qj-space-1);
+    pointer-events: none;
+  }
+
+  &:hover::before {
+    background: color-mix(in srgb, var(--qj-text) 6%, transparent);
+  }
+
+  &[aria-current="page"],
+  &[aria-pressed="true"] {
+    color: var(--qj-text);
+
+    &::before {
+      background: color-mix(in srgb, var(--qj-text) 12%, transparent);
+    }
   }
 }
 

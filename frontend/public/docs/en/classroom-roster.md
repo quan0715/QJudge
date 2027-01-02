@@ -6,11 +6,9 @@ Before proceeding, ask your students to sign in to QJudge once using an authoriz
 
 ## Opening Roster Management
 
-In your classroom (e.g. `Operating Systems 2026`):
+Check the course name in the sidebar, for example `Operating Systems 2026`. To switch sections, select the course name and choose the correct section. On a phone, open the menu first.
 
-1. Select **Classroom Settings**.
-2. In the left navigation, select **TA Management**. (This section currently manages both students and teaching assistants.)
-3. In **Member List**, click **Add Members**.
+Open **Members** and select **Add Members** to import the roster.
 
 You can paste usernames or email addresses directly, or import a CSV file. Institutional rosters are typically stored as spreadsheets, so CSV is ideal: include a column named `email`, `username`, or `account`, with one student per row.
 
@@ -52,6 +50,6 @@ If the account truly does not exist yet, have the student log in once, then re-a
 
 ## Verifying Enrollment Counts
 
-After closing settings, view the complete list of instructors, TAs, and students under **Classroom Members**. Before running an exam, verify the platform roster count against your official course enrollment; always update the classroom roster before managing exam participation permissions.
+Return to **Members** and compare the list of instructors, teaching assistants and students with your official roster. Update any enrollment changes before checking exam eligibility.
 
 [Previous: Setting Up a Classroom](#/docs/classroom-setup) · [Next: Preparing an Exam](#/docs/exam-preparation)

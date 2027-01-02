@@ -55,6 +55,7 @@ export {
   ArrowRight,
   ArrowUpRight,
   CalendarIcon,
+  Checkmark,
   CheckmarkFilled,
   ChevronLeft,
   ChevronRight,
