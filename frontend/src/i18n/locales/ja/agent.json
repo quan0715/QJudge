@@ -1,6 +1,11 @@
 {
   "workspaceLink": "シャオミのワークスペース",
+  "chatWorkspace": "小米とのチャット",
+  "classrooms": "教室一覧",
   "bench": {
+    "papers": "試験用紙",
+    "allPapers": "試験用紙一覧",
+    "noPapers": "この教室にはまだ筆記試験がありません。",
     "createPrompt": "この教室に「」という筆記試験の下書きを作成してください。",
     "schedule": "試験時間を変更",
     "schedulePrompt": "試験時間を「」に変更してください。",
@@ -234,7 +239,6 @@
     }
   },
   "tasks": {
-    "activity": "アクティビティ",
     "attention": "要確認",
     "ongoing": "進行中",
     "finished": "完了",

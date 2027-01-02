@@ -23,12 +23,12 @@ describe("ReactRouterCopilotSessionLocation", () => {
     location.set("session-1");
     expect(setSearchParams).toHaveBeenLastCalledWith(
       new URLSearchParams("tab=history&ai_session_id=session-1"),
-      { replace: true },
+      expect.objectContaining({ replace: true }),
     );
     location.set(null, { replace: false });
     expect(setSearchParams).toHaveBeenLastCalledWith(
       new URLSearchParams("tab=history"),
-      { replace: false },
+      expect.objectContaining({ replace: false }),
     );
   });
 
@@ -57,6 +57,23 @@ describe("ReactRouterCopilotSessionLocation", () => {
     expect(result.current.get()).toBe("session-1");
     act(() => result.current.set("session-2"));
     expect(result.current.get()).toBe("session-2");
+  });
+
+  it("keeps the classroom list requested by the agent when the panel selects or clears a session", () => {
+    const entry = { pathname: "/classrooms", state: { fromAgent: true } };
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <MemoryRouter initialEntries={[entry]}>{children}</MemoryRouter>
+    );
+    const { result } = renderHook(
+      () => ({ panel: useReactRouterCopilotSessionLocation(), route: useLocation() }),
+      { wrapper },
+    );
+
+    for (const id of ["session-1", "session-2", null]) {
+      act(() => result.current.panel.set(id));
+      expect(new URLSearchParams(result.current.route.search).get("ai_session_id")).toBe(id);
+      expect(result.current.route).toMatchObject(entry);
+    }
   });
 
   it("writes against the latest search params from a child layout effect", () => {

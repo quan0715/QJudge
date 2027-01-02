@@ -9,7 +9,7 @@ import { examStepPath, type ExamStep } from "@/features/contest/domain/examLifec
 import { ExamWorkspaceSlots } from "@/features/contest/screens/exam/ExamWorkspaceSlots";
 import { ExamPreparation } from "@/features/contest/screens/exam/steps/PublishStep";
 import {
-  Button, ChevronLeft, ChevronRight, Close, Dropdown, EmptyState, PanelBar, PanelBarTitle,
+  Button, ChevronLeft, ChevronRight, Close, Dropdown, EmptyState, ListRow, PanelBar, PanelBarTitle,
   Spinner, ToolbarSegment, ToolbarSpacer,
 } from "@/shared/ui/kit";
 import { momentText } from "@/shared/ui/kit/dateTime/localTime";
@@ -52,7 +52,7 @@ function Library(props: Props) {
   const { t, i18n } = useTranslation("agent");
   const { t: tc } = useTranslation("contest");
   const bench = useWorkbench()!;
-  const { configure } = useWorkspaceLocation();
+  const { selectClassroom } = useWorkspaceLocation();
   const { route, setScope, editorRef } = props;
   const [rooms, setRooms] = useState<Classroom[]>();
   const [detail, setDetail] = useState<ClassroomDetail>();
@@ -72,7 +72,7 @@ function Library(props: Props) {
   useEffect(() => {
     if (!room) return;
     if (room.id !== route.classroomId) {
-      configure(null, room.id, true);
+      selectClassroom(room.id);
       return;
     }
     setScope({ id: room.id, label: room.name });
@@ -83,7 +83,7 @@ function Library(props: Props) {
       else setFailed(true);
     }).catch(() => { if (active) setFailed(true); });
     return () => { active = false; };
-  }, [room, setScope, configure, route.classroomId]);
+  }, [room, setScope, selectClassroom, route.classroomId]);
 
   useImperativeHandle(editorRef, () => ({
     context: room ? () => ({ type: "classroom", label: room.name, ids: { classroom_id: room.id } }) : undefined,
@@ -94,13 +94,14 @@ function Library(props: Props) {
     focusField() {},
   }), [room, creating]);
 
+  const exams = detail?.contests.filter((exam) => !route.papersOnly || exam.contestType === "paper_exam") ?? [];
   return (
     <div className={styles.panel}>
-      <Header {...props} title={t("bench.exams")} />
+      <Header {...props} title={t(route.papersOnly ? "bench.allPapers" : "bench.exams")} />
       <div className={styles.library}>
         {rooms && room && <>
           <Dropdown label={t("bench.room")} options={rooms.map(({ id, name }) => ({ value: id, label: name }))}
-            value={room.id} onChange={(id) => { setFailed(false); configure(null, id, true); }} />
+            value={room.id} onChange={(id) => { setFailed(false); selectClassroom(id); }} />
           <Button kind="primary" onClick={() => setCreating(true)}>{t("bench.create")}</Button>
           {creating && <CreateContestModal open classroomId={room.id} onClose={() => setCreating(false)}
             onCreated={(id) => {
@@ -113,17 +114,15 @@ function Library(props: Props) {
           action={<Button onClick={() => { setFailed(false); retry((n) => n + 1); }}>{t("reload")}</Button>} />
           : rooms?.length === 0 ? <EmptyState variant="block" title={t("bench.noRooms")} />
           : !detail || detail.id !== room?.id ? <Spinner size="lg" label={t("loading")} />
-          : detail.contests.length === 0 ? <EmptyState variant="block" title={t("bench.empty")} />
+          : exams.length === 0 ? <EmptyState variant="block" title={t(route.papersOnly ? "bench.noPapers" : "bench.empty")} />
           : <div className={styles.list}>
-            {detail.contests.map((exam) => (
-              <Button key={exam.contestId} kind="ghost" className={styles.row}
-                onClick={() => bench.configure(exam.contestId, detail.id)}>
-                <span>{exam.contestName}
-                  <small>{tc("examWorkspace.types." + exam.contestType)} · {t("bench." + exam.contestStatus)}
-                    {exam.contestStartTime && " · " + momentText(exam.contestStartTime, i18n.language)}</small>
-                </span>
-                <ChevronRight size={16} aria-hidden="true" />
-              </Button>
+            {exams.map((exam) => (
+              <ListRow key={exam.contestId} flush showChevron
+                title={exam.contestName}
+                meta={[tc("examWorkspace.types." + exam.contestType), t("bench." + exam.contestStatus),
+                  exam.contestStartTime && momentText(exam.contestStartTime, i18n.language)].filter(Boolean).join(" · ")}
+                onOpen={() => route.papersOnly ? bench.design(exam.contestId) : bench.configure(exam.contestId, detail.id)}
+              />
             ))}
           </div>}
       </div>

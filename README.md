@@ -37,6 +37,8 @@ deploy/qjudge secrets --image qjudge/backend:dev
 
 要填的值、預設入口與測試方式見[建立本機開發環境](frontend/public/docs/zh-TW/dev-setup.md)。需要資料庫的後端測試、整合測試與 E2E 在 CI 執行，E2E 以 `ci/e2e-stack.sh` 全新安裝後測試，見 [E2E 測試](frontend/public/docs/zh-TW/e2e-testing.md)。
 
+若多個工作目錄共用一台電腦，可在各自的 `deploy/.env` 設定不同的 `COMPOSE_PROJECT_NAME` 和 `DEV_FRONTEND_PORT`。從瀏覽器開啟 `http://127.0.0.1:<DEV_FRONTEND_PORT>/agent` 時，Vite 會保留瀏覽器的 Host，將 `/api` 請求轉給 Compose 的 `http://backend:8000`。若登入後能看到任務卻無法載入主對話，請檢查 `POST /api/v1/ai/agent-session/` 是否回傳 CSRF 來源錯誤，並核對代理轉送的主機名稱與連接埠。
+
 ## 架設與部署
 
 正式站台以 `deploy/qjudge` 安裝與維護：`init` 建立設定、`addon` 啟動自帶的 MinIO／LiveKit、`ingress` 列出反向代理或 Tunnel 的設定、`upgrade <ref>` 安裝或升級、`rollback` 回到上一版。完整流程見

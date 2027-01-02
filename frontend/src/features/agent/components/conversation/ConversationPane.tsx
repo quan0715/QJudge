@@ -26,7 +26,7 @@ import { useAgentActivity } from "../../contexts/agentActivity";
 import { ActivityDialog } from "./ActivityDialog";
 import { AgentComposer } from "./AgentComposer";
 import { AgentMessage, TeacherText } from "./AgentMessage";
-import { TaskResponse } from "./TaskResponse";
+import { RetryTask, TaskResponse } from "./TaskResponse";
 import { AgentQuestion } from "./AgentQuestion";
 import { useWorkbench } from "../workspace/WorkbenchContext";
 import { ConversationHeader } from "./ConversationHeader";
@@ -66,6 +66,7 @@ interface ConversationPaneProps {
   panes: Pick<Panes, "isSingle" | "inputRef" | "readingRef" | "movedAtRef"> & Partial<Pick<Panes, "folded" | "fold">>;
   /** The open exam holds text that only the teacher can get saved. */
   isExamCalling: boolean;
+  activityPage?: boolean;
 }
 
 export function ConversationPane({
@@ -80,6 +81,7 @@ export function ConversationPane({
   navigation,
   panes: { isSingle, inputRef, readingRef, movedAtRef, folded, fold },
   isExamCalling,
+  activityPage,
 }: ConversationPaneProps) {
   const { t } = useTranslation("agent");
   const activity = useAgentActivity();
@@ -244,7 +246,7 @@ export function ConversationPane({
     ({ proposal }) => proposal.kind === "create" && !review.drafts[proposal.key].verdict,
   ) ? selected.name : undefined;
   return <>
-    <div className={styles.pane} data-welcome={welcome || undefined}>
+    <div className={styles.pane} hidden={activityPage} data-welcome={welcome || undefined}>
       <ConversationHeader
         mood={mood}
         switchingDisabled={switchingDisabled}
@@ -360,9 +362,7 @@ export function ConversationPane({
           {retryable && !loadError ? (
             <Notice tone="warning" title={t(needsLogin(currentTask) ? "tasks.loginAgain"
               : reachedStepLimit(currentTask) ? "problem.stepLimit" : "tasks.status." + currentTask.status)}>
-              <Button size="sm" className={styles.noticeAction} onClick={() => activity?.display("tasks")}>
-                {t("tasks.tasks")}
-              </Button>
+              <RetryTask key={currentTask.run_id} task={currentTask} />
             </Notice>
           ) : problem && (
             <Notice tone="danger" title={t(`problem.${problem.kind}`)}>
@@ -410,7 +410,7 @@ export function ConversationPane({
         workspace={workspace}
         switchingDisabled={switchingDisabled || !!question?.interactionPending}
         sessionId={activeSession.id}
-        canDock={!isSingle && (!bench?.route || !!folded)}
+        fullPage={activityPage}
         steps={working ? progress : []}
       />
     )}

@@ -1,5 +1,7 @@
 export interface WaitingMessage {
   readonly text: string;
+  /** The destination when the teacher queued the request, even across a remount. */
+  readonly workspace?: string;
   /** It is on its way and can no longer be taken back. */
   readonly isSending: boolean;
 }
@@ -71,18 +73,18 @@ export function createMessageQueue() {
     },
     getSnapshot: () => waiting,
     /** False when another message is waiting. */
-    add(text: string): boolean {
+    add(text: string, workspace?: string): boolean {
       if (waiting) return false;
       sessionId = null;
       waitedFor = "nothing";
-      update({ text, isSending: false });
+      update({ text, workspace, isSending: false });
       return true;
     },
     /** Gives the text out for sending; null when there is none, or when it is on its way. */
     begin(): string | null {
       if (!waiting || waiting.isSending) return null;
       const { text } = waiting;
-      update({ text, isSending: true });
+      update({ ...waiting, isSending: true });
       return text;
     },
     /** Sending is over, whatever came of it. */

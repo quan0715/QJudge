@@ -1,3 +1,5 @@
+import { Notebook } from "@popcornt/ui";
+import { useWorkbench } from "./WorkbenchContext";
 import { useTranslation } from "react-i18next";
 import {
   ChevronLeft,
@@ -60,6 +62,7 @@ export function WorkspaceHeader({ workspace, findings, navigation, way }: Worksp
       ),
   ];
 
+  const bench = useWorkbench();
   const backName = t("workspace.back");
   // One element in either place, so that it keeps the focus when the width changes.
   const leave = (
@@ -101,6 +104,11 @@ export function WorkspaceHeader({ workspace, findings, navigation, way }: Worksp
           />
         )}
       </div>
+      {way && bench?.showPapers && (
+        <ToolbarSegment square aria-label={t("bench.allPapers")} onClick={bench.showPapers}>
+          <Notebook size={18} aria-hidden />
+        </ToolbarSegment>
+      )}
       {!way && leave}
     </PanelBar>
   );

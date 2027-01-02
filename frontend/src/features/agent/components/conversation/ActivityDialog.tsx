@@ -5,14 +5,13 @@ import {
   agentActivityRepository as api,
   type AgentPreferences, type AgentTask,
 } from "@/infrastructure/api/repositories/agentSession.repository";
-import { useMediaQuery } from "@/shared/hooks";
 import { useToast } from "@/shared/contexts";
 import {
   Button, Close, ConfirmDialog, Dialog, DialogBar, DialogBody, DialogClose, Disclosure,
-  DialogTitle, SegmentedChoice, Spinner, StatusIndicator, TextArea, type StatusTone,
+  DialogTitle, Spinner, StatusIndicator, TextArea, type StatusTone,
 } from "@/shared/ui/kit";
 import { useAgentSession } from "../../contexts/agentSession";
-import { useAgentActivity, type AgentActivity, type ActivityPanel } from "../../contexts/agentActivity";
+import { useAgentActivity, type AgentActivity } from "../../contexts/agentActivity";
 import { canRetry, isRunning, needsLogin, needsTeacher, reachedStepLimit } from "../../domain/tasks";
 import type { Workspace } from "../../hooks/useWorkspace";
 import type { ProgressItem } from "../../domain/messageProgress";
@@ -28,12 +27,11 @@ interface Props {
   workspace: Pick<Workspace, "leave">;
   switchingDisabled: boolean;
   sessionId: string | null;
-  canDock: boolean;
+  fullPage?: boolean;
   steps: readonly ProgressItem[];
 }
 
-export function ActivityDialog({ workspace, switchingDisabled, sessionId, canDock, steps }: Props) {
-  const wide = useMediaQuery("(min-width: 900px)");
+export function ActivityDialog({ workspace, switchingDisabled, sessionId, fullPage, steps }: Props) {
   const [instructions, setInstructions] = useState<string>();
   const activity = useAgentActivity();
   const { t, i18n } = useTranslation("agent");
@@ -99,18 +97,7 @@ export function ActivityDialog({ workspace, switchingDisabled, sessionId, canDoc
     { label: t("tasks.status.cancelled"), items: tasks.filter((task) => task.status === "cancelled") },
   ];
   return (
-    <ActivitySurface docked={canDock && wide} busy={busy} title={t("tasks." + panel)} close={() => display(null)}>
-      <SegmentedChoice<ActivityPanel>
-        className={styles.switcher} label={t("name")} value={panel} disabled={busy}
-        options={[
-          { value: "tasks", label: t("tasks.activity") },
-          { value: "preferences", label: t("tasks.preferences") },
-        ]}
-        onChange={(next) => {
-          setConfirmStop(undefined);
-          display(next);
-        }}
-      />
+    <ActivitySurface fullPage={fullPage} busy={busy} title={t("tasks." + panel)} close={() => display(null)}>
       <div className={styles.content}>
         {error ? (
           <Button onClick={activity.refresh}>{t("tasks.refresh")}</Button>
@@ -190,24 +177,25 @@ export function ActivityDialog({ workspace, switchingDisabled, sessionId, canDoc
   );
 }
 
-function ActivitySurface({ docked, busy, title, close, children }: {
-  docked: boolean; busy: boolean; title: string; close(): void; children: ReactNode;
+function ActivitySurface({ busy, title, close, children, fullPage }: {
+  fullPage?: boolean;
+  busy: boolean; title: string; close(): void; children: ReactNode;
 }) {
   const { t } = useTranslation("agent");
-  const sidebar = useRef<HTMLElement>(null);
+  const page = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (!docked) return;
+    if (!fullPage) return;
     const opener = document.activeElement;
-    const panel = sidebar.current;
+    const panel = page.current;
     panel?.focus({ preventScroll: true });
     return () => {
       if (opener instanceof HTMLElement && (!document.activeElement || document.activeElement === document.body ||
           panel?.contains(document.activeElement))) opener.focus({ preventScroll: true });
     };
-  }, [docked]);
-  if (docked) {
+  }, [fullPage]);
+  if (fullPage) {
     return (
-      <aside className={styles.sidebar} aria-label={title} ref={sidebar} tabIndex={-1}
+      <aside className={styles.page} aria-label={title} ref={page} tabIndex={-1}
         onKeyDown={(event) => { if (event.key === "Escape" && !busy && !event.defaultPrevented) close(); }}>
         <header>
           <h2>{title}</h2>
