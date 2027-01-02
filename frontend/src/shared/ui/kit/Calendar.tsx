@@ -26,7 +26,7 @@ const ARROWS: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: 
 export function Calendar({ label, locale, previousLabel, nextLabel, value, onChange, rangeStart, rangeEnd, min }: CalendarProps) {
   const initial = value ? dateOf(value) : new Date();
   const [month, setMonth] = useState(() => new Date(initial.getFullYear(), initial.getMonth(), 1));
-  const [active, setActive] = useState(() => dayKey(value ? initial : new Date()));
+  const [active, setActive] = useState(() => dayKey(initial));
   const grid = useRef<HTMLDivElement>(null);
   const pendingFocus = useRef(false);
 
@@ -48,7 +48,8 @@ export function Calendar({ label, locale, previousLabel, nextLabel, value, onCha
   const fullDate = new Intl.DateTimeFormat(locale, { dateStyle: "full" });
   const title = new Intl.DateTimeFormat(locale, { year: "numeric", month: "long" }).format(month);
   const monthHasActive = active.slice(0, 7) === dayKey(month).slice(0, 7);
-  const tabbable = monthHasActive ? active : dayKey(month);
+  const candidate = monthHasActive ? active : dayKey(month);
+  const tabbable = min && candidate < min ? min : candidate;
   const today = dayKey(new Date());
 
   const shiftMonth = (offset: number) => setMonth((current) => new Date(current.getFullYear(), current.getMonth() + offset, 1));
@@ -57,8 +58,10 @@ export function Calendar({ label, locale, previousLabel, nextLabel, value, onCha
     if (!step) return;
     event.preventDefault();
     const next = addDays(from, step);
+    const nextKey = dayKey(next);
+    if (min && nextKey < min) return;
     pendingFocus.current = true;
-    setActive(dayKey(next));
+    setActive(nextKey);
     if (next.getMonth() !== month.getMonth() || next.getFullYear() !== month.getFullYear()) {
       setMonth(new Date(next.getFullYear(), next.getMonth(), 1));
     }
@@ -94,6 +97,7 @@ export function Calendar({ label, locale, previousLabel, nextLabel, value, onCha
                   <button type="button" data-date={key} className={styles.day} aria-label={fullDate.format(day)}
                     aria-pressed={key === value} disabled={!!min && key < min} tabIndex={key === tabbable ? 0 : -1}
                     data-in-range={inRange || undefined} data-today={key === today || undefined}
+                    onFocus={() => setActive(key)}
                     onKeyDown={(event) => walk(event, day)}
                     onClick={() => { setActive(key); onChange(key); }}>
                     {day.getDate()}

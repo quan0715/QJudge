@@ -64,7 +64,7 @@ interface Arrival extends WorkspaceTarget {
  * Which pane is on screen when there is only room for one. Only what the
  * teacher does changes that; the page keeps both panes mounted.
  */
-export function usePanes(): Panes {
+export function usePanes(): Panes & { expanded: boolean; expand(): void } {
   const isSingle = useMediaQuery(ONE_PANE);
   const { route, questionId } = useWorkspaceLocation();
   const examId = route?.contestId ?? (route ? route.kind : null);
@@ -80,11 +80,15 @@ export function usePanes(): Panes {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const movedAtRef = useRef(-Infinity);
 
+  // Full-screen review and split view share the editor, the selection and its save barrier.
+  const [expanded, setExpanded] = useState(route?.kind === "exam" && !!route.papersOnly);
+  // The pane can change before the router commits a newly opened library.
+  if (expanded && examId === null && pane === "conversation") setExpanded(false);
   const [foldedExam, setFoldedExam] = useState<string | null>(null);
   if (foldedExam !== null && foldedExam !== examId) setFoldedExam(null);
   const folded = !isSingle && foldedExam !== null && foldedExam === examId;
   const hasWorkspace = examId !== null && (isSingle ? pane === "workspace" : !folded);
-  const shown = { workspace: hasWorkspace, conversation: !isSingle || !hasWorkspace };
+  const shown = { workspace: hasWorkspace, conversation: (!isSingle && !expanded) || !hasWorkspace };
   const latest = { isSingle, shown };
   const latestRef = useRef(latest);
   useLayoutEffect(() => {
@@ -157,6 +161,7 @@ export function usePanes(): Panes {
   );
 
   const showConversation = useCallback(() => {
+    setExpanded(false);
     const focus = () => {
       const opener = openerRef.current;
       openerRef.current = null;
@@ -171,6 +176,7 @@ export function usePanes(): Panes {
   }, [setPane]);
 
   const showInput = useCallback(() => {
+    setExpanded(false);
     const focus = () => {
       const wasFocused = isInputFocused();
       inputRef.current?.focus({ preventScroll: true });
@@ -184,7 +190,14 @@ export function usePanes(): Panes {
   return {
     isSingle,
     folded,
+    expanded,
+    expand() {
+      setExpanded(true);
+      setPane("workspace");
+      setFoldedExam(null);
+    },
     fold() {
+      setExpanded(false);
       setFoldedExam(examId);
       setPane("conversation");
     },

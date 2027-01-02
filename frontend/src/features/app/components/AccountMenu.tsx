@@ -10,7 +10,14 @@ import { Avatar } from "@/shared/ui/avatar";
 import { ConfirmDialog, Switcher } from "@/shared/ui/kit";
 
 
-export function AccountMenu({ compact, className, header, settingsOnly }: { compact: boolean; className?: string; header?: boolean; settingsOnly?: boolean }) {
+export function AccountMenu({ compact, className, header, settingsOnly, beforeLeave, onClassrooms }: {
+  compact: boolean;
+  className?: string;
+  header?: boolean;
+  settingsOnly?: boolean;
+  beforeLeave?: (go: () => void) => void;
+  onClassrooms?: () => void;
+}) {
   const { t, i18n } = useTranslation("common");
   const helpUrl = helpDestination(window.location.hostname, i18n?.resolvedLanguage);
   const navigate = useNavigate();
@@ -27,7 +34,9 @@ export function AccountMenu({ compact, className, header, settingsOnly }: { comp
   if (settingsOnly) {
     return <IconButton label={t("settings.title")} data-testid="user-menu-toggle-btn" onClick={() => openSettings()}>{avatar}</IconButton>;
   }
+  const leave = beforeLeave ?? ((go: () => void) => go());
   const items = [
+    ...(onClassrooms ? [{ id: "classrooms", label: t("agent:backToClassrooms"), leading: <ApplicationWeb size={16} /> }] : []),
     ...(header ? [{ id: "identity", label: name, description: role, leading: avatar, disabled: true }] : []),
     { id: "docs", testId: "user-menu-docs-btn", label: t(helpUrl ? "nav.helpCenter" : "nav.documentation"), leading: <Notebook size={16} /> },
     { id: "settings", label: t("settings.title"), leading: <Settings size={16} /> },
@@ -36,11 +45,11 @@ export function AccountMenu({ compact, className, header, settingsOnly }: { comp
     { id: "logout", danger: true, label: t("button.logout"), leading: <Logout size={16} />, action: true, testId: "user-menu-logout-request" },
   ];
   const select = (id: string) => {
-    if (id === "docs" && helpUrl) window.location.assign(helpUrl);
-    else if (id === "docs") navigate("/docs");
+    if (id === "classrooms") onClassrooms?.();
+    else if (id === "docs") leave(() => helpUrl ? window.location.assign(helpUrl) : navigate("/docs"));
     else if (id === "settings") openSettings();
-    else if (id === "system") navigate("/system");
-    else if (id === "storybook") window.location.assign("/dev/storybook/");
+    else if (id === "system") leave(() => navigate("/system"));
+    else if (id === "storybook") leave(() => window.location.assign("/dev/storybook/"));
     else if (id === "logout") setConfirming(true);
   };
   return (
@@ -62,7 +71,7 @@ export function AccountMenu({ compact, className, header, settingsOnly }: { comp
         onCancel={() => setConfirming(false)}
         onConfirm={() => {
           setConfirming(false);
-          void logout().then(() => navigate("/login"));
+          leave(() => { void logout().then(() => navigate("/login")); });
         }} />
     </>
   );

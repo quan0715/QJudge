@@ -2,11 +2,14 @@ import { useCallback, useLayoutEffect, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 
 export type Workbench =
-  | { kind: "exam"; contestId: string | null; classroomId: string | null }
+  | { kind: "exam"; contestId: string | null; classroomId: string | null; papersOnly?: boolean }
   | { kind: "paper"; contestId: string; questionId: string | null };
 
 export function readWorkbench(params: URLSearchParams): Workbench | null {
   const contestId = params.get("exam") || null;
+  if (params.get("workbench") === "papers") {
+    return { kind: "exam", contestId: null, classroomId: params.get("classroom") || null, papersOnly: true };
+  }
   if (params.get("workbench") === "exam") {
     return { kind: "exam", contestId, classroomId: params.get("classroom") || null };
   }
@@ -50,15 +53,19 @@ export function useWorkspaceLocation() {
   const select = useCallback((questionId: string | null) => write({ [QUESTION]: questionId }, true), [write]);
   const close = useCallback(() => write({ ...clearPanel, [EXAM]: null, [QUESTION]: null }, true), [write]);
 
-  const configure = useCallback((id: string | null, classroom: string | null = null, replace = false) => {
-    write({ workbench: "exam", classroom, tab: null, [EXAM]: id, [QUESTION]: null }, replace);
+  const configure = useCallback((id: string | null, classroom: string | null = null) => {
+    write({ workbench: "exam", classroom, tab: null, [EXAM]: id, [QUESTION]: null }, false);
   }, [write]);
+  const listPapers = useCallback((classroom: string | null = null) => {
+    write({ ...clearPanel, workbench: "papers", classroom, [EXAM]: null, [QUESTION]: null }, false);
+  }, [write]);
+  const selectClassroom = useCallback((classroom: string) => write({ classroom }, true), [write]);
   const route = readWorkbench(params);
   return {
     route,
     explicitWorkbench: !!route && params.has("workbench"),
     examId: route?.kind === "paper" ? route.contestId : null,
     questionId: route?.kind === "paper" ? route.questionId : null,
-    configure, open, select, close,
+    configure, listPapers, selectClassroom, open, select, close,
   };
 }

@@ -3,6 +3,7 @@ import type { CopilotRunState } from "@copilot";
 import { useAgentSession } from "../contexts/agentSession";
 
 interface MessageQueueInput {
+  workspace?: string;
   /** "ready" sends the message, "error" gives it back; it waits through everything else. */
   runStatus: CopilotRunState["status"];
   send(text: string): Promise<boolean>;
@@ -19,9 +20,11 @@ export interface MessageQueueState {
 }
 
 /** The message that waits until the assistant is done. */
-export function useMessageQueue({ runStatus, send, restoreDraft }: MessageQueueInput): MessageQueueState {
+export function useMessageQueue({ workspace, runStatus, send, restoreDraft }: MessageQueueInput): MessageQueueState {
   const { queue } = useAgentSession();
   const waiting = useSyncExternalStore(queue.subscribe, queue.getSnapshot);
+
+  const enqueue = useCallback((text: string) => queue.add(text, workspace), [queue, workspace]);
 
   const cancel = useCallback(() => {
     const text = queue.cancel();
@@ -30,7 +33,7 @@ export function useMessageQueue({ runStatus, send, restoreDraft }: MessageQueueI
 
   useEffect(() => {
     if (waiting === null || waiting.isSending) return;
-    if (runStatus === "error") cancel();
+    if (runStatus === "error" || waiting.workspace !== workspace) return cancel();
     if (runStatus !== "ready") return;
     const deliver = async () => {
       const text = queue.begin();
@@ -44,12 +47,12 @@ export function useMessageQueue({ runStatus, send, restoreDraft }: MessageQueueI
       }
     };
     void deliver();
-  }, [cancel, queue, restoreDraft, runStatus, send, waiting]);
+  }, [cancel, queue, restoreDraft, runStatus, send, waiting, workspace]);
 
   return {
     queued: waiting?.text ?? null,
     isSending: waiting?.isSending ?? false,
-    enqueue: queue.add,
+    enqueue,
     cancel,
   };
 }

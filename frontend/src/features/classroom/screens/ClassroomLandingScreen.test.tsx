@@ -67,6 +67,16 @@ describe("ClassroomLandingScreen", () => {
     mocks.user = { id: 7, role: "student" };
   });
 
+  it("lets a teacher leaving the agent choose another classroom even with a remembered room", async () => {
+    mocks.user = { id: 7, role: "teacher" };
+    mocks.readLastClassroomId.mockReturnValue("b");
+    mocks.getClassrooms.mockResolvedValue([room("a", "Algorithms", "owner"), room("b", "Python", "manager")]);
+    renderScreen({ fromAgent: true });
+    expect(await screen.findByRole("button", { name: /Python/ })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: /Algorithms/ }));
+    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/classrooms/a"));
+  });
+
   it("redirects to the remembered classroom and requests scope mine", async () => {
     mocks.readLastClassroomId.mockReturnValue("b");
     mocks.getClassrooms.mockResolvedValue([
