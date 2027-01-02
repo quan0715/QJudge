@@ -1,5 +1,5 @@
 import { BrowserRouter, Route, Routes, useMatch } from "react-router-dom";
-import { lazy, type ReactNode } from "react";
+import { lazy, useMemo, type ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { I18nextProvider } from "react-i18next";
 import { HelmetProvider } from "react-helmet-async";
@@ -16,6 +16,8 @@ import {
   oauthAuthorizeRoute,
 } from "@/features/auth/routes";
 import AuthLayout from "@/features/auth/components/layout/AuthLayout";
+import type { AgentMemory } from "@/features/agent/contexts/AgentCopilotProvider";
+import { useAuth } from "@/features/auth/contexts/AuthContext";
 import { AuthProvider } from "@/features/auth/contexts/AuthProvider";
 import {
   RequireAuth,
@@ -84,11 +86,14 @@ async function markdownImageUploader(file: File) {
 
 /** Keeps the agent page out of the main tree, whose chat panel would open its own conversation. */
 function AgentRouteSwitch({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
+  const ownerKey = user ? String(user.id) : null;
+  const memory = useMemo<AgentMemory>(() => ({ ownerKey, byTask: new Map() }), [ownerKey]);
   if (!useMatch("/agent")) return children;
   return (
     <ApiErrorProvider>
       <RouteLoadingBoundary>
-        <AgentApp />
+        <AgentApp memory={memory} />
       </RouteLoadingBoundary>
     </ApiErrorProvider>
   );

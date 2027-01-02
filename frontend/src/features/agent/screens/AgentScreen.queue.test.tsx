@@ -552,6 +552,24 @@ describe("a waiting message comes back to the input", () => {
   });
 });
 
+it("returns a queued request to the draft when the teacher closes the paper", async () => {
+  const { fake, startRun } = await renderRunning({}, "/agent?exam=c1&question=q1");
+  await screen.findByText("Prompt q1");
+  const request = "幫我改寫這題";
+  await queue(request);
+  const t = i18n.getFixedT("zh-TW", "agent");
+  fireEvent.click(screen.getByRole("button", { name: t("tasks.tasks") }));
+  const tasks = await screen.findByRole("complementary", { name: t("tasks.tasks") });
+  fireEvent.click(within(tasks).getByRole("button", { name: t("tasks.close") }));
+  expect(takeBack()).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: t("workspace.close") }));
+  await waitFor(() => expect(screen.queryByText("Prompt q1")).toBeNull());
+  end(fake, over());
+  await waitFor(() => expect(input()).toHaveValue(request));
+  expect(takeBack()).toBeNull();
+  expect(startRun).not.toHaveBeenCalled();
+});
+
 it("saves the open question before a waiting message goes out", async () => {
   const { server, fake, startRun } = await renderRunning({}, "/agent?exam=c1&question=q1");
   await queue("下一件事");

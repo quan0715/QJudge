@@ -43,32 +43,46 @@ export function TaskResponse({ task, text, disabled, onOpen, refresh }: TaskResp
 
 function FailedTask({ task }: { task: AgentTask }) {
   const { t } = useTranslation("agent");
+  return (
+    <div className={styles.failed}>
+      <span>{task.title || t("tasks.kinds." + task.kind)} · {t("tasks.status.failed")}</span>
+      <RetryTask task={task} />
+      {needsLogin(task) && <span>{t("tasks.loginAgain")}</span>}
+      {reachedStepLimit(task) && <span>{t("problem.stepLimit")}</span>}
+    </div>
+  );
+}
+
+export function RetryTask({ task }: { task: AgentTask }) {
+  const { t } = useTranslation("agent");
   const activity = useAgentActivity();
+  const { hold, reopen } = useAgentSession();
   const [state, setState] = useState<"ready" | "pending" | "error">("ready");
   const posting = useRef(false);
   const retry = async () => {
     if (posting.current || !activity) return;
+    const release = hold();
     posting.current = true;
     setState("pending");
     try {
       await activity.retry(task);
+      if (activity.currentId === task.session_id) reopen();
     } catch {
       posting.current = false;
       setState("error");
       activity.refresh();
+    } finally {
+      release();
     }
   };
   return (
-    <div className={styles.failed}>
-      <span>{task.title || t("tasks.kinds." + task.kind)} · {t("tasks.status.failed")}</span>
+    <>
       <Button kind="ghost" size="sm" disabled={state === "pending"}
         aria-busy={state === "pending"} onClick={() => void retry()}>
         {t("tasks.retry")}
       </Button>
-      {needsLogin(task) && <span>{t("tasks.loginAgain")}</span>}
-      {reachedStepLimit(task) && <span>{t("problem.stepLimit")}</span>}
       {state === "error" && <span role="alert">{t("tasks.error")}</span>}
-    </div>
+    </>
   );
 }
 

@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import i18n from "@/i18n";
+import * as classrooms from "@/infrastructure/api/repositories/classroom.repository";
 import { openAdvanced, openRestartDialog } from "../__tests__/restart";
 import { ActivityFixture } from "../__tests__/ActivityFixture";
 import { ToastProvider } from "@/shared/contexts";
@@ -24,6 +25,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 interface Options {
@@ -73,12 +75,66 @@ function editPrompt(value: string) {
   fireEvent.change(screen.getByRole("textbox", { name: "題目" }), { target: { value } });
 }
 
+it("opens only papers from a conversation without an exam and drills into a question", async () => {
+  const room = {
+    id: "room-1", name: "Algorithms", currentUserRole: "owner" as const,
+    description: "", ownerUsername: "teacher", memberCount: 1, isArchived: false, icon: "", coverUrl: "", createdAt: "",
+  };
+  const paper = {
+    contestId: "c1", contestName: "Midterm", contestType: "paper_exam" as const, contestStatus: "draft" as const,
+    contestDescription: "", contestStartTime: "", contestEndTime: "", contestOwnerUsername: "teacher",
+    participantCount: 0, submittedCount: 0, boundAt: "",
+  };
+  const coding = { ...paper, contestId: "c2", contestName: "Code contest", contestType: "coding" as const };
+  vi.spyOn(classrooms, "getClassrooms").mockResolvedValue([room]);
+  vi.spyOn(classrooms, "getClassroom").mockResolvedValue({
+    ...room, inviteCode: null, inviteCodeEnabled: false, members: [], announcements: [], updatedAt: "",
+    contests: [coding, paper],
+  });
+  await renderScreen({ path: "/agent" });
+  const t = i18n.getFixedT("zh-TW", "agent");
+  const rail = within(screen.getByRole("navigation", { name: t("workspaceLink") }));
+  const papers = rail.getByRole("button", { name: t("bench.papers") });
+  fireEvent.click(papers);
+  const entry = await screen.findByRole("button", { name: /Midterm/ }, { timeout: 10000 });
+  expect(papers).toHaveAttribute("aria-current", "page");
+  expect(screen.queryByText(coding.contestName)).toBeNull();
+  fireEvent.click(entry);
+  expect(await screen.findByText("Prompt q1")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: t("bench.allPapers") }));
+  expect(await screen.findByText(paper.contestName)).toBeVisible();
+});
+
+it("switches whole workspaces without losing a draft or a question", async () => {
+  await renderScreen();
+  const t = i18n.getFixedT("zh-TW", "agent");
+  const rail = within(screen.getByRole("navigation", { name: t("workspaceLink") }));
+  const composer = input();
+  fireEvent.change(composer, { target: { value: "改寫這題" } });
+  const paper = rail.getByRole("button", { name: t("bench.papers") });
+  await screen.findByText("Prompt q1");
+  fireEvent.click(paper);
+  expect(paper).toHaveAttribute("aria-current", "page");
+  expect(composer).not.toBeVisible();
+  expect(screen.getByText("Prompt q1")).toBeVisible();
+  fireEvent.click(rail.getByRole("button", { name: t("tasks.tasks") }));
+  expect(await screen.findByRole("complementary", { name: t("tasks.tasks") })).toBeVisible();
+  expect(composer).not.toBeVisible();
+  fireEvent.click(rail.getByRole("button", { name: t("chatWorkspace") }));
+  expect(input()).toBe(composer);
+  expect(composer).toHaveValue("改寫這題");
+  fireEvent.click(paper);
+  expect(screen.getByText("Prompt q1")).toBeVisible();
+  fireEvent.click(rail.getByRole("button", { name: t("backToClassrooms") }));
+  expect(await screen.findByText("Classrooms page")).toBeVisible();
+});
+
 it("keeps a draft and the selected question while the teacher chats full width", async () => {
   const t = i18n.getFixedT("zh-TW", "agent");
   await renderScreen();
   fireEvent.change(input(), { target: { value: "先別換題" } });
   fireEvent.click(await screen.findByRole("button", { name: t("tasks.tasks") }));
-  const tasks = await screen.findByRole("dialog", { name: t("tasks.tasks") });
+  const tasks = await screen.findByRole("complementary", { name: t("tasks.tasks") });
   fireEvent.click(within(tasks).getByRole("button", { name: t("tasks.close") }));
   await waitFor(() => expect(tasks).not.toBeInTheDocument());
   expect(input()).toHaveValue("先別換題");

@@ -55,8 +55,9 @@ function open(path = "/agent") {
 
 async function openTasks() {
   const t = i18n.getFixedT("zh-TW", "agent");
-  fireEvent.keyDown(await screen.findByRole("button", { name: t("menu") }), { key: "Enter" });
-  fireEvent.click(await screen.findByRole("menuitem", { name: t("tasks.tasks") }));
+  const rail = await screen.findByRole("navigation", { name: t("workspaceLink") });
+  fireEvent.click(within(rail).getByRole("button", { name: t("tasks.tasks") }));
+  return within(await screen.findByRole("complementary", { name: t("tasks.tasks") }));
 }
 
 function setViewportWidth(width: number) {
@@ -70,7 +71,7 @@ function setViewportWidth(width: number) {
   });
 }
 
-it.each([390, 899])("opens tasks from Xiaomi in a dialog at %ipx and preserves the draft on close", async (width) => {
+it.each([390, 672])("opens tasks from Xiaomi in a dialog at %ipx and preserves the draft on close", async (width) => {
   setViewportWidth(width);
   const t = i18n.getFixedT("zh-TW", "agent");
   const draft = "幫我保留原文\n再翻譯第二題";
@@ -86,34 +87,30 @@ it.each([390, 899])("opens tasks from Xiaomi in a dialog at %ipx and preserves t
   expect(input()).toHaveValue(draft);
 });
 
-it("keeps chat editable while switching between tasks and preferences in the desktop sidebar", async () => {
-  setViewportWidth(900);
+it.each([673, 900])("uses the rail for tasks at %ipx and keeps the desktop avatar interactive", async (width) => {
+  setViewportWidth(width);
   const t = i18n.getFixedT("zh-TW", "agent");
   const draft = "檢查配分";
-  const revision = draft + "，保留原題";
   open();
   await screen.findByText("主對話");
-  fireEvent.change(input(), { target: { value: draft } });
-  fireEvent.click(screen.getByRole("button", { name: t("tasks.tasks") }));
+  const composer = input();
+  fireEvent.change(composer, { target: { value: draft } });
+  fireEvent.click(screen.getByRole("button", { name: t("poke") }));
   expect(screen.getByText(t("here"))).toBeVisible();
-  const tasks = within(await screen.findByRole("complementary", { name: t("tasks.tasks") }));
+  expect(composer).toBeVisible();
+  const tasks = await openTasks();
   expect(await tasks.findByRole("button", { name: task.title })).toBeVisible();
-  expect(tasks.getByRole("radio", { name: t("tasks.activity") })).toBeChecked();
-  fireEvent.click(tasks.getByRole("radio", { name: t("tasks.preferences") }));
-  const settings = within(await screen.findByRole("complementary", { name: t("tasks.preferences") }));
-  expect(await settings.findByRole("textbox")).toHaveValue(prefs.instructions);
-  expect(settings.getByRole("radio", { name: t("tasks.preferences") })).toBeChecked();
+  expect(composer).not.toBeVisible();
+  fireEvent.click(tasks.getByRole("button", { name: t("tasks.close") }));
+  expect(await screen.findByText("主對話")).toBeVisible();
   expect(input()).toHaveValue(draft);
-  expect(input()).toBeEnabled();
-  fireEvent.change(input(), { target: { value: revision } });
-  fireEvent.click(settings.getByRole("radio", { name: t("tasks.activity") }));
-  const activity = within(await screen.findByRole("complementary", { name: t("tasks.tasks") }));
-  expect(await activity.findByRole("button", { name: task.title })).toBeVisible();
-  expect(input()).toHaveValue(revision);
-  fireEvent.click(activity.getByRole("button", { name: t("tasks.close") }));
-  await waitFor(() => expect(screen.queryByRole("complementary", { name: t("tasks.tasks") })).toBeNull());
-  expect(screen.getByText("主對話")).toBeVisible();
-  expect(input()).toHaveValue(revision);
+});
+
+it.each([390, 1280])("keeps preferences in the menu without another task list at %ipx", async (width) => {
+  setViewportWidth(width);
+  const { dialog, t } = await openPreferences();
+  fireEvent.click(dialog.getByRole("button", { name: t("tasks.close") }));
+  await waitFor(() => expect(input()).toBeEnabled());
 });
 
 it("announces a review beside Xiaomi while the teacher is typing and leaves Send available", async () => {
@@ -131,12 +128,41 @@ it("announces a review beside Xiaomi while the teacher is typing and leaves Send
   expect(screen.getByRole("button", { name: "送出" })).toBeEnabled();
 });
 
-it("reopens task detail with a separate message cursor and restores the unsent primary draft", async () => {
-  const get = vi.spyOn(httpClient, "get").mockImplementation(async () => new Response(JSON.stringify({
+function mockTaskDetail() {
+  return vi.spyOn(httpClient, "get").mockImplementation(async () => new Response(JSON.stringify({
     session_id: task.session_id, active_run: null, created_at: task.created_at, updated_at: task.updated_at,
     messages: [{ session_id: task.session_id, ordinal: 1, run_id: null, role: "user", content: "任務內容",
       metadata: {}, created_at: task.created_at }],
   })));
+}
+
+it("retries the current task in place without opening a second task list", async () => {
+  const t = i18n.getFixedT("zh-TW", "agent");
+  const failed: AgentTask = { ...task, status: "failed" };
+  vi.mocked(api.list).mockResolvedValue([failed]);
+  const retry = vi.spyOn(api, "retry").mockImplementation(async () => {
+    vi.mocked(api.list).mockResolvedValue([task]);
+    return task;
+  });
+  const get = mockTaskDetail();
+  open("/agent" + taskSearch(failed));
+  await screen.findByText("任務內容");
+  const draft = "保留我的問題";
+  fireEvent.change(input(), { target: { value: draft } });
+  const rail = screen.getByRole("navigation", { name: t("workspaceLink") });
+  expect(screen.getByRole("button", { name: t("tasks.tasks") })).toBe(
+    within(rail).getByRole("button", { name: t("tasks.tasks") }),
+  );
+  get.mockClear();
+  fireEvent.click(await screen.findByRole("button", { name: t("tasks.retry") }));
+  await waitFor(() => expect(retry).toHaveBeenCalledWith(failed.session_id, failed.run_id));
+  await waitFor(() => expect(get).toHaveBeenCalledWith("/api/v1/ai/agent-session/tasks/" + task.session_id + "/", expect.anything()));
+  expect(await screen.findByText("任務內容")).toBeVisible();
+  expect(input()).toHaveValue(draft);
+});
+
+it("reopens task detail with a separate message cursor and restores the unsent primary draft", async () => {
+  const get = mockTaskDetail();
   open();
   await screen.findByText("主對話");
   fireEvent.change(input(), { target: { value: "沒送出的話" } });
@@ -171,9 +197,7 @@ it("directs teachers to chat when Xiaomi has no tasks and offers no assignment f
   open();
   await screen.findByText("主對話");
   fireEvent.change(input(), { target: { value: "幫我改題" } });
-  fireEvent.keyDown(screen.getByRole("button", { name: "選單" }), { key: "Enter" });
-  fireEvent.click(await screen.findByRole("menuitem", { name: "小米的任務" }));
-  const dialog = within(await screen.findByRole("dialog"));
+  const dialog = await openTasks();
   expect(await dialog.findByText(/直接在聊天裡告訴我/)).toBeVisible();
   expect(dialog.queryByRole("textbox")).toBeNull();
   expect(dialog.queryByRole("combobox")).toBeNull();
@@ -187,7 +211,9 @@ async function openPreferences() {
   open();
   await screen.findByText("主對話");
   fireEvent.keyDown(screen.getByRole("button", { name: t("menu") }), { key: "Enter" });
-  fireEvent.click(await screen.findByRole("menuitem", { name: t("tasks.preferences") }));
+  const menu = within(await screen.findByRole("menu"));
+  expect(menu.queryByRole("menuitem", { name: t("tasks.tasks") })).toBeNull();
+  fireEvent.click(menu.getByRole("menuitem", { name: t("tasks.preferences") }));
   const dialog = within(await screen.findByRole("dialog"));
   const instructions = await dialog.findByRole("textbox");
   expect(instructions).toHaveValue(prefs.instructions);
@@ -275,8 +301,7 @@ it("requires confirmation to cancel a running task, then allows a retry", async 
   const retry = vi.spyOn(api, "retry").mockResolvedValue(task);
   open();
   await screen.findByText("主對話");
-  await openTasks();
-  const dialog = within(await screen.findByRole("dialog"));
+  const dialog = await openTasks();
   fireEvent.click(await dialog.findByRole("button", { name: "停止任務" }));
   expect(cancel).not.toHaveBeenCalled();
   fireEvent.click(dialog.getByRole("button", { name: "確認停止" }));
@@ -322,8 +347,7 @@ it("reopens a paused task on a fresh device and keeps a teacher's review edit wh
 it("shows how to recover when the task authorization expired", async () => {
   vi.mocked(api.list).mockResolvedValue([{ ...task, status: "failed", error_code: "MCP_AUTH_FAILED" }]);
   open();
-  await openTasks();
-  const tasks = within(await screen.findByRole("dialog"));
+  const tasks = await openTasks();
   expect(await tasks.findByText(/授權已過期/)).toBeVisible();
   expect(tasks.getByRole("button", { name: "再試一次" })).toBeEnabled();
 });

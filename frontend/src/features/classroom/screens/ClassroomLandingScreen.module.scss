@@ -16,3 +16,15 @@
   line-height: 24px;
   font-weight: 500;
 }
+
+.list {
+  margin-inline: auto;
+  width: min(100%, 54rem);
+  box-sizing: border-box;
+  padding: var(--qj-space-5);
+  min-height: 0;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+
+  > header { margin-block-end: var(--qj-space-4); }
+}

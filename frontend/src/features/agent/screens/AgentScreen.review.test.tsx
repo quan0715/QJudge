@@ -195,7 +195,8 @@ describe("showing the changes", () => {
 
   it("shows a question to be deleted as a whole", async () => {
     const { submitDecisions } = await renderReview({ requests: [exam("delete", { question_id: "q2" })] });
-    expect(await screen.findByText("將刪除")).toBeInTheDocument();
+    await bar();
+    expect(screen.getByText("將刪除")).toBeInTheDocument();
     const question = screen.getByRole("region", { name: "第 2 題" });
     expect(within(question).getByText("Prompt q2")).toBeInTheDocument();
     expect(within(question).getByText("Explanation q2")).toBeInTheDocument();
@@ -934,8 +935,12 @@ describe("getting to the changes", () => {
       requests: [update("q1", { score: 6 }), update("q2", { score: 7 })],
     });
     await press("套用");
-    fireEvent.click(screen.getByRole("button", { name: "關閉" }));
-    fireEvent.click(await screen.findByRole("button", { name: "檢視修改" }));
+    // Closing awaits the editor's save barrier before the router changes panes.
+    const close = screen.getByRole("button", { name: "關閉" });
+    await act(async () => { fireEvent.click(close); });
+    expect(close).not.toBeInTheDocument();
+    const reopen = await screen.findByRole("button", { name: "檢視修改" });
+    await act(async () => { fireEvent.click(reopen); });
     await bar();
     expect(within(strip()).getByRole("button", { name: "第 1 題，已決定" })).toBeInTheDocument();
     expect(submitDecisions).not.toHaveBeenCalled();

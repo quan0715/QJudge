@@ -14,10 +14,11 @@ import {
 } from "@/infrastructure/api/repositories/classroom.repository";
 import { readLastClassroomId } from "@/infrastructure/browser/lastClassroom";
 import { useToast } from "@/shared/contexts/ToastContext";
-import { Add, AppShell, Button } from "@/shared/ui/kit";
+import { EntityMark } from "@/shared/ui/avatar";
+import { Add, AppShell, ChevronLeft, Button, ListRow, PageHeader } from "@/shared/ui/kit";
 import { ClassroomSkeleton } from "../components/ClassroomSkeleton";
 import { CreateClassroomModal } from "../components/CreateClassroomModal";
-import { pickLandingClassroom } from "../domain/classroomLanding";
+import { pickLandingClassroom, sortClassroomsByRole } from "../domain/classroomLanding";
 import styles from "./ClassroomLandingScreen.module.scss";
 
 type LandingState =
@@ -29,9 +30,8 @@ const ClassroomLandingScreen = () => {
   const { t } = useTranslation("classroom");
   const navigate = useNavigate();
   const location = useLocation();
-  const excludedId = (
-    location.state as { inaccessibleClassroomId?: string } | null
-  )?.inaccessibleClassroomId;
+  const entry = location.state as { inaccessibleClassroomId?: string; fromAgent?: boolean } | null;
+  const excludedId = entry?.inaccessibleClassroomId;
   const { showToast } = useToast();
   const { user } = useAuth();
   const [state, setState] = useState<LandingState>({ status: "loading" });
@@ -77,10 +77,10 @@ const ClassroomLandingScreen = () => {
     );
   }
 
-  const target = pickLandingClassroom(
-    state.classrooms.filter((c) => c.id !== excludedId),
-    user ? readLastClassroomId(user.id) : null,
-  );
+  const rooms = state.classrooms.filter((c) => c.id !== excludedId);
+  // An explicit list request must not bounce straight into the last classroom.
+  const fromAgent = canCreate && entry?.fromAgent === true;
+  const target = fromAgent ? null : pickLandingClassroom(rooms, user ? readLastClassroomId(user.id) : null);
   if (target) return <Navigate to={`/classrooms/${target.id}`} replace />;
 
   return (
@@ -89,11 +89,30 @@ const ClassroomLandingScreen = () => {
         topBar={<StandaloneWorkspaceTopBar label={t("landing.title", "教室")} />}
         mobileDrawer={<StandaloneMobileNav label={t("landing.title", "教室")} />}
       >
-        <div className={styles.empty}>
-          <p className={styles.emptyTitle}>
-            {t("landing.emptyTitle", "尚未加入任何教室")}
-          </p>
-          {canCreate ? (
+        <div className={fromAgent ? styles.list : styles.empty}>
+          {fromAgent && (
+            <PageHeader
+              variant="classroom"
+              title={t("agent:classrooms")}
+              actions={
+                <Button kind="ghost" icon={<ChevronLeft />} onClick={() => navigate(-1)}>
+                  {t("agent:workspaceLink")}
+                </Button>
+              }
+            />
+          )}
+          {rooms.length ? sortClassroomsByRole(rooms).map((room) => (
+            <ListRow key={room.id} flush
+              leading={<EntityMark name={room.name} icon={room.icon} size="sm" teacher />}
+              title={room.name}
+              meta={room.isArchived ? t("archived") : room.description || undefined}
+              showChevron
+              onOpen={() => navigate(`/classrooms/${room.id}`)}
+            />
+          )) : (
+            <p className={styles.emptyTitle}>{t("landing.emptyTitle", "尚未加入任何教室")}</p>
+          )}
+          {canCreate && !rooms.length ? (
             <Button kind="primary" onClick={() => setCreateOpen(true)}>
               <Add size={16} aria-hidden="true" />
               {t("landing.create", "建立教室")}

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { Calendar } from "./Calendar";
 
@@ -38,21 +38,52 @@ it("marks the days inside a range", () => {
   expect(screen.getByRole("button", { name: /10月30日/ })).not.toHaveAttribute("data-in-range");
 });
 
-it("opens on the current month when nothing is picked, and lets arrows walk the days", () => {
+it("moves focus back to today when no day has been picked", ({ onTestFinished }) => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  onTestFinished(() => { vi.useRealTimers(); });
+  vi.setSystemTime(new Date(2027, 0, 2, 12));
   const onChange = renderCalendar({ value: null });
-  const today = new Date();
-  expect(screen.getByText(`${today.getFullYear()}年${today.getMonth() + 1}月`)).toBeVisible();
-  const first = screen.getByRole("button", { name: new RegExp(`${today.getMonth() + 1}月1日`) });
-  first.focus();
+  expect(screen.getByText("2027年1月")).toBeVisible();
+  const first = screen.getByRole("button", { name: /1月1日/ });
+  const today = screen.getByRole("button", { name: /1月2日/ });
+  act(() => first.focus());
   fireEvent.keyDown(first, { key: "ArrowRight" });
-  expect(document.activeElement).toHaveAccessibleName(new RegExp(`${today.getMonth() + 1}月2日`));
+  expect(today).toHaveFocus();
+  expect(today).toHaveAttribute("tabindex", "0");
+  expect(first).toHaveAttribute("tabindex", "-1");
+  expect(onChange).not.toHaveBeenCalled();
+});
+
+it("moves the tab stop with focus and keeps the pick when walking across months", () => {
+  const onChange = renderCalendar();
+  const last = screen.getByRole("button", { name: /10月31日/ });
+  act(() => last.focus());
+  expect(last).toHaveAttribute("tabindex", "0");
+  expect(screen.getByRole("button", { pressed: true })).toHaveAttribute("tabindex", "-1");
+  fireEvent.keyDown(last, { key: "ArrowRight" });
+  const first = screen.getByRole("button", { name: /11月1日/ });
+  expect(first).toHaveFocus();
+  fireEvent.keyDown(first, { key: "ArrowLeft" });
+  expect(screen.getByRole("button", { name: /10月31日/ })).toHaveFocus();
+  expect(screen.getByRole("button", { pressed: true })).toHaveAccessibleName(/10月27日/);
   expect(onChange).not.toHaveBeenCalled();
 });
 
 it("keeps the days before its earliest day out of reach", () => {
   const onChange = renderCalendar({ min: "2026-10-28" });
   expect(screen.getByRole("button", { name: /10月27日/ })).toBeDisabled();
-  expect(screen.getByRole("button", { name: /10月28日/ })).toBeEnabled();
+  const earliest = screen.getByRole("button", { name: /10月28日/ });
+  expect(earliest).toBeEnabled();
+  expect(earliest).toHaveAttribute("tabindex", "0");
+  act(() => earliest.focus());
+  fireEvent.keyDown(earliest, { key: "ArrowUp" });
+  expect(earliest).toHaveFocus();
+  expect(earliest).toHaveAttribute("tabindex", "0");
+  fireEvent.keyDown(earliest, { key: "ArrowDown" });
+  const nextWeek = screen.getByRole("button", { name: /11月4日/ });
+  expect(nextWeek).toHaveFocus();
+  expect(onChange).not.toHaveBeenCalled();
+  fireEvent.keyDown(nextWeek, { key: "ArrowUp" });
   fireEvent.click(screen.getByRole("button", { name: /10月28日/ }));
   expect(onChange).toHaveBeenCalledWith("2026-10-28");
 });

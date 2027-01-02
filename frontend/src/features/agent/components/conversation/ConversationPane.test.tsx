@@ -887,8 +887,10 @@ describe("a question", () => {
     fireEvent.click(sendButton());
 
     expect(await screen.findByRole("alert")).toHaveTextContent("回答沒有送出");
-    expect(input()).toHaveValue("兩份都要");
-    await waitFor(() => expect(sendButton()).toBeEnabled());
+    await waitFor(() => {
+      expect(input()).toHaveValue("兩份都要");
+      expect(sendButton()).toBeEnabled();
+    });
   });
 });
 
