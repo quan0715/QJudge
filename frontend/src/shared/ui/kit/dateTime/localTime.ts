@@ -1,5 +1,4 @@
 export const DAY = 24 * 60;
-export const STEP = 15;
 const pad = (value: number) => String(value).padStart(2, "0");
 
 export const dayKey = (date: Date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
@@ -12,7 +11,6 @@ export const inputAt = (key: string, minutes: number) => {
   const date = dateOf(key, minutes);
   return `${dayKey(date)}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 };
-export const clock = (minutes: number) => `${pad(Math.floor(minutes / 60) % 24)}:${pad(minutes % 60)}`;
 export const daysBetween = (from: string, to: string) => Math.round((dateOf(to).getTime() - dateOf(from).getTime()) / 86_400_000);
 
 /** Reads a typed time such as 8:05, 08:05 or 0805 as minutes from midnight. */

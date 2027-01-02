@@ -51,13 +51,22 @@ it("moves focus back to today when no day has been picked", ({ onTestFinished })
   expect(today).toHaveFocus();
   expect(today).toHaveAttribute("tabindex", "0");
   expect(first).toHaveAttribute("tabindex", "-1");
+  const days = within(screen.getByRole("grid")).getAllByRole("button");
+  expect(days.filter((day) => day.tabIndex === 0)).toEqual([today]);
+  fireEvent.keyDown(today, { key: "ArrowRight" });
+  const third = screen.getByRole("button", { name: /1月3日/ });
+  expect(third).toHaveFocus();
+  expect(days.filter((day) => day.tabIndex === 0)).toEqual([third]);
   expect(onChange).not.toHaveBeenCalled();
 });
 
 it("moves the tab stop with focus and keeps the pick when walking across months", () => {
   const onChange = renderCalendar();
   const last = screen.getByRole("button", { name: /10月31日/ });
-  act(() => last.focus());
+  const selected = screen.getByRole("button", { pressed: true });
+  act(() => selected.focus());
+  fireEvent.keyDown(selected, { key: "End" });
+  expect(last).toHaveFocus();
   expect(last).toHaveAttribute("tabindex", "0");
   expect(screen.getByRole("button", { pressed: true })).toHaveAttribute("tabindex", "-1");
   fireEvent.keyDown(last, { key: "ArrowRight" });
@@ -86,4 +95,33 @@ it("keeps the days before its earliest day out of reach", () => {
   fireEvent.keyDown(nextWeek, { key: "ArrowUp" });
   fireEvent.click(screen.getByRole("button", { name: /10月28日/ }));
   expect(onChange).toHaveBeenCalledWith("2026-10-28");
+});
+
+it("clamps month and year jumps to the last available day without committing a date", () => {
+  const onChange = renderCalendar({ value: "2028-01-31" });
+  const start = screen.getByRole("button", { pressed: true });
+  act(() => start.focus());
+  fireEvent.keyDown(start, { key: "PageDown" });
+  const leapDay = screen.getByRole("button", { name: /2月29日/ });
+  expect(leapDay).toHaveFocus();
+  fireEvent.keyDown(leapDay, { key: "PageDown", shiftKey: true });
+  expect(screen.getByText("2029年2月")).toBeVisible();
+  expect(screen.getByRole("button", { name: /2月28日/ })).toHaveFocus();
+  expect(onChange).not.toHaveBeenCalled();
+});
+
+it("reflects a new controlled date and skips unavailable days when walking", () => {
+  const props = {
+    label: "考試日期", locale: "zh-TW", previousLabel: "上個月", nextLabel: "下個月",
+    onChange: vi.fn(), isDateDisabled: (date: string) => date === "2027-01-02",
+  };
+  const { rerender } = render(<Calendar {...props} value="2026-12-31" />);
+  rerender(<Calendar {...props} value="2027-01-01" />);
+  const start = screen.getByRole("button", { pressed: true });
+  expect(start).toHaveAccessibleName(/1月1日/);
+  expect(start).toHaveAttribute("tabindex", "0");
+  act(() => start.focus());
+  fireEvent.keyDown(start, { key: "ArrowRight" });
+  expect(screen.getByRole("button", { name: /1月3日/ })).toHaveFocus();
+  expect(props.onChange).not.toHaveBeenCalled();
 });

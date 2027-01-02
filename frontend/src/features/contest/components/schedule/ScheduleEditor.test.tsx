@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { ScheduleEditor } from "./ScheduleEditor";
 
@@ -71,7 +71,7 @@ it("picks the start from a quarter-hour list, keeping the length", () => {
   expect(screen.queryByRole("listbox")).toBeNull();
 });
 
-it("takes a typed start on Enter, and drops one it cannot read", () => {
+it("takes a typed start on Enter, and drops one it cannot read", async () => {
   const { props } = setup();
   const start = screen.getByRole("combobox", { name: "開始時間" });
   expect(start).toHaveValue("13:20");
@@ -81,8 +81,8 @@ it("takes a typed start on Enter, and drops one it cannot read", () => {
   props.onWindow.mockClear();
   fireEvent.change(start, { target: { value: "25:99" } });
   fireEvent.blur(start);
+  await waitFor(() => expect(start).toHaveValue("13:20"));
   expect(props.onWindow).not.toHaveBeenCalled();
-  expect(start).toHaveValue("13:20");
 });
 
 it("sets the length with one click and reads the end from it", () => {
@@ -187,10 +187,23 @@ it("flips only the figures that change, keeping the time's text as it is", () =>
   expect([...face.querySelectorAll("[data-new]")].map((cell) => cell.getAttribute("data-old") + cell.getAttribute("data-new"))).toEqual(["67"]);
 });
 
-it("keeps a later start cutoff when changing the async opening time", () => {
+it("keeps a later start cutoff when changing the async opening time", async () => {
   const { props } = setup({ individual: true });
   const field = screen.getByRole("combobox", { name: "開放時間" });
   fireEvent.change(field, { target: { value: "14:00" } });
   fireEvent.blur(field);
-  expect(props.onWindow).toHaveBeenCalledWith("2026-10-27T14:00", "2026-10-27T16:20");
+  await waitFor(() => expect(props.onWindow).toHaveBeenCalledWith("2026-10-27T14:00", "2026-10-27T16:20"));
+});
+
+it.each([
+  ["15:00", "2026-10-27T15:00", "2026-10-27T15:30"],
+  ["25:99", "2026-10-27T13:20", "2026-10-27T13:50"],
+])("applies a preset clicked while a typed start of %s is still committing", async (typed, from, to) => {
+  const { props } = setup();
+  const start = screen.getByRole("combobox", { name: "開始時間" });
+  fireEvent.change(start, { target: { value: typed } });
+  fireEvent.blur(start);
+  fireEvent.click(screen.getByRole("button", { name: "30 分" }));
+  await waitFor(() => expect(props.onWindow).toHaveBeenCalledWith(from, to));
+  expect(props.onWindow).toHaveBeenCalledOnce();
 });

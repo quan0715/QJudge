@@ -202,7 +202,9 @@ describe("CreateContestModal", () => {
     fill(start, "15:00");
     fireEvent.blur(start);
     next();
-    expect(title()).toHaveValue("資料結構");
+    expect(screen.queryByRole("button", { name: "button.create" })).toBeNull();
+    expect(await screen.findByRole("textbox", { name: "考試名稱" })).toHaveValue("資料結構");
+    expect(screen.getByText(/15:00.*16:30/)).toBeVisible();
     fireEvent.click(action("button.create"));
     await waitFor(() => expect(created).toHaveBeenCalled());
     expect(mocks.createClassroomContest.mock.calls[0][1]).toMatchObject({

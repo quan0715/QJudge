@@ -1,23 +1,26 @@
-import type { ReactNode } from "react";
+import { PageHeader as SharedPageHeader, type PageHeaderProps } from "@popcornt/ui";
 import styles from "./KitPageHeader.module.scss";
 
-type PageHeaderProps = {
+type EduPageHeaderProps = Omit<PageHeaderProps, "variant"> & {
   variant?: "exam" | "classroom";
-  leading?: ReactNode;
-  title: ReactNode;
-  meta?: ReactNode;
-  actions?: ReactNode;
 };
 
-export function PageHeader({ variant = "exam", leading, title, meta, actions }: PageHeaderProps) {
+/** Admin pages supply their own gutter. Standalone reading pages use a centered column. */
+export function PageHeader({
+  variant = "exam",
+  flush = variant === "exam",
+  className,
+  floatingActionsOnMobile = variant === "classroom",
+  ...props
+}: EduPageHeaderProps) {
+  const classroom = variant === "classroom";
   return (
-    <header className={styles.header} data-variant={variant}>
-      {leading && <div className={styles.leading}>{leading}</div>}
-      <div className={styles.heading}>
-        <h1 className={styles.title}>{title}</h1>
-        {meta != null && <div className={styles.meta}>{meta}</div>}
-      </div>
-      {actions && <div className={styles.actions}>{actions}</div>}
-    </header>
+    <SharedPageHeader
+      {...props}
+      variant={classroom ? "compact" : "default"}
+      flush={flush}
+      floatingActionsOnMobile={floatingActionsOnMobile}
+      className={[classroom && !flush && styles.reading, className].filter(Boolean).join(" ")}
+    />
   );
 }

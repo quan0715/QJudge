@@ -45,3 +45,37 @@ it("allows an empty selection and disables the whole group during export", () =>
     expect(radio).toBeDisabled();
   }
 });
+
+it("submits the original value and reports a numeric zero when the empty selection changes", () => {
+  const onChange = vi.fn();
+  const form = (value: number | null) => (
+    <form aria-label="題目">
+      <RadioGroup name="answer" label="選項" options={options} value={value} onChange={onChange} />
+    </form>
+  );
+  const { rerender } = render(form(null));
+  fireEvent.click(screen.getByRole("radio", { name: "是" }));
+  expect(onChange).toHaveBeenCalledWith(0);
+  rerender(form(0));
+  const submitted = new FormData(screen.getByRole<HTMLFormElement>("form"));
+  expect(submitted.get("answer")).toBe("0");
+});
+
+it("preserves external labels and distinguishes a string key from the same numeric key", () => {
+  const onChange = vi.fn();
+  render(
+    <>
+      <label htmlFor="zero">另一種格式</label>
+      <RadioGroup<number | string>
+        name="format"
+        label="格式"
+        options={[{ value: 0, label: "舊" }, { id: "zero", value: "0", label: "新" }]}
+        value={0}
+        onChange={onChange}
+      />
+    </>,
+  );
+  expect(screen.getByRole("radio", { name: "舊" })).toBeChecked();
+  fireEvent.click(screen.getByText("另一種格式"));
+  expect(onChange).toHaveBeenCalledWith("0");
+});

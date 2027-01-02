@@ -48,7 +48,9 @@ export default function CreateContestModal({ open, onClose, onCreated, classroom
   const { t, i18n } = useTranslation("contest");
   const { t: tc } = useTranslation("common");
   const { t: room } = useTranslation("classroom");
-  const [step, setStep] = useState<Step>("format");
+  const [requestedStep, setStep] = useState<Step>("format");
+  const [timePending, setTimePending] = useState(false);
+  const step = requestedStep === "details" && timePending ? "timing" : requestedStep;
   const [replay, setReplay] = useState(0);
   const [type, setType] = useState<ContestType | null>(null);
   const [codingMode, setCodingMode] = useState<"sync" | "async" | null>(null);
@@ -274,6 +276,7 @@ export default function CreateContestModal({ open, onClose, onCreated, classroom
                 startInput={slot?.start ?? ""}
                 endInput={slot?.end ?? ""}
                 invalid={!!slot && !validWindow}
+                onTimePendingChange={setTimePending}
                 onWindow={(start, end) => setWindows((current) => ({ ...current, [mode]: { start, end } }))}
               />
             </div>

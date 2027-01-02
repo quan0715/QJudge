@@ -26,6 +26,7 @@ export function ClassroomHeading({ classroom, title, teacher, actions }: {
     return (
       <PageHeader
         variant="classroom"
+        flush
         leading={<EntityMark name={classroom.name} icon={classroom.icon} size="lg" teacher={teacher} />}
         title={classroom.name}
         actions={actions}
