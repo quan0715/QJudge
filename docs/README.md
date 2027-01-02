@@ -4,6 +4,7 @@
 
 ## 仍在維護的文件
 
+- [Edu 的 Popcorn UI 整合與回歸檢查](edu-popcorn-ui.md) 說明標籤、狀態、側欄、表單與成績的行為。
 - [API conventions](api-conventions.md)：前後端共用的 API response 與 query 契約。
 - [Exam Integrity 架構](anticheat-architecture.md)：監考模組的責任、資料通道與證據生命週期。
 - [語系維護](i18n.md)：前端語系 key 與公開文件翻譯的檢查方式。
