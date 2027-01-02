@@ -1,10 +1,6 @@
 @use "../../../styles/workspace-nav" as nav;
 @use "../../../styles/arrange";
 
-nav > :has(+ .sidebar:not([data-drawer])) {
-  @include nav.classroom-heading;
-}
-
 .sidebar {
   --inset: var(--qj-space-3);
 
@@ -29,9 +25,14 @@ nav > :has(+ .sidebar:not([data-drawer])) {
 
 @include nav.sidebar-arrow;
 
-.row {
-  @include nav.sidebar-row(var(--inset), 0);
-  font-size: 16px;
+.sidebar:not([data-collapsed]) .row {
+  min-height: var(--qj-space-7);
+  border-radius: 0;
+  font-size: var(--pt-text-body-lg);
+
+  &[aria-current="page"] {
+    background: transparent;
+  }
 }
 
 .toolRow {
@@ -41,7 +42,6 @@ nav > :has(+ .sidebar:not([data-drawer])) {
 
 .sidebar:not([data-collapsed]),
 .courseTitle {
-  .row,
   .toolRow,
   button.switchTrigger,
   button.account {
@@ -131,11 +131,6 @@ nav > :has(+ .sidebar:not([data-drawer])) {
   list-style: none;
   margin: 0;
   padding: 0;
-}
-
-.label {
-  min-width: 0;
-  @include arrange.truncate;
 }
 
 .announcementsBlock {
@@ -248,7 +243,11 @@ nav > :has(+ .sidebar:not([data-drawer])) {
 .sidebar[data-collapsed] {
   align-items: center;
 
-  .row,
+  .nav li {
+    display: flex;
+    justify-content: center;
+  }
+
   .toolRow,
   button.iconSwitch {
     justify-content: center;
@@ -258,7 +257,6 @@ nav > :has(+ .sidebar:not([data-drawer])) {
     border-radius: 0;
   }
 
-  .row,
   .toolRow {
     @include nav.rail-control;
   }

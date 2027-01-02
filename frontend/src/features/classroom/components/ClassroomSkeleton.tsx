@@ -34,6 +34,7 @@ const SkeletonRow = ({ highlight = false, wide = false }: { highlight?: boolean;
 export const ClassroomSkeleton = () => (
   <TeacherWorkspaceFrame>
     <AppShell
+      sidebarHeaderAlign="section"
       sidebar={<WorkspaceSidebarSkeleton variant="classroom" />}
       sidebarBrand={<WorkspaceHeadingSkeleton />}
       topBar={<ClassroomTopBarSkeleton />}

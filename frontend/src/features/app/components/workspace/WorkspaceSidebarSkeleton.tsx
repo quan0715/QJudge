@@ -1,4 +1,4 @@
-import { SkeletonBlock, SkeletonLine } from "@/shared/ui/kit";
+import { SidebarSkeleton, SkeletonBlock, SkeletonLine, useAppShellSidebar } from "@/shared/ui/kit";
 import styles from "./WorkspaceSidebarSkeleton.module.scss";
 
 export function WorkspaceHeadingSkeleton() {
@@ -11,8 +11,17 @@ export function WorkspaceHeadingSkeleton() {
 }
 
 export function WorkspaceSidebarSkeleton({ variant }: { variant: "classroom" | "exam" }) {
+  const { collapsed } = useAppShellSidebar();
   const exam = variant === "exam";
-  const navigation = exam ? ["34%", "42%", "34%"] : ["36%", "36%", "36%", "48%"];
+  if (collapsed) {
+    return (
+      <div className={styles.rail} aria-hidden="true">
+        <SkeletonBlock width={20} height={20} />
+        <SidebarSkeleton rows={exam ? ["parent", "parent", "parent"] : 4} />
+        <SkeletonBlock width={28} height={28} shape="circle" />
+      </div>
+    );
+  }
   const tools = exam ? ["38%", "38%", "34%"] : ["34%", "42%"];
 
   return (
@@ -28,12 +37,7 @@ export function WorkspaceSidebarSkeleton({ variant }: { variant: "classroom" | "
       )}
 
       <div className={styles.navigation}>
-        {navigation.map((width, index) => (
-          <div key={index} className={styles.navRow}>
-            <SkeletonBlock width={16} height={16} />
-            <SkeletonLine size="sm" width={width} />
-          </div>
-        ))}
+        <SidebarSkeleton rows={exam ? ["parent", "parent", "parent"] : ["parent", "parent", "parent", "parent"]} />
       </div>
 
       <div className={styles.tools}>

@@ -1,23 +1,10 @@
 @use "./focus";
 @use "./arrange";
 
-// With the brand hidden the toggle still occupies this row. Target the sibling
-// immediately before our sidebar slot, without depending on the package's class names.
-@mixin exam-heading {
-  height: var(--qj-bar);
-  padding-block-start: 0;
-}
-
 // Align the course switcher, toggle and divider with the classroom grid's first row.
 $section-top: var(--qj-space-6);
 $section-line: var(--qj-space-6);
 $section-gap: var(--qj-space-4);
-
-@mixin classroom-heading {
-  height: calc($section-top + $section-line + $section-gap);
-  padding-block-start: calc($section-top - $section-gap);
-  margin-block-end: 0;
-}
 
 // The expanded AppShell header contributes 6px of the workspace inset. Drawers start flush.
 @mixin context-heading {

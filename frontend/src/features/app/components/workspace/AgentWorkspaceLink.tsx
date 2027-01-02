@@ -65,10 +65,11 @@ function AuthorizedLink({ classroomId, examId, row, closeDrawer, goTo }: Props) 
       title={row.compact ? label : undefined}
       onClick={(event) => {
         if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-        closeDrawer?.();
         if (goTo) {
           event.preventDefault();
           goTo(to);
+        } else {
+          closeDrawer?.();
         }
       }}
     >

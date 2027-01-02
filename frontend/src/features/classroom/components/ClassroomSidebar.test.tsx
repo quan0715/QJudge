@@ -194,9 +194,9 @@ describe("ClassroomSidebar", () => {
     expect(screen.queryByRole("heading")).toBeNull();
     expect(screen.queryByTestId("classroom-sidebar-create-btn")).toBeNull();
     expect(screen.getByTestId("classroom-switcher-trigger")).toHaveAccessibleName("資料結構");
-    expect(screen.getByRole("link", { name: "考試" })).toHaveAttribute("title", "考試");
+    expect(screen.getByRole("link", { name: "考試" })).not.toHaveAttribute("aria-current");
     expect(screen.getByRole("link", { name: "成員" })).toHaveAttribute("aria-current", "page");
-    expect(screen.getByTestId("classroom-settings-gear")).toHaveAttribute("title", "教室設定");
+    expect(screen.getByTestId("classroom-settings-gear")).toHaveAccessibleName("教室設定");
     expect(screen.getByTestId("account-stub")).toHaveAttribute("data-compact", "true");
     expect(screen.getByTestId("ai-stub")).toHaveAttribute("data-compact", "true");
   });

@@ -37,8 +37,8 @@ type Props = {
   view?: string;
   now?: number;
   appeals?: number;
-  requestStep: (step: ExamStep) => void;
-  goTo: (path: string) => void;
+  requestStep: (step: ExamStep, onSaved: () => void) => void;
+  goTo: (path: string, onSaved: () => void) => void;
   onExport?: () => void;
   onSearch: () => void;
 };
@@ -75,6 +75,9 @@ export function ExamMobileNav({
   const grading = useExamGradingProgressQuery(contest.id, gradable).data ?? null;
   const selected = stepEntry(step);
   const signals = buildUrgentSignals({ contest, participants, grading, appeals, now, t });
+  // Keep the drawer and its focus in place if the editor cannot save.
+  const selectStep = (next: ExamStep) => requestStep(next, close);
+  const selectView = (path: string) => goTo(path, close);
   const quickAction = buildSidebarQuickAction({
     classroomId,
     contest,
@@ -83,14 +86,8 @@ export function ExamMobileNav({
     now,
     selected,
     view,
-    requestStep: (nextStep) => {
-      close();
-      requestStep(nextStep);
-    },
-    goTo: (path) => {
-      close();
-      goTo(path);
-    },
+    requestStep: selectStep,
+    goTo: selectView,
     onExport: () => {
       close();
       onExport?.();
@@ -123,8 +120,8 @@ export function ExamMobileNav({
         signals={signals}
         closeDrawer={close}
         onActiveView={showList ? () => setLevel("questions") : undefined}
-        requestStep={requestStep}
-        goTo={goTo}
+        requestStep={selectStep}
+        goTo={selectView}
       />
 
       <div className={mobileStyles.tools}>
@@ -164,7 +161,7 @@ export function ExamMobileNav({
           <span className={mobileStyles.label}>{mockLabel}</span>
           <ArrowUpRight size={14} className={mobileStyles.goArrow} aria-hidden="true" />
         </a>
-        <AgentWorkspaceLink classroomId={classroomId} examId={contest.id} goTo={goTo} closeDrawer={close} row={{
+        <AgentWorkspaceLink classroomId={classroomId} examId={contest.id} goTo={selectView} closeDrawer={close} row={{
           className: mobileStyles.toolRow,
           trailing: <ArrowUpRight size={14} className={mobileStyles.goArrow} aria-hidden="true" />,
         }} />

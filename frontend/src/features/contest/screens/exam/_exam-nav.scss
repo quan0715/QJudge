@@ -78,30 +78,3 @@
     margin-inline: 0;
   }
 }
-
-@mixin label-and-signal {
-  .label {
-    flex: 1;
-    min-width: 0;
-    @include arrange.truncate;
-  }
-
-  /* Urgent-only quiet tabular status readout; no outer badge box. */
-  .signal {
-    flex: none;
-    margin-inline-start: auto;
-    font-size: 12px;
-    font-weight: 500;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: 0;
-    white-space: nowrap;
-
-    &[data-tone="focus"] {
-      color: var(--qj-focus);
-    }
-
-    &[data-tone="warning"] {
-      color: var(--qj-warning);
-    }
-  }
-}

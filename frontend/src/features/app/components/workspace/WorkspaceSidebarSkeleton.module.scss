@@ -1,14 +1,6 @@
 @use "../../../../styles/arrange";
 @use "../../../../styles/workspace-nav" as nav;
 
-nav > :has(+ .sidebar[data-variant="exam"]) {
-  @include nav.exam-heading;
-}
-
-nav > :has(+ .sidebar[data-variant="classroom"]) {
-  @include nav.classroom-heading;
-}
-
 .heading {
   @include nav.context-heading;
   @include arrange.row(var(--qj-space-3));
@@ -24,19 +16,29 @@ nav > :has(+ .sidebar[data-variant="classroom"]) {
   padding-inline: var(--qj-space-3);
 }
 
+.rail {
+  @include arrange.stack(var(--qj-space-3), $align: center);
+  flex: 1;
+  padding-block-start: var(--qj-space-3);
+
+  > :last-child {
+    margin-block-start: auto;
+  }
+}
+
 .cover {
   @include arrange.stack(var(--qj-space-2));
 }
 
-.navigation,
-.tools {
-  display: flex;
-  flex-direction: column;
-  border-top: 1px solid var(--qj-border);
+.navigation {
+  margin-inline: calc(-1 * var(--qj-space-3));
 }
 
 .tools {
+  display: flex;
+  flex-direction: column;
   margin-top: auto;
+  border-top: 1px solid var(--qj-border);
 }
 
 .navRow,

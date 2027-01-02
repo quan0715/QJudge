@@ -135,11 +135,12 @@ function Workspace({ contest, classroomId, section }: { contest: ContestDetail; 
     return <Navigate replace to={{ pathname: examStepPath(classroomId, contest.id, "results"), search: studentId ? "student=" + encodeURIComponent(studentId) : "" }} />;
   }
 
-  async function goTo(path: string) {
+  async function goTo(path: string, onSaved?: () => void) {
     if (leaving.current) return;
     leaving.current = true;
     try {
       await beforeLeave.current?.();
+      onSaved?.();
       navigate(path);
     } catch (error) {
       // A failed save on the way out is a moment, not a state of the page: it shows as a toast, and the teacher stays put.
@@ -148,10 +149,10 @@ function Workspace({ contest, classroomId, section }: { contest: ContestDetail; 
       leaving.current = false;
     }
   }
-  function requestStep(next: ExamStep, view?: "seating") {
-    if (next === step && !view) return;
+  function requestStep(next: ExamStep, view?: "seating", onSaved?: () => void) {
+    if (next === step && !view) return onSaved?.();
     const path = examStepPath(classroomId, contest.id, next);
-    void goTo(view ? path + "?view=" + view : path);
+    void goTo(view ? path + "?view=" + view : path, onSaved);
   }
   function showStudent(id: string | null, order?: readonly string[]) {
     if (order) setStudentOrder(order);
@@ -230,7 +231,7 @@ function Workspace({ contest, classroomId, section }: { contest: ContestDetail; 
             view={subView}
             now={now}
             appeals={pendingAppeals}
-            requestStep={requestStep}
+            requestStep={(next, onSaved) => requestStep(next, undefined, onSaved)}
             goTo={goTo}
             onExport={() => setExportOpen(true)}
             onSearch={openSearch}

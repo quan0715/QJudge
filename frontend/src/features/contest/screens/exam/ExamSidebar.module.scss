@@ -3,10 +3,6 @@
 @use "./exam-nav";
 @use "../../../../styles/workspace-nav" as nav;
 
-nav > :has(+ .sidebar) {
-  @include nav.exam-heading;
-}
-
 .sidebar {
   display: flex;
   flex: 1 0 auto;

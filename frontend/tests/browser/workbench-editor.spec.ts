@@ -289,21 +289,20 @@ test("exam navigation aligns subpages with the parent label in the sidebar and d
   await expect(child).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("link", { name: "QJudge @Edu", includeHidden: true })).toHaveCount(0);
   const sidebar = page.getByRole("navigation").filter({ has: parent });
-  const labelInset = (link: typeof child) => link.locator("span").last().evaluate(label =>
+  const labelInset = (link: typeof child, text: string) => link.getByText(text, { exact: true }).evaluate(label =>
     label.getBoundingClientRect().left - label.closest("nav")!.getBoundingClientRect().left);
-  expect(await labelInset(parent)).toBeCloseTo(56, 0);
-  expect(await labelInset(child)).toBeCloseTo(56, 0);
+  expect(await labelInset(parent, "準備")).toBeCloseTo(56, 0);
+  expect(await labelInset(child, "題目編輯")).toBeCloseTo(56, 0);
   const before = page.url();
   await sidebar.getByRole("button", { name: "展開成績子項目" }).click();
   const grades = sidebar.getByRole("link", { name: "成績表", exact: true });
   await expect(grades).toBeVisible();
   await expect(child).toBeHidden();
-  expect(await labelInset(grades)).toBeCloseTo(56, 0);
+  expect(await labelInset(grades, "成績表")).toBeCloseTo(56, 0);
   const guide = await grades.evaluate(link => {
-    const list = link.closest("ul")!;
-    const marker = list.closest("li")!.querySelector("a svg")!.getBoundingClientRect();
-    const rule = getComputedStyle(list, "::before");
-    const x = list.getBoundingClientRect().left + parseFloat(rule.left);
+    const marker = link.closest('[role="group"]')!.querySelector("a svg")!.getBoundingClientRect();
+    const rule = getComputedStyle(link, "::before");
+    const x = link.getBoundingClientRect().left + parseFloat(rule.left);
     return {
       distance: Math.abs(x - (marker.left + marker.width / 2)),
       height: parseFloat(rule.height),
@@ -316,7 +315,7 @@ test("exam navigation aligns subpages with the parent label in the sidebar and d
   if (!isMobile) {
     await grades.hover();
     const row = await grades.evaluate(link => {
-      const parent = link.closest("ul")!.closest("li")!.querySelector("a")!;
+      const parent = link.closest('[role="group"]')!.querySelector("a")!;
       const rect = link.getBoundingClientRect();
       const nav = link.closest("nav")!.getBoundingClientRect();
       return {
@@ -347,7 +346,7 @@ test("exam navigation aligns subpages with the parent label in the sidebar and d
     await expect(sidebar.getByRole("link", { name: "返回教室" })).toHaveAttribute("href", "/classrooms/class");
     await expect(child).toHaveAttribute("aria-current", "page");
     await expect(grades).toHaveCount(0);
-    const icon = (link: Locator) => link.locator("svg").evaluate(node => {
+    const icon = (link: Locator) => link.locator("svg:visible").evaluate(node => {
       const { x, width } = node.getBoundingClientRect();
       return { center: x + width / 2, width };
     });
@@ -356,9 +355,9 @@ test("exam navigation aligns subpages with the parent label in the sidebar and d
     expect(subpage.center).toBeCloseTo(phase.center, 0);
     expect(subpage.width).toBeLessThan(phase.width);
     const capsule = await parent.evaluate(link => {
-      const node = link.closest("li")!;
+      const node = link.closest("[data-rail]")!;
       const background = (el: Element, pseudo?: string) => getComputedStyle(el, pseudo).backgroundColor;
-      const siblings = Array.from(node.parentElement!.children).filter(el => el !== node);
+      const siblings = Array.from(link.closest("ol")!.querySelectorAll("[data-rail]")).filter(el => el !== node);
       const selected = node.querySelector('a[aria-current="page"]')!;
       const rect = node.getBoundingClientRect();
       return {
@@ -371,6 +370,8 @@ test("exam navigation aligns subpages with the parent label in the sidebar and d
       };
     });
     expect(capsule.otherGroups).toBe(0);
+    expect(capsule.group).not.toBe("rgba(0, 0, 0, 0)");
+    expect(capsule.selected).not.toBe("rgba(0, 0, 0, 0)");
     expect(capsule.radius).toBeGreaterThan(0);
     expect(capsule.containsPage).toBe(true);
     expect(capsule.selected).not.toBe(capsule.group);
@@ -391,6 +392,30 @@ test("exam navigation aligns subpages with the parent label in the sidebar and d
     await expand.click();
     await expect(sidebar.getByRole("button", { name: "收合準備子項目" })).toBeVisible();
   }
+});
+
+test("keeps the drawer and draft when switching phases fails to save", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "Phone drawer");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route("**/exam-paper/q1/", route => route.request().method() === "PATCH"
+    ? route.fulfill({ status: 400, json: { detail: "無法儲存變更" } })
+    : route.fallback());
+  await openExamWorkspace(page);
+  const menu = page.getByRole("button", { name: "開啟選單" });
+  const choice = page.getByRole("radio", { name: "A", exact: true });
+  const failure = page.waitForResponse(res => res.status() === 400 && res.url().includes("/exam-paper/q1/"));
+  await choice.tap();
+  await menu.tap();
+  await page.getByRole("tab", { name: "考試步驟" }).tap();
+  await page.getByRole("button", { name: "展開成績子項目" }).tap();
+  const grades = page.getByRole("link", { name: "成績表", exact: true });
+  await grades.tap();
+  await failure;
+  await expect(grades).toBeVisible();
+  await expect(menu).toHaveAttribute("aria-expanded", "true");
+  await expect(page).toHaveURL(/compose\?edit_item=q1/);
+  await page.keyboard.press("Escape");
+  await expect(choice).toBeChecked();
 });
 
 test("exports from the toolbar and opens the student flow from the exam sidebar", async ({ page }, testInfo) => {

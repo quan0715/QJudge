@@ -20,16 +20,17 @@ vi.mock("./StudentRailTools", () => ({ StudentRailTools: () => <div role="group"
 vi.mock("@/shared/contexts/ToastContext", () => ({ useToast: () => ({showToast:vi.fn()}) }));
 const base = "/classrooms/r/contest/c";
 function Location() { return <output>{useLocation().pathname}</output>; }
-function setup(path = base + "/solve") {
+function setup(path = base + "/solve", editor?: React.ReactNode) {
   return render(<MemoryRouter initialEntries={[path]}><Routes>
     <Route element={<Outlet context={{onEndExam:state.end}} />}>
-      <Route path="/classrooms/:classroomId/contest/:contestId/*" element={<StudentExamWorkspace><Location /></StudentExamWorkspace>} />
+      <Route path="/classrooms/:classroomId/contest/:contestId/*" element={<StudentExamWorkspace><Location />{editor}</StudentExamWorkspace>} />
     </Route></Routes></MemoryRouter>);
 }
 beforeEach(() => {
   const values = new Map<string, string>();
   vi.mocked(localStorage.getItem).mockImplementation(key => values.get(key) ?? null);
   vi.mocked(localStorage.setItem).mockImplementation((key, value) => { values.set(key, value); });
+  state.end.mockClear();
   state.timing = {};
   state.examStatus = "in_progress"; state.narrow = false; state.wide = false;
   vi.mocked(window.matchMedia).mockImplementation(query => ({matches:(query.includes("672px") && state.narrow) || (query.includes("1280px") && state.wide), addEventListener:vi.fn(), removeEventListener:vi.fn()} as unknown as MediaQueryList));
@@ -46,6 +47,33 @@ it("updates the sidebar at the wide breakpoint before any workspace action", () 
   act(() => { wide.dispatchEvent(new Event("change")); });
   expect(screen.getByRole("button", { name: "收合側欄" })).toBeVisible();
 });
+it("keeps the same answer editor when settings move between the rail and the phone sheet", async () => {
+  const phone = Object.assign(new EventTarget(), { matches: false });
+  const match = vi.mocked(window.matchMedia).getMockImplementation()!;
+  vi.mocked(window.matchMedia).mockImplementation(query =>
+    query.includes("672px") ? phone as MediaQueryList : match(query)
+  );
+  const resize = (narrow: boolean) => act(() => {
+    phone.matches = narrow;
+    phone.dispatchEvent(new Event("change"));
+  });
+  setup(base + "/solve", <textarea aria-label="作答" />);
+  const answer = screen.getByRole("textbox", { name: "作答" });
+  fireEvent.change(answer, { target: { value: "尚未提交" } });
+  fireEvent.click(screen.getByRole("button", { name: "考試設定" }));
+  expect(screen.getByRole("complementary", { name: "考試設定" })).toBeVisible();
+
+  resize(true);
+  expect(await screen.findByRole("dialog", { name: "考試設定" })).toBeVisible();
+  expect(screen.queryByRole("complementary", { name: "考試設定" })).toBeNull();
+  resize(false);
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(screen.getByRole("complementary", { name: "考試設定" })).toBeVisible();
+  expect(screen.getByRole("textbox", { name: "作答" })).toBe(answer);
+  expect(answer).toHaveValue("尚未提交");
+  expect(state.end).not.toHaveBeenCalled();
+});
+
 it("shares the desktop header between the exam name and sidebar toggle", () => {
   state.wide = true;
   setup();

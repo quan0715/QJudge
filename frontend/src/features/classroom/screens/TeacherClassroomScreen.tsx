@@ -99,6 +99,7 @@ export function TeacherClassroomScreen(props: Props) {
   return (
     <TeacherWorkspaceFrame>
       <AppShell
+        sidebarHeaderAlign="section"
         sidebar={<ClassroomSidebar classroom={classroom} active={activePanel} />}
         sidebarLabel={t("classroomPage.navigation", "教室導覽")}
         sidebarBrand={<ClassroomSidebarTitle classroom={classroom} active={activePanel} />}

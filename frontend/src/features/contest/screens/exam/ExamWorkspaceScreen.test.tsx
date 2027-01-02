@@ -199,7 +199,9 @@ it("keeps the exam's state and urgent-only phase signals in the sidebar", async 
   start(root + "/proctor");
   const sidebar = await screen.findByRole("navigation", { name: "考試入口" });
   expect(within(sidebar).getByText(/^剩 /)).toBeVisible();
-  expect(within(sidebar).getByRole("link", { name: "監考，2 人作答中" })).toHaveAttribute("aria-current", "page");
+  const monitor = within(sidebar).getByRole("link", { name: "監考" });
+  expect(monitor).toHaveAttribute("aria-current", "page");
+  expect(monitor).toHaveAccessibleDescription("2 人作答中");
   expect(within(sidebar).getByRole("link", { name: "準備" })).toBeVisible();
   expect(within(sidebar).queryByText("0 題")).toBeNull();
 });
@@ -662,7 +664,9 @@ it("keeps the seating entries under preparation and proctoring only when enabled
   state.locked = true;
   rerender();
   expect(sidebar.getByRole("link", { name: "座位表" })).toHaveAttribute("href", root + "/publish?view=seating");
-  fireEvent.click(sidebar.getByRole("link", { name: "監考，2 人考試中" }));
+  const monitor = sidebar.getByRole("link", { name: "監考" });
+  expect(monitor).toHaveAccessibleDescription("2 人考試中");
+  fireEvent.click(monitor);
   await screen.findByText("Monitoring");
   expect(sidebar.getByRole("link", { name: "座位表" })).toHaveAttribute("href", root + "/proctor?view=seating");
 });

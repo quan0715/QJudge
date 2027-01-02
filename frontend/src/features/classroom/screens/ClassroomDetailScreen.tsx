@@ -373,6 +373,7 @@ const ClassroomDetailView = ({ classroomId }: { classroomId?: string }) => {
         onRefresh={refreshAll} onArchive={handleDeleteClassroom} /> : (
         <TeacherWorkspaceFrame>
           <AppShell
+            sidebarHeaderAlign="section"
             sidebar={
               <ClassroomSidebar
                 classroom={classroom}

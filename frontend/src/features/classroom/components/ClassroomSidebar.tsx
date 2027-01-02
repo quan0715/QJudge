@@ -9,7 +9,7 @@ import { AgentWorkspaceLink } from "@/features/app/components/workspace/AgentWor
 import { AiAssistantNavButton } from "@/features/app/components/workspace/AiAssistantNavButton";
 import { SidebarAccount } from "@/features/app/components/workspace/SidebarAccount";
 import { TeacherClassroomSwitcher } from "@/features/app/components/workspace/TeacherWorkspaceChrome";
-import { ArrowUpRight, Checkmark, Settings, type UiIcon, useAppShellSidebar } from "@/shared/ui/kit";
+import { ArrowUpRight, Checkmark, Settings, SidebarItem, UiProvider, type UiIcon, type UiLinkProps, useAppShellDrawer, useAppShellSidebar } from "@/shared/ui/kit";
 import { getClassroomPanels, type ClassroomAdminPanelId } from "../domain/classroomPanels";
 import styles from "./ClassroomSidebar.module.scss";
 
@@ -30,6 +30,10 @@ type Props = {
 };
 
 const STUDENT_ANNOUNCEMENT_LIMIT = 3;
+
+function ClassroomLink({ to, ...props }: UiLinkProps) {
+  return <Link {...props} to={to} data-testid={to.endsWith("/settings") ? "classroom-settings-gear" : undefined} />;
+}
 
 /** AppShell places this beside the toggle when expanded and in the rail when compact. */
 export function ClassroomSidebarTitle({
@@ -74,6 +78,7 @@ export function ClassroomSidebar({
   const { t, i18n } = useTranslation("classroom");
   const { collapsed: sidebarCollapsed } = useAppShellSidebar();
   const collapsed = !closeDrawer && sidebarCollapsed;
+  const drawer = useAppShellDrawer();
   const { user } = useAuth();
   const root = "/classrooms/" + classroom.id;
 
@@ -106,33 +111,29 @@ export function ClassroomSidebar({
     <div className={styles.sidebar} data-collapsed={collapsed || undefined} data-drawer={Boolean(closeDrawer) || undefined}>
       {collapsed && <ClassroomSidebarTitle classroom={classroom} active={active} isPrivileged={isPrivileged} compact />}
 
-      <ul className={styles.nav}>
-        {navItems.map((id) => {
-          const { fallback, icon: Icon } = panels[id];
-          const label = t(id === "settings" ? "classroomPage.settingsTitle" : "classroomPage.tabs." + id, fallback);
-          const to = id === "settings" ? root + "/settings" : id === "exams" ? root : root + "?panel=" + id;
-          const isCurrent = active === id;
-          return (
-            <li key={id}>
-              <Link
-                to={to}
-                className={styles.row}
-                data-testid={id === "settings" ? "classroom-settings-gear" : undefined}
-                aria-current={isCurrent ? "page" : undefined}
-                aria-label={collapsed ? label : undefined}
-                title={collapsed ? label : undefined}
-                onClick={closeDrawer}
-              >
-                <Icon size={16} aria-hidden="true" />
-                {!collapsed && <span className={styles.label}>{label}</span>}
-                {!collapsed && (isCurrent
-                  ? <Checkmark size={16} aria-hidden="true" />
-                  : <ArrowUpRight size={16} className={styles.hoverArrow} aria-hidden="true" />)}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+      <UiProvider linkComponent={ClassroomLink}>
+        <ul className={styles.nav}>
+          {navItems.map((id) => {
+            const { fallback, icon: Icon } = panels[id];
+            const label = t(id === "settings" ? "classroomPage.settingsTitle" : "classroomPage.tabs." + id, fallback);
+            const to = id === "settings" ? root + "/settings" : id === "exams" ? root : root + "?panel=" + id;
+            const isCurrent = active === id;
+            return (
+              <li key={id}>
+                <SidebarItem
+                  to={to}
+                  className={styles.row}
+                  icon={<Icon size={16} />}
+                  label={label}
+                  current={isCurrent}
+                  trailing={isCurrent && !collapsed ? <Checkmark size={16} aria-hidden="true" /> : undefined}
+                  onClick={drawer.open ? undefined : closeDrawer}
+                />
+              </li>
+            );
+          })}
+        </ul>
+      </UiProvider>
 
       {!closeDrawer && !collapsed && !isPrivileged && recentAnnouncements.length > 0 && (
         <section className={styles.announcementsBlock} aria-label={t("latestAnnouncements", "最新公告")}>
