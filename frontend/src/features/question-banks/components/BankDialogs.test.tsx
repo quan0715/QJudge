@@ -31,12 +31,17 @@ describe("question bank dialogs", () => {
   });
 
   it("submits only checked exam drafts", async () => {
+    const contestName = "資料結構與演算法 · 期中考第二梯次";
     api.listInbox.mockResolvedValue({ exam: ["A", "B"].map(sourceId => ({
       sourceId, title: sourceId, sourceType: "exam_question", questionType: "single_choice",
+      ...(sourceId === "A" && { contestName, score: 0 }),
     })) });
     const onIngested = vi.fn();
     render(<ImportInboxModal open onClose={vi.fn()} bankId="bank" bankCategory="exam" onIngested={onIngested} />);
     const boxes = await screen.findAllByRole("checkbox");
+    expect(screen.getByTitle(contestName)).toHaveTextContent(contestName);
+    expect(screen.getByTitle(contestName).closest('[data-variant="block"]')).toBeInTheDocument();
+    expect(screen.getByText("0 pt").closest("[data-tone]")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "全選" }));
     expect(boxes[1]).toBeChecked();
     fireEvent.click(boxes[0]);

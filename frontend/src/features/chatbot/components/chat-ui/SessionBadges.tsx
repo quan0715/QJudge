@@ -7,7 +7,7 @@ import {
   StructuredListRow,
   StructuredListCell,
 } from "@carbon/react";
-import { StatusIndicator, Tag } from "@/shared/ui/kit";
+import { StatusIndicator } from "@/shared/ui/kit";
 import { useTranslation } from "react-i18next";
 
 import type { CopilotMessage } from "@copilot";
@@ -187,9 +187,7 @@ function BadgeControls({ todos, inline, artifactCtx }: {
           >
             <Document size={14} />
             <span className={styles.badgeLabel}>{t("ui.fileList", "檔案列表")}</span>
-            <Tag>
-              {artifacts.length}
-            </Tag>
+            <span>{artifacts.length}</span>
           </Button>
         )}
       </div>

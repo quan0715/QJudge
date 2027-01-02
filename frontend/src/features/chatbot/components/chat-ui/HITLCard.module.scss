@@ -59,6 +59,9 @@
 
 .actionCount {
   margin-inline-start: auto;
+  color: var(--qj-text-secondary);
+  font-size: var(--pt-text-label);
+  font-variant-numeric: tabular-nums;
 }
 
 .actionsContainer {
@@ -89,10 +92,6 @@
   @include type.type-style("code-01");
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.actionTag {
-  flex-shrink: 0;
 }
 
 .actionSummary {

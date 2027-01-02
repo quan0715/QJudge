@@ -109,7 +109,7 @@ export const QuestionBankPreviewCard: React.FC<QuestionBankPreviewCardProps> = (
               </Tag>
             )}
             {visibleTags.map((tag) => (
-              <Tag key={tag}>
+              <Tag key={tag} title={tag}>
                 {tag}
               </Tag>
             ))}

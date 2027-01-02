@@ -36,11 +36,7 @@ const LanguageConfigSection: React.FC = () => {
     <>
       <Section
         title={t("editor.languages")}
-        action={
-          <Tag tone="accent">
-            {t("editor.count", { count: enabledCount, total: languages.length })}
-          </Tag>
-        }
+        action={t("editor.count", { count: enabledCount, total: languages.length })}
       >
         <Accordion
           label={t("editor.languages")}
@@ -184,7 +180,7 @@ function KeywordField({ name, label }: {
       </div>
       {keywords.length > 0 && <div className={styles.keywordTags}>
         {keywords.map((keyword, index) => (
-          <Tag key={index} tone={required ? "success" : "danger"} dismissLabel={t("editor.remove", { name: keyword })}
+          <Tag key={index} title={keyword} dismissLabel={t("editor.remove", { name: keyword })}
             onDismiss={() => change(keywords.filter((_, i) => i !== index))}>
             {keyword}
           </Tag>

@@ -29,7 +29,7 @@ import {
   OpenAnswerDocumentEditor,
   createEmptyOpenAnswerDocument,
 } from "@/shared/ui/editor";
-import { Button, Tag } from "@/shared/ui/kit";
+import { Button, StatusIndicator } from "@/shared/ui/kit";
 import { QuestionEditorFrame } from "@/features/contest/components/questionWorkbench/QuestionEditorFrame";
 import { useContestTranslations } from "@/features/contest/components/translations/ContestTranslations";
 import { QuestionTranslationTab } from "@/features/contest/components/translations/QuestionTranslationTab";
@@ -188,9 +188,9 @@ export function WorkbenchQuestionEditor({
   const status =
     locked && draft.dirty ? (
       <>
-        <Tag tone="neutral">
+        <StatusIndicator tone="warning">
           {t("workbench.edit.unsaved", "{{count}} 項未儲存", { count: dirtyCount })}
-        </Tag>
+        </StatusIndicator>
         <Button kind="ghost" size="sm" disabled={manualSaving} onClick={draft.reset}>
           {t("workbench.edit.discard", "捨棄變更")}
         </Button>

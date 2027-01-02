@@ -1,6 +1,6 @@
-import { ActionRow, FormSection, SkeletonParagraph } from "@/shared/ui/kit";
+import { ActionRow, FormSection, SkeletonParagraph, Tag } from "@/shared/ui/kit";
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import { Button, Laptop, SubjectIcon, Tag, TextInput } from "@popcornt/ui";
+import { Button, Laptop, SubjectIcon, TextInput } from "@popcornt/ui";
 import { useTranslation } from "react-i18next";
 import { PortraitPicker } from "@/shared/ui/avatar/PortraitPicker";
 import { SettingsImageUpload } from "@/shared/ui/image";

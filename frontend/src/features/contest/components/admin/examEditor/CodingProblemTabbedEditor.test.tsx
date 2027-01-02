@@ -39,7 +39,7 @@ vi.mock("@/features/problems/components/edit/problemForm/sections/LanguageConfig
 }));
 vi.mock("@/features/question-banks/components/SaveToBankModal", () => ({ SaveToBankModal: () => null }));
 
-function Harness({ search = "", listSaveStatus }: { search?: string; listSaveStatus?: "idle" | "saving" | "saved" | "error" }) {
+function Harness({ search = "", listSaveStatus, bankName }: { search?: string; bankName?: string; listSaveStatus?: "idle" | "saving" | "saved" | "error" }) {
   const form = useForm<ProblemFormSchema>({ defaultValues: { ...DEFAULT_PROBLEM_FORM_VALUES, title: "Sum" } });
   return (
     <MemoryRouter initialEntries={[`/compose${search}`]}>
@@ -49,7 +49,7 @@ function Harness({ search = "", listSaveStatus }: { search?: string; listSaveSta
           orderLabel="A"
           score={10}
           difficulty="easy"
-          contestBinding={{ sourceBank: null, sourceMode: "manual" }}
+          contestBinding={{ sourceBank: bankName ? { id: "bank", name: bankName } : null, sourceMode: "manual" }}
           problemId="p1"
           onDelete={vi.fn()}
           listSaveStatus={listSaveStatus}
@@ -84,6 +84,14 @@ describe("CodingProblemTabbedEditor", () => {
     expect(heading).toHaveTextContent(/^A\./);
     expect(within(heading).getByRole("textbox", { name: "題目標題" })).toHaveValue("Sum");
     expect(screen.getByText("Easy")).toBeInTheDocument();
+  });
+
+  it("keeps difficulty neutral and exposes the complete source bank name", () => {
+    const bankName = "資料結構與演算法 · 期中考進階題庫";
+    render(<Harness bankName={bankName} />);
+    expect(screen.getByText("Easy")).toHaveAttribute("data-tone", "neutral");
+    expect(screen.getByTitle(bankName)).toHaveTextContent(bankName);
+    expect(screen.getByTitle(bankName).closest('[data-variant="block"]')).toBeInTheDocument();
   });
 
   it("shows a failed list save even after a field has saved", () => {

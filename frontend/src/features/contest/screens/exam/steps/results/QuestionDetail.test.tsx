@@ -23,6 +23,8 @@ it("steps to the neighbouring questions and closes", () => {
   const panel = screen.getByRole("dialog");
   expect(within(panel).getByText("Which is fastest?")).toBeVisible();
   expect(within(panel).getByText("B ✓")).toBeVisible();
+  expect(within(panel).getByRole("meter", { name: "B · statistics.correctAnswer" })).toHaveAttribute("aria-valuenow", "50");
+  expect(within(panel).getByRole("meter", { name: "A" })).toHaveAttribute("aria-valuenow", "50");
   expect(within(panel).getByRole("button", { name: "examWorkspace.results.previousQuestion" })).toBeDisabled();
   fireEvent.click(within(panel).getByRole("button", { name: "examWorkspace.results.nextQuestion" }));
   expect(onShow).toHaveBeenLastCalledWith("q2");
@@ -60,8 +62,8 @@ it("colours each coding result by what it means", () => {
   expect(meters.map((meter) => meter.getAttribute("aria-valuenow"))).toEqual(["40", "20", "20", "20"]);
 });
 
-it("keeps pending results below completion without changing the reported share", () => {
-  renderDetail({ ...choiceQuestion, distribution: [{ label: "pending", count: 2, pending: true }] });
-  expect(screen.getByRole("meter", { name: "pending" })).toHaveAttribute("aria-valuenow", "99");
+it.each([199, 200])("reports the same visible and accessible share for %i pending answers out of 200", (count) => {
+  renderDetail({ ...choiceQuestion, respondents: 200, distribution: [{ label: "pending", count, pending: true }] });
+  expect(screen.getByRole("meter", { name: "pending" })).toHaveAttribute("aria-valuenow", "100");
   expect(screen.getByText("100%")).toBeVisible();
 });

@@ -75,9 +75,7 @@ function ActionItem({
         <div className={styles.actionHeader}>
           <span className={styles.toolName}>{name}</span>
           {actionArg && (
-            <Tag className={styles.actionTag}>
-              {actionArg}
-            </Tag>
+            <Tag title={actionArg}>{actionArg}</Tag>
           )}
         </div>
       )}
@@ -137,9 +135,9 @@ export function HITLCard({
             <span className={styles.headerLabel}>{confirmationTitle}</span>
           </div>
           {actions.length > 1 && (
-            <Tag className={styles.actionCount}>
+            <span className={styles.actionCount}>
               {t("ui.toolActionCount", { count: actions.length })}
-            </Tag>
+            </span>
           )}
         </div>
 

@@ -126,7 +126,7 @@ const ProblemPreview = ({
                   <h4 className={styles.keywordLabel}>{t("problem:section.requiredKeywords")}</h4>
                   <div className={styles.keywordTags}>
                     {requiredKeywords.map((kw, index) => (
-                      <Tag key={index} tone="success">
+                      <Tag key={index} title={kw}>
                         <code>{kw}</code>
                       </Tag>
                     ))}
@@ -139,7 +139,7 @@ const ProblemPreview = ({
                   <h4 className={styles.keywordLabel}>{t("problem:section.forbiddenKeywords")}</h4>
                   <div className={styles.keywordTags}>
                     {forbiddenKeywords.map((kw, index) => (
-                      <Tag key={index} tone="danger">
+                      <Tag key={index} title={kw}>
                         <code>{kw}</code>
                       </Tag>
                     ))}

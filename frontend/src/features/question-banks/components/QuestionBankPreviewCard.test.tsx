@@ -47,7 +47,7 @@ describe("QuestionBankPreviewCard", () => {
 
     expect(screen.getByText("請說明作業系統的排程策略")).toBeInTheDocument();
     expect(screen.getByText("OS")).toBeInTheDocument();
-    expect(screen.getByText("scheduling")).toBeInTheDocument();
+    expect(screen.getByTitle("scheduling")).toHaveTextContent("scheduling");
     expect(screen.getByText(/通過率/i)).toBeInTheDocument();
   });
 

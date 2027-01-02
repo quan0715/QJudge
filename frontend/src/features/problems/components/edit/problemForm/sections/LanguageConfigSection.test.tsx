@@ -83,6 +83,22 @@ describe("LanguageConfigSection", () => {
     expect(save).toHaveBeenLastCalledWith("forbiddenKeywords", []);
   });
 
+  it("keeps a long keyword readable with a focusable remove action in its own rule", () => {
+    render(<Harness configs={[]} onForm={() => {}} />);
+    const keyword = "a_very_long_forbidden_function_identifier";
+    fireEvent.click(screen.getByRole("button", { name: /禁止使用/ }));
+    const input = screen.getByRole("textbox", { name: "禁止使用" });
+    fireEvent.change(input, { target: { value: keyword } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(screen.getByTitle(keyword)).toHaveTextContent(keyword);
+    const remove = screen.getByRole("button", { name: `移除 ${keyword}` });
+    remove.focus();
+    expect(remove).toHaveFocus();
+    fireEvent.click(remove);
+    expect(save).toHaveBeenLastCalledWith("forbiddenKeywords", []);
+    expect(screen.queryByTitle(keyword)).not.toBeInTheDocument();
+  });
+
   it("queues template edits only on change and retains them after closing the accordion", () => {
     const cpp = { language: "cpp", isEnabled: true, templateCode: "int main() {}" };
     save.mockClear();

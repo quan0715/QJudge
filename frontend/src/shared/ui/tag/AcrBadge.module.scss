@@ -1,0 +1,12 @@
+@use "../../../styles/arrange";
+
+.rate {
+  @include arrange.inline-row(var(--qj-space-1));
+  min-width: 0;
+  font-size: var(--pt-text-label);
+  font-variant-numeric: tabular-nums;
+  color: var(--qj-text-secondary);
+
+  svg { flex: none; }
+  span { @include arrange.truncate; }
+}

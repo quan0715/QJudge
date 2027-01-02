@@ -5,7 +5,7 @@ import type {
   ExamPublishIssueItem,
   ExamPublishIssueKind,
 } from "@/features/contest/domain/examPublishIssues";
-import { PanelBar, PanelBarTitle, Tag, ToolbarSegment, ToolbarSpacer } from "@/shared/ui/kit";
+import { PanelBar, PanelBarTitle, ToolbarSegment, ToolbarSpacer } from "@/shared/ui/kit";
 import styles from "./WorkbenchEdit.module.scss";
 
 export interface PublishCheckDrawerProps {
@@ -92,7 +92,7 @@ export function PublishCheckDrawer({
             <section key={group.kind} className={styles.checkGroup}>
               <h3>
                 <span>{group.name}</span>
-                <Tag tone="neutral">{matches.length}</Tag>
+                <span>{matches.length}</span>
               </h3>
               <p>{group.description}</p>
               {matches.map((item) => {
